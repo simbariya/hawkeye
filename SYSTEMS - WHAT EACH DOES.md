@@ -387,6 +387,13 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   (`ChecklistReset.Siege`, `ChecklistResets.SiegeStart`, UK time zone so summer time follows); Daily Duty, Commands
   and Abyss Commands only on the main's row (`WeeklyChecklist.IsMain`: starred, else the server's first row that is
   not hidden, shown with a faint star); a Kinah 1M daily box; the help text at the bottom removed.
+- **v0.2.46 / v0.2.47:** Supply Requests count to 10 (daily and weekly); Daily Dungeon 14 a week. Nightmare tickets
+  are read from the game at every login or switch (`NightmareParser`, counter 4 of `0x610B`; `CountersProcessor` >
+  `OdyleTracker.OnReading(.., nightmare)` > `OdyleTracker.NightmareRead` (after the name is known) >
+  `WeeklyChecklist.OnGameNightmare`), with the blue extra (`NightmareState.Extra`, mark `nightmare-extra`). Between
+  readings +2 per daily reset to 14 (the extra is untouched). Right click = a run: one of the 14 first, then an extra
+  (owner: "the game always uses the main tickets first"); click at 14 adds an extra. A run is not detected by itself
+  yet (no recording of one).
 - **Rows:** `Services/Checklist/WeeklyChecklist` keeps your characters in your order. Filled from the game's character
   list `0x3626` (`CharacterListParser`, `CharacterListProcessor`; your characters on the server you log into, with
   server id and level; layout in the protocol skill), plus every name `OdyleTracker` knows and the character you log

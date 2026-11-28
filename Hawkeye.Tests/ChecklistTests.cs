@@ -142,13 +142,45 @@ public class ChecklistTests : IDisposable
         var id = c.Characters[0].Id;
         Assert.False(c.Nightmare(id).Known);
         for (int i = 0; i < 9; i++) c.StepNightmare(id, 1);
-        Assert.Equal((9, false, true), c.Nightmare(id));
+        Assert.Equal((9, false), (c.Nightmare(id).Count, c.Nightmare(id).Estimated));
         now = now.AddDays(1);                                    // one daily reset
-        Assert.Equal((11, true, true), c.Nightmare(id));
+        Assert.Equal((11, true), (c.Nightmare(id).Count, c.Nightmare(id).Estimated));
         now = now.AddDays(5);
         Assert.Equal(14, c.Nightmare(id).Count);                 // full: no further
-        c.StepNightmare(id, -1);                                 // used one: what the game shows now
-        Assert.Equal((13, false, true), c.Nightmare(id));
+        c.StepNightmare(id, -1);                                 // a run
+        Assert.Equal((13, false), (c.Nightmare(id).Count, c.Nightmare(id).Estimated));
+    }
+
+    private static byte[] Fixture(string name) =>
+        Convert.FromHexString(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", $"counters-{name}.hex")).Trim());
+
+    [Theory]
+    [InlineData("nightmare-2-3", 2, 3)]    // owner, 2026-11-28, Nightmare page on the sorcerer: "2(+3)/14"
+    [InlineData("nightmare-5", 5, 0)]      // the main: "5/14"
+    [InlineData("altb-250-345", 14, 9)]    // older fixtures (Odyle's): the layout reads on them too
+    [InlineData("main-60-360", 6, 0)]
+    public void NightmareTickets_AreReadFromTheCountersMessage(string fixture, int count, int extra)
+    {
+        Assert.Equal((count, extra), NightmareParser.Parse(Fixture(fixture)));
+    }
+
+    [Fact]
+    public void ARun_UsesTheFourteenFirst_ThenTheBlueExtra_AndAReadingReplacesTheCount()
+    {
+        // Owner: "you can recharge nightmare with the extra content ticket which adds that + value in blue, but the game
+        // always uses the main tickets first".
+        var c = New();
+        c.OnGameNightmare("Alpha", 1, 2, now);                   // read at a login: 1 (+2)
+        var id = c.Characters.Single(x => x.Name == "Alpha").Id;
+        Assert.Equal((1, 2, true), (c.Nightmare(id).Count, c.Nightmare(id).Extra, c.Nightmare(id).FromGame));
+        c.StepNightmare(id, -1);
+        Assert.Equal((0, 2), (c.Nightmare(id).Count, c.Nightmare(id).Extra));
+        c.StepNightmare(id, -1);
+        Assert.Equal((0, 1), (c.Nightmare(id).Count, c.Nightmare(id).Extra));
+        now = now.AddDays(1);
+        Assert.Equal((2, 1), (c.Nightmare(id).Count, c.Nightmare(id).Extra));   // +2 a day goes to the 14, not the extra
+        c.OnGameNightmare("Alpha", 5, 0, now);                   // the next switch tells the truth
+        Assert.Equal((5, 0, true, false), (c.Nightmare(id).Count, c.Nightmare(id).Extra, c.Nightmare(id).FromGame, c.Nightmare(id).Estimated));
     }
 
     [Fact]

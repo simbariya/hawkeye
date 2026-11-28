@@ -124,6 +124,8 @@ namespace Hawkeye.App
             var checklist = services.GetRequiredService<Hawkeye.Engine.Services.Checklist.WeeklyChecklist>();
             foreach (var c in services.GetRequiredService<Hawkeye.Engine.Services.Odyle.OdyleTracker>().Characters) checklist.AddKnown(c.Name);
             you.CurrentUserNamed += checklist.AddKnown;
+            // Nightmare tickets read at every login or switch (v0.2.47).
+            services.GetRequiredService<Hawkeye.Engine.Services.Odyle.OdyleTracker>().NightmareRead += checklist.OnGameNightmare;
             if (!TryStartCapture(services.GetRequiredService<IPacketService>()))
             {
                 Shutdown();

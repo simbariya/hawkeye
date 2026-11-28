@@ -403,3 +403,8 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 - 0.2.46 (2026-11-28): Supply Requests daily and weekly count to 10. Recording switched on (RecordPackets) for the
   owner to open the Nightmare page on characters with known ticket counts: find the ticket count in the capture
   (next step: Nightmare tickets read from the game instead of set by hand).
+- 0.2.47 (2026-11-28): Nightmare tickets = counter 4 of 0x610B (value + blue extra), proven on 3 characters the owner
+  read out (scratchpad nm-1128/, counters_scan.py); read at every login/switch into the checklist. Daily Dungeon 14 a
+  week. Live screenshot of the real window: scratchpad extras_live.png (test copy of checklist.json, restored).
+  RecordPackets is still ON (owner's settings): next, a Nightmare run while recording, to find the ticket-use message
+  and take tickets off by itself; then switch recording off (close Hawkeye first, see scratchpad record_off.ps1).

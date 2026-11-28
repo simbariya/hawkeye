@@ -3,6 +3,20 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.47 (2026-11-28)
+
+Added (owner: "you also get 2 nightmare tickets per day, so the tracker needs to count that, and when you do complete
+nightmare it should deduct from the total. Additionally, you can recharge nightmare with the extra content ticket
+which adds that + value in blue, but the game always uses the main tickets first"; "add another checklist item -
+daily dungeon which is 14/14 entries renewed every week"):
+- **Nightmare tickets are read from the game** every time you log in or switch character, the blue extra included
+  (shown as "2 +3"). Found with the owner reading the Nightmare page out on three characters: sorcerer 2 (+3),
+  main 5, cleric 14; the game sent exactly those numbers at the switch. Between readings the count goes up 2 a day
+  to 14 (shown with ~). Right click after a run takes one off: from the 14 first, then from the blue extra. Click
+  adds one (an extra one once the 14 are full).
+- **Daily Dungeon:** 14 entries a week per character, in the Weekly group.
+Not done yet: a run taking a ticket off by itself (what the game sends when a ticket is used is not recorded yet).
+201 tests (5 new).
 ## v0.2.46 (2026-11-28)
 
 Changed (owner: "on the supply requests - there are always 10 daily and 10 weekly. Might do some throughout the

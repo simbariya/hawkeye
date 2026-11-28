@@ -170,7 +170,7 @@ namespace Hawkeye.App.Services.Windowing
         }
 
         /// <summary>Extras: the weekly checklist and every character's Odyle. Resizable since v0.2.44 (the checklist is wide).</summary>
-        public void OpenExtras() => OpenPage(typeof(ExtrasPage), 1010, 400, resizable: true);
+        public void OpenExtras() => OpenPage(typeof(ExtrasPage), 1064, 400, resizable: true);
 
         public void ClosePage(Type page)
         {

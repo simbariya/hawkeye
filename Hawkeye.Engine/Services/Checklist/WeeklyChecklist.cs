@@ -30,7 +30,16 @@ namespace Hawkeye.Engine.Services.Checklist
     {
         public int Value { get; set; }
         public DateTime At { get; set; }
+        /// <summary>Read from the game (Nightmare tickets at a login or switch, v0.2.47), not set by hand.</summary>
+        public bool FromGame { get; set; }
     }
+
+    /// <summary>
+    /// A character's Nightmare tickets now: <paramref name="Count"/> of the 14 (the last reading or your count, plus 2 per
+    /// daily reset since), <paramref name="Extra"/> the blue "+N" from extra content tickets. <paramref name="Estimated"/>:
+    /// refills were added since. <paramref name="FromGame"/>: the base was read from the game at <paramref name="At"/>.
+    /// </summary>
+    public sealed record NightmareState(int Count, int Extra, bool Estimated, bool Known, bool FromGame, DateTime At);
 
     /// <summary>
     /// The weekly checklist (Extras, v0.2.44; v0.2.45: siege reset, main-only columns): your characters, in the order you drag them to, and a manual count per
@@ -41,7 +50,7 @@ namespace Hawkeye.Engine.Services.Checklist
     /// </summary>
     public sealed class WeeklyChecklist
     {
-        private const string NightmareId = "nightmare";
+        private const string NightmareId = "nightmare", NightmareExtraId = "nightmare-extra";
         private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
         public sealed class Data
@@ -159,28 +168,58 @@ namespace Hawkeye.Engine.Services.Checklist
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
-        /// <summary>Nightmare tickets now: the count you set plus 2 per daily reset since, at most 14.</summary>
-        public (int Count, bool Estimated, bool Known) Nightmare(Guid character)
+        /// <summary>Nightmare tickets now: the last reading or your count plus 2 per daily reset since (at most 14), and the blue extra.</summary>
+        public NightmareState Nightmare(Guid character)
         {
-            lock (gate)
-            {
-                if (!data.Marks.TryGetValue($"c:{character}:{NightmareId}", out var m)) return (0, false, false);
-                var (count, estimated) = NightmareTickets.Estimate(m.Value, m.At, UtcNow());
-                return (count, estimated, true);
-            }
+            lock (gate) return NightmareLocked(character, UtcNow());
         }
 
-        /// <summary>Tickets up or down from the current estimate; the result is what you see in game (no longer estimated).</summary>
+        private NightmareState NightmareLocked(Guid character, DateTime now)
+        {
+            if (!data.Marks.TryGetValue($"c:{character}:{NightmareId}", out var m)) return new(0, 0, false, false, false, default);
+            var (count, estimated) = NightmareTickets.Estimate(m.Value, m.At, now);
+            int extra = data.Marks.TryGetValue($"c:{character}:{NightmareExtraId}", out var x) ? x.Value : 0;
+            return new(count, extra, estimated, true, m.FromGame, m.At);
+        }
+
+        private void SetNightmareLocked(Guid character, int count, int extra, DateTime at, bool fromGame)
+        {
+            data.Marks[$"c:{character}:{NightmareId}"] = new ChecklistMark { Value = Math.Clamp(count, 0, NightmareTickets.Cap), At = at, FromGame = fromGame };
+            data.Marks[$"c:{character}:{NightmareExtraId}"] = new ChecklistMark { Value = Math.Max(0, extra), At = at, FromGame = fromGame };
+        }
+
+        /// <summary>
+        /// By hand (owner, 2026-11-28: "when you do complete nightmare it should deduct from the total ... the game always
+        /// uses the main tickets first"): -1 (a run) takes one of the 14 first, then a blue extra one; +1 adds one of the
+        /// 14, or a blue extra one once the 14 are full (an extra content ticket).
+        /// </summary>
         public void StepNightmare(Guid character, int delta)
         {
             lock (gate)
             {
                 var now = UtcNow();
-                string key = $"c:{character}:{NightmareId}";
-                int current = data.Marks.TryGetValue(key, out var m) ? NightmareTickets.Estimate(m.Value, m.At, now).Count : 0;
-                data.Marks[key] = new ChecklistMark { Value = Math.Clamp(current + delta, 0, NightmareTickets.Cap), At = now };
+                var n = NightmareLocked(character, now);
+                int count = n.Count, extra = n.Extra;
+                if (delta < 0) { if (count > 0) count--; else if (extra > 0) extra--; }
+                else if (delta > 0) { if (count < NightmareTickets.Cap) count++; else extra++; }
+                SetNightmareLocked(character, count, extra, now, fromGame: false);
                 QueueSave();
             }
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Tickets read from the game at a login or switch (<see cref="NightmareParser"/>): replace the count. The character is added if new.</summary>
+        public void OnGameNightmare(string name, int count, int extra, DateTime atUtc)
+        {
+            if (string.IsNullOrWhiteSpace(name) || name.StartsWith("Player_", StringComparison.Ordinal)) return;
+            lock (gate)
+            {
+                var c = data.Characters.FirstOrDefault(x => x.Name == name);
+                if (c is null) data.Characters.Add(c = new ChecklistCharacter { Name = name });
+                SetNightmareLocked(c.Id, count, extra, atUtc, fromGame: true);
+                QueueSave();
+            }
+            logger.LogInformation("[CHECKLIST] {Name}: Nightmare tickets {Count} (+{Extra}) / {Cap}", name, count, extra, NightmareTickets.Cap);
             Changed?.Invoke(this, EventArgs.Empty);
         }
 

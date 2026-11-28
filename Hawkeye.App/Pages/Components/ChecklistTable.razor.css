@@ -6,7 +6,7 @@
 
 .ck-row {
     display: grid;
-    grid-template-columns: 12px 18px 18px minmax(96px, 1fr) repeat(13, 52px) 62px 66px 18px;   /* 13 activities, Corridor, Nightmare */
+    grid-template-columns: 12px 18px 18px minmax(96px, 1fr) repeat(14, 52px) 62px 66px 18px;   /* 14 activities, Corridor, Nightmare */
     align-items: center;
     gap: 2px;
     min-height: 28px;
@@ -80,6 +80,8 @@
     .ck-nm.is-unknown { color: var(--w-dim, #8A8F9C); }
     .ck-nm.is-near { color: #E0B860; border-color: #E0B860; }
     .ck-nm.is-full { color: #FFFFFF; background: #C0392B; border-color: #C0392B; font-weight: 700; }
+    .ck-nm .ck-extra { margin-left: 3px; color: #6FA8FF; font-weight: 700; }   /* the blue "+N" from extra content tickets, as in game */
+    .ck-nm.is-full .ck-extra { color: #CFE0FF; }
 
 .ck-hide { width: 18px; height: 18px; padding: 0; border: none; background: transparent; color: var(--w-dim, #8A8F9C); font-size: 11px; cursor: pointer; opacity: 0; }
 .ck-row:hover .ck-hide, .ck-row.is-hidden .ck-hide { opacity: 1; }

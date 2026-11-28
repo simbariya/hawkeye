@@ -34,10 +34,16 @@ namespace Hawkeye.Engine.Services.Odyle
         private readonly Lock gate = new();
         private readonly Func<DateTime> now;
         private List<CharacterOdyle> characters = new();
-        private (int Current, int Pool, DateTime At)? pending;
+        private (int Current, int Pool, DateTime At, (int Current, int Extra)? Nightmare)? pending;
         private readonly Timer settleTimer;
 
         public event EventHandler? Changed;
+
+        /// <summary>
+        /// Nightmare tickets read with the Odyle reading (same message, v0.2.47): character name, tickets, blue extra,
+        /// when read (UTC). Raised once the reading is matched to a character, off the packet thread.
+        /// </summary>
+        public event Action<string, int, int, DateTime>? NightmareRead;
 
         public OdyleTracker(EntityTracker entities, ILogger<OdyleTracker> logger)
             : this(entities, Path.Combine(SettingsService.DataDirectory, "characters.json"), logger, null) { }
@@ -95,17 +101,17 @@ namespace Hawkeye.Engine.Services.Odyle
             lock (gate) Store(name, current, pool, now());
         }
 
-        /// <summary>The login/switch message (0x610B), with the key that marks Odyle in later updates.</summary>
-        public void OnReading(int current, int pool, int key)
+        /// <summary>The login/switch message (0x610B), with the key that marks Odyle in later updates and the Nightmare tickets in it.</summary>
+        public void OnReading(int current, int pool, int key, (int Current, int Extra)? nightmare = null)
         {
             OdyleKey = key;
-            OnReading(current, pool);
+            OnReading(current, pool, nightmare);
         }
 
         /// <summary>Called by the packet reader with a fresh reading.</summary>
-        public void OnReading(int current, int pool)
+        public void OnReading(int current, int pool, (int Current, int Extra)? nightmare = null)
         {
-            lock (gate) pending = (current, pool, now());
+            lock (gate) pending = (current, pool, now(), nightmare);
             logger.LogInformation("[ODYLE] Read {Current} (+{Pool}), waiting for the character name", current, pool);
         }
 
@@ -115,7 +121,7 @@ namespace Hawkeye.Engine.Services.Odyle
             {
                 if (pending is { } r && now() - r.At <= MatchWindow)
                 {
-                    Store(name, r.Current, r.Pool, r.At);
+                    Store(name, r.Current, r.Pool, r.At, r.Nightmare);
                     pending = null;
                 }
             }
@@ -129,7 +135,7 @@ namespace Hawkeye.Engine.Services.Odyle
             {
                 if (pending is not { } r || now() - r.At <= MatchWindow) return;
                 var name = entities.CurrentUserName;
-                if (!string.IsNullOrEmpty(name) && !name.StartsWith("Player_")) Store(name, r.Current, r.Pool, r.At);
+                if (!string.IsNullOrEmpty(name) && !name.StartsWith("Player_")) Store(name, r.Current, r.Pool, r.At, r.Nightmare);
                 pending = null;
             }
         }
@@ -153,8 +159,13 @@ namespace Hawkeye.Engine.Services.Odyle
             ThreadPool.QueueUserWorkItem(_ => Changed?.Invoke(this, EventArgs.Empty));
         }
 
-        private void Store(string name, int current, int pool, DateTime at)
+        private void Store(string name, int current, int pool, DateTime at, (int Current, int Extra)? nightmare = null)
         {
+            if (nightmare is { } n)
+            {
+                var atUtc = at.ToUniversalTime();
+                ThreadPool.QueueUserWorkItem(_ => NightmareRead?.Invoke(name, n.Current, n.Extra, atUtc));
+            }
             var c = characters.FirstOrDefault(x => x.Name == name);
             if (c is null) characters.Add(c = new CharacterOdyle { Name = name });
             c.Current = current;

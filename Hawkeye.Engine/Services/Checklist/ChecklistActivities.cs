@@ -45,6 +45,8 @@ namespace Hawkeye.Engine.Services.Checklist
             new("transcendence", Weekly, "Transcen­dence", "Transcendence runs: 4 sync stones each at 3, 6 and 10", ChecklistReset.Weekly, ChecklistScope.Character, 10, Milestones: [3, 6, 10]),
             new("battlefield", Weekly, "Battlefield Wins", "Battlefield: 3 wins for AP and medals", ChecklistReset.Weekly, ChecklistScope.Character, 3),
             // Owner, 2026-11-28: "there are always 10 daily and 10 weekly ... have a tracker for 0/10" (v0.2.46; a tick before).
+            // Owner, 2026-11-28: "daily dungeon which is 14/14 entries renewed every week, so it's a weekly check to do all 14".
+            new("daily-dungeon", Weekly, "Daily Dungeon", "Daily Dungeon: 14 entries a week", ChecklistReset.Weekly, ChecklistScope.Character, 14),
             new("supply-week", Weekly, "Supply Requests", "Weekly supply requests: 10", ChecklistReset.Weekly, ChecklistScope.Character, 10),
             new("morph", Odyle, "Morph", "Morph Odyle: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
             new("shop", Odyle, "Buy", "Buy Odyle from the shop: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),

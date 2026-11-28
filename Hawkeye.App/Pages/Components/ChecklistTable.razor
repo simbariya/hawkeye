@@ -39,7 +39,7 @@ else
             {
                 <span class="ck-col" title="@HeadTip(a)">@a.Name</span>
             }
-            <span class="ck-col" title="Set it to what you see in game; it then counts up 2 a day by itself (~)">Tickets</span>
+            <span class="ck-col" title="Read from the game when you log in or switch character, then +2 a day (~). Right click after a run (the 14 go first, then the blue extra); click to add one">Tickets</span>
             <span></span>
         </div>
         @foreach (var c in rows)
@@ -70,9 +70,9 @@ else
                 }
                 @{ var nm = Checklist.Nightmare(c.Id); }
                 <button type="button" class="ck-box ck-nm @(nm.Known ? nm.Count >= NightmareTickets.Cap ? "is-full" : nm.Count >= NightmareTickets.Cap - NightmareTickets.PerDay ? "is-near" : "" : "is-unknown")"
-                        title="@NmTip(nm.Count, nm.Estimated, nm.Known)"
+                        title="@NmTip(nm)"
                         @onclick="() => Checklist.StepNightmare(c.Id, 1)"
-                        @oncontextmenu="() => Checklist.StepNightmare(c.Id, -1)" @oncontextmenu:preventDefault="true">@(nm.Known ? $"{(nm.Estimated ? "~" : "")}{nm.Count}" : "?")</button>
+                        @oncontextmenu="() => Checklist.StepNightmare(c.Id, -1)" @oncontextmenu:preventDefault="true">@(nm.Known ? $"{(nm.Estimated ? "~" : "")}{nm.Count}" : "?")@if (nm.Extra > 0) {<span class="ck-extra">+@nm.Extra</span>}</button>
                 <button type="button" class="ck-hide" title="@(c.Hidden ? "Show this character again" : "Hide this character")"
                         @onclick="() => Checklist.SetHidden(c.Id, !c.Hidden)">@(c.Hidden ? "+" : "✕")</button>
             </div>
@@ -175,12 +175,17 @@ else
         _ => "",
     };
 
-    private static string NmTip(int count, bool estimated, bool known) =>
-        !known ? "Nightmare tickets: not set yet. Click to count up to what you see in game"
-        : count >= NightmareTickets.Cap ? $"Nightmare tickets: {count} of {NightmareTickets.Cap}, full: new tickets are lost until you use some"
-        : $"Nightmare tickets: {(estimated ? "about " : "")}{count} of {NightmareTickets.Cap}" +
-          (estimated ? " (counted up by Hawkeye since you last set it)" : "") +
-          $", full in {Math.Max(1, (int)Math.Ceiling((NightmareTickets.Cap - count) / (double)NightmareTickets.PerDay))} day(s)";
+    private static string NmTip(NightmareState n)
+    {
+        if (!n.Known) return "Nightmare tickets: not read yet. Log in or switch to this character, or click to count up to what you see in game";
+        string extra = n.Extra > 0 ? $" (+{n.Extra} extra)" : "";
+        string source = (n.FromGame ? "Read from the game " : "Set by you ") + n.At.ToLocalTime().ToString("ddd HH:mm", CultureInfo.InvariantCulture) +
+                        (n.Estimated ? ", plus 2 a day since" : "");
+        string state = n.Count >= NightmareTickets.Cap
+            ? "full: new tickets are lost until you use some"
+            : $"full in {Math.Max(1, (int)Math.Ceiling((NightmareTickets.Cap - n.Count) / (double)NightmareTickets.PerDay))} day(s)";
+        return $"Nightmare tickets: {n.Count} of {NightmareTickets.Cap}{extra}, {state}. {source}. Right click after a run, click to add one";
+    }
 
     private static string ServerName(int server) => ShugoLinks.Code(server);   // "Kaisinel", or "#1311" when not known
 

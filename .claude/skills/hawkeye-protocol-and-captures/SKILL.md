@@ -108,6 +108,15 @@ you log into. After the opcode `[00 00][count u8]`, a 12-char account string, th
 the 6th entry runs to the end of the message with no name (unknown why; skipped). The u32 after the name is not the
 class (ranger 14, templar 9, sorcerer 26, cleric 30, chanter 34). Tests use a made-up list in this layout.
 
+**Numbered counters at the start of `0x610B`** (2026-11-28, v0.2.47): right after [len][opcode][count u8], per
+counter `[flags][u32 counter no.]` then a u64 if flags&1, a u64 if flags&2, a value varint if flags&4, an extra
+varint if flags&8; numbered in order (1, 3, 4, 6, 7, 8, 9, 10 ...). **Counter 4 = Nightmare tickets**: value = the
+tickets (refilled to 14), extra = the blue "(+N)" from extra content tickets. Proven with the owner reading the
+Nightmare page: sorcerer "2(+3)/14" = 2 / 3, main "5/14" = 5, cleric "14/14" = 14 (2026-11-26 recording). Opening
+the Nightmare page sends nothing. Not known yet: what the game sends when a ticket is used (record a run). Counters
+10, 12, 14, 15 held 14 on several characters (maybe the Daily Dungeon's 14 entries; unchecked). Fixtures:
+`Hawkeye.Tests/Fixtures/counters-nightmare-*.hex`.
+
 **Counter update `0x610C`** (proven 2026-11-21, a double cube loot): `[0x00][one entry, same layout
 as 0x610B][0x03]`, sent the moment a counter changes. Odyle = entry 1 WITH Odyle's key (51591 on all
 the owner's characters; another counter's update also had entry 1 but key 0). Real example:
