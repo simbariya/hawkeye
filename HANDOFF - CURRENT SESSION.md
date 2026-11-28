@@ -389,3 +389,9 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   (pvp-run 19:25:35 Poach, mask 0x36). Owner's "debuff pop up when there's no debuff": most likely the same (ally buffs
   named "Earth Punishment" etc.); not confirmed. Still shown and unverified: a monster effect with no name in the game
   data (Odyle, id 1606870, 5 to 20 s) as "Debuff". 186 tests.
+- 0.2.44 (2026-11-28): weekly checklist in Extras (SYSTEMS 6i). Character list 0x3626 decoded (protocol skill);
+  scratchpad listcheck/ reads the owner's two recorded lists right (5 named of 6 entries; the 6th has no name).
+  Render: scratchpad meterpreview/make_checklist.py -> checklist.png. Assumptions to confirm with the owner/in game:
+  reset 07:00 UTC (daily) and Wednesday (weekly); Nightmare +2 at the daily reset; Duty/Commands/Abyss per server;
+  Morph/Buy weekly. Not verified live: clicks, drag and drop inside WebView2, a login filling the rows. Next asked
+  for: highlight when a tick does not match what the game shows (automation).

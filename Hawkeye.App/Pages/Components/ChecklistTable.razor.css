@@ -1,0 +1,66 @@
+/* Extras > Weekly checklist (v0.2.44). Colours come from the window's look (--w-*), as in ExtrasPage.razor.css. */
+.ck-top { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 6px; color: var(--w-dim, #8A8F9C); font-size: 11px; }
+    .ck-top b { color: var(--w-text, #E6E8EC); font-weight: 600; }
+
+.ck-empty { color: var(--w-dim, #8A8F9C); padding: 8px 2px; }
+
+.ck-table { display: flex; flex-direction: column; }
+
+.ck-row {
+    display: grid;
+    grid-template-columns: 12px 18px 18px minmax(96px, 1fr) repeat(14, 38px) 34px 18px;
+    align-items: center;
+    gap: 2px;
+    min-height: 28px;
+    padding: 0 2px;
+    border-bottom: 1px solid var(--w-line, #2E3140);
+    font-variant-numeric: tabular-nums;
+}
+
+    .ck-row.is-me { background: rgba(63, 178, 146, 0.10); }
+    .ck-row.is-hidden { opacity: 0.45; }
+    .ck-row.is-dragging { opacity: 0.4; }
+    .ck-row.is-over { box-shadow: inset 0 2px 0 var(--w-accent, #DE893A); }
+
+.ck-head { min-height: 22px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: var(--w-dim, #8A8F9C); border-bottom-color: var(--w-line, #2E3140); }
+    .ck-head .ck-col { text-align: center; cursor: help; white-space: nowrap; overflow: hidden; }
+    .ck-head .ck-col.is-shared { color: #C8A85A; }
+    .ck-head .ck-name { font-weight: 700; }
+
+.ck-grip { color: var(--w-dim, #8A8F9C); font-size: 10px; letter-spacing: -2px; cursor: grab; text-align: center; }
+.ck-class { width: 16px; height: 16px; background-size: contain; background-repeat: no-repeat; background-position: center; }
+.ck-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+    .ck-name small { margin-left: 4px; font-weight: 400; font-size: 10px; color: var(--w-dim, #8A8F9C); }
+.ck-row.is-me .ck-name { color: #6FD3B5; }
+
+.ck-main { width: 18px; height: 18px; padding: 0; border: none; background: transparent; color: var(--w-line, #3A3E50); font-size: 13px; cursor: pointer; }
+    .ck-main:hover { color: var(--w-dim, #8A8F9C); }
+    .ck-main.is-on { color: #E8C35A; }
+
+.ck-box {
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--w-line, #2E3140);
+    background: var(--w-panel-2, #191B24);
+    color: var(--w-dim, #8A8F9C);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+    .ck-box:hover { border-color: var(--w-accent, #DE893A); }
+    .ck-box.is-shared { border-style: dashed; }
+    .ck-box.is-part { color: #E0B860; }
+    .ck-box.is-milestone { color: #7FD08F; background: transparent; border-color: #4E9A62; }
+    .ck-box.is-done { color: #0E1A12; background: #5DBB78; border-color: #5DBB78; font-weight: 700; }
+
+    .ck-nm.is-unknown { color: var(--w-dim, #8A8F9C); }
+    .ck-nm.is-near { color: #E0B860; border-color: #E0B860; }
+    .ck-nm.is-full { color: #FFFFFF; background: #C0392B; border-color: #C0392B; font-weight: 700; }
+
+.ck-hide { width: 18px; height: 18px; padding: 0; border: none; background: transparent; color: var(--w-dim, #8A8F9C); font-size: 11px; cursor: pointer; opacity: 0; }
+.ck-row:hover .ck-hide, .ck-row.is-hidden .ck-hide { opacity: 1; }
+
+.ck-note { margin-top: 8px; color: var(--w-dim, #8A8F9C); font-size: 11px; line-height: 1.4; }
+.ck-link { border: none; background: transparent; padding: 0; margin-left: 4px; color: var(--w-accent, #DE893A); font: inherit; cursor: pointer; text-decoration: underline; }

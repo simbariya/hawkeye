@@ -1,0 +1,174 @@
+@using System.Globalization
+@using Hawkeye.Engine.Services.Checklist
+@using Hawkeye.Engine.Services.Pvp
+@implements IDisposable
+@inject WeeklyChecklist Checklist
+@inject Hawkeye.Engine.Services.Odyle.OdyleTracker Odyle
+@inject Hawkeye.Engine.Services.Entity.EntityTracker Entities
+
+@*
+    Extras > Weekly checklist (v0.2.44). Owner, 2026-11-28: "a weekly checklist - this will track all important
+    activities that need to be done by all characters ... a manual tickbox exercise for now"; "Allow user to drag the
+    character rows to reposition them". One row per character, one box per activity: click adds one, right click takes
+    one off. Server-wide boxes show the same count on every character of that server.
+*@
+<div class="ck-top">
+    <span>Daily reset in <b>@Until(ChecklistResets.NextDaily(DateTime.UtcNow))</b> (@Local(ChecklistResets.NextDaily(DateTime.UtcNow), false))</span>
+    <span>Weekly reset in <b>@Until(ChecklistResets.NextWeekly(DateTime.UtcNow))</b> (@Local(ChecklistResets.NextWeekly(DateTime.UtcNow), true))</span>
+</div>
+
+@if (rows.Count == 0)
+{
+    <div class="ck-empty">
+        No characters yet. Log in or switch character while Hawkeye is running: the game sends the list of your
+        characters on that server and they appear here.
+    </div>
+}
+else
+{
+    <div class="ck-table">
+        <div class="ck-row ck-head">
+            <span></span><span></span><span></span><span class="ck-name">Character</span>
+            @foreach (var a in ChecklistActivities.All)
+            {
+                <span class="ck-col @(a.Scope == ChecklistScope.Server ? "is-shared" : "")" title="@HeadTip(a)">@a.Short</span>
+            }
+            <span class="ck-col" title="Nightmare tickets: 2 a day, up to 14. Set it to what you see in game; it then counts up by itself (~ = counted by Hawkeye). Red at 14: new tickets are lost">NM</span>
+            <span></span>
+        </div>
+        @foreach (var c in rows)
+        {
+            bool me = c.Name == Entities.CurrentUserName;
+            int cls = classes.GetValueOrDefault(c.Name);
+            <div class="ck-row @(me ? "is-me" : "") @(c.Hidden ? "is-hidden" : "") @(dragging == c.Id ? "is-dragging" : "") @(over == c.Id && dragging != c.Id ? "is-over" : "")"
+                 draggable="true"
+                 @ondragstart="() => dragging = c.Id"
+                 @ondragenter="() => over = c.Id"
+                 @ondragover:preventDefault="true"
+                 @ondrop="() => Drop(c.Id)"
+                 @ondragend="() => { dragging = null; over = null; }">
+                <span class="ck-grip" title="Drag to move">⋮⋮</span>
+                <button type="button" class="ck-main @(c.Main ? "is-on" : "")" title="@(c.Main ? "Your main on this server (Morph and Buy Odyle: 20). Click to unset" : "Make this your main on this server: Morph and Buy Odyle count to 20 on it")"
+                        @onclick="() => Checklist.ToggleMain(c.Id)">★</button>
+                <span class="ck-class" style="@(cls > 0 ? $"background-image:url('images/classes/{cls}.png')" : "")"></span>
+                <span class="ck-name" title="@NameTip(c)">@c.Name<small>@ServerTag(c)</small></span>
+                @foreach (var a in ChecklistActivities.All)
+                {
+                    int goal = a.GoalFor(c.Main);
+                    int v = Math.Min(Checklist.Value(c.Id, a), goal);
+                    <button type="button" class="ck-box @State(a, v, goal) @(a.Scope == ChecklistScope.Server && c.Server != 0 ? "is-shared" : "")"
+                            title="@BoxTip(a, c, v, goal)"
+                            @onclick="() => Checklist.Step(c.Id, a.Id, 1)"
+                            @oncontextmenu="() => Checklist.Step(c.Id, a.Id, -1)" @oncontextmenu:preventDefault="true">@BoxText(v, goal)</button>
+                }
+                @{ var nm = Checklist.Nightmare(c.Id); }
+                <button type="button" class="ck-box ck-nm @(nm.Known ? nm.Count >= NightmareTickets.Cap ? "is-full" : nm.Count >= NightmareTickets.Cap - NightmareTickets.PerDay ? "is-near" : "" : "is-unknown")"
+                        title="@NmTip(nm.Count, nm.Estimated, nm.Known)"
+                        @onclick="() => Checklist.StepNightmare(c.Id, 1)"
+                        @oncontextmenu="() => Checklist.StepNightmare(c.Id, -1)" @oncontextmenu:preventDefault="true">@(nm.Known ? $"{(nm.Estimated ? "~" : "")}{nm.Count}" : "?")</button>
+                <button type="button" class="ck-hide" title="@(c.Hidden ? "Show this character again" : "Hide this character")"
+                        @onclick="() => Checklist.SetHidden(c.Id, !c.Hidden)">@(c.Hidden ? "+" : "✕")</button>
+            </div>
+        }
+    </div>
+}
+
+<div class="ck-note">
+    Click a box to add one, right click to take one off. Drag a row to move it. ★ marks your main on that server.
+    Gold columns are shared by your characters on a server. A green outline is a reward step reached (Shugo, Transcendence).
+    Counts clear at the reset; NM counts up 2 a day by itself.
+    @if (hiddenCount > 0)
+    {
+        <button type="button" class="ck-link" @onclick="() => { showHidden = !showHidden; Load(); }">@(showHidden ? "Hide hidden characters" : $"Show hidden ({hiddenCount})")</button>
+    }
+</div>
+
+@code {
+    private List<ChecklistCharacter> rows = new();
+    private Dictionary<string, int> classes = new();
+    private int hiddenCount;
+    private bool showHidden;
+    private Guid? dragging, over;
+    private readonly CancellationTokenSource cts = new();
+
+    protected override void OnInitialized()
+    {
+        Load();
+        Checklist.Changed += OnChanged;
+        Odyle.Changed += OnChanged;
+        _ = Tick();
+    }
+
+    private void Load()
+    {
+        var all = Checklist.Characters;
+        hiddenCount = all.Count(c => c.Hidden);
+        if (hiddenCount == 0) showHidden = false;
+        rows = all.Where(c => showHidden || !c.Hidden).ToList();
+        classes = Odyle.Characters.Where(c => c.ClassId > 0).GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.First().ClassId);
+    }
+
+    private void OnChanged(object? sender, EventArgs e) => InvokeAsync(() => { Load(); StateHasChanged(); });
+
+    /// <summary>Keeps the reset countdowns and the Nightmare estimate current, and clears counts at a reset.</summary>
+    private async Task Tick()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        try { while (await timer.WaitForNextTickAsync(cts.Token)) await InvokeAsync(() => { Load(); StateHasChanged(); }); }
+        catch (Exception) { /* closed: stop refreshing */ }
+    }
+
+    private void Drop(Guid target)
+    {
+        if (dragging is { } moved) Checklist.Move(moved, target);
+        dragging = null;
+        over = null;
+    }
+
+    private static string State(ChecklistActivity a, int v, int goal) =>
+        v >= goal ? "is-done" : a.MilestoneAt(v) > 0 ? "is-milestone" : v > 0 ? "is-part" : "";
+
+    private static string BoxText(int v, int goal) => goal == 1 ? (v >= 1 ? "✓" : "") : $"{v}/{goal}";
+
+    private static string HeadTip(ChecklistActivity a) =>
+        $"{a.Tip}. Resets {(a.Reset == ChecklistReset.Daily ? "every day" : "every Wednesday")}" +
+        (a.Milestones is { } m ? $". Rewards at {string.Join(", ", m)}" : "");
+
+    private static string BoxTip(ChecklistActivity a, ChecklistCharacter c, int v, int goal)
+    {
+        string shared = a.Scope == ChecklistScope.Server && c.Server != 0 ? $" (shared by your characters on {ServerName(c.Server)})" : "";
+        string next = a.Milestones?.FirstOrDefault(m => m > v) is int n && n > 0 ? $", next reward at {n}" : "";
+        return $"{a.Name}: {v} of {goal}{next}{shared}. Click +1, right click -1";
+    }
+
+    private static string NmTip(int count, bool estimated, bool known) =>
+        !known ? "Nightmare tickets: not set yet. Click to count up to what you see in game"
+        : count >= NightmareTickets.Cap ? $"Nightmare tickets: {count} of {NightmareTickets.Cap}, full: new tickets are lost until you use some"
+        : $"Nightmare tickets: {(estimated ? "about " : "")}{count} of {NightmareTickets.Cap}" +
+          (estimated ? " (counted up by Hawkeye since you last set it)" : "") +
+          $", full in {Math.Max(1, (int)Math.Ceiling((NightmareTickets.Cap - count) / (double)NightmareTickets.PerDay))} day(s)";
+
+    private static string ServerName(int server) => ShugoLinks.Code(server);   // "Kaisinel", or "#1311" when not known
+
+    private static string ServerTag(ChecklistCharacter c) => c.Server != 0 ? $" {ServerName(c.Server)}" : "";
+
+    private static string NameTip(ChecklistCharacter c) =>
+        c.Name + (c.Server != 0 ? $", {ServerName(c.Server)}" : ", server not known yet (log in to it once)") + (c.Level > 0 ? $", level {c.Level}" : "");
+
+    private static string Until(DateTime utc)
+    {
+        var d = utc - DateTime.UtcNow;
+        if (d.TotalDays >= 1) return $"{(int)d.TotalDays}d {d.Hours}h";
+        return d.TotalHours >= 1 ? $"{(int)d.TotalHours}h {d.Minutes:00}m" : $"{Math.Max(0, d.Minutes)}m";
+    }
+
+    private static string Local(DateTime utc, bool withDay) =>
+        utc.ToLocalTime().ToString(withDay ? "ddd HH:mm" : "HH:mm", CultureInfo.InvariantCulture);
+
+    public void Dispose()
+    {
+        cts.Cancel();
+        Checklist.Changed -= OnChanged;
+        Odyle.Changed -= OnChanged;
+    }
+}

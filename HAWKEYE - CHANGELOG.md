@@ -3,6 +3,30 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.44 (2026-11-28)
+
+Added (owner: "a weekly checklist - this will track all important activities that need to be done by all characters
+that the user has ... It should be placed in extras ... a manual tickbox exercise for now"; "Allow user to drag the
+character rows to reposition them how they like"; "Morph 4 Odyle on each alt + 16 extra on the main and buy 4 odyle
+from the shop on each alt and 16 extra that is server wide on the main"):
+- **Weekly checklist** in Extras (now two tabs: Weekly checklist and Odyle; the window can be resized). One row per
+  character, filled by itself from the character list the game sends when you log in or switch character (your
+  characters on that server, with their server and level). One box per activity: Ascension Trial 3, Shugo event 9
+  (rewards at 3, 6, 9), Transcendence 10 (3, 6, 10), Battlefield 3 wins, Daily Duty 5, Weekly commands 12, Abyss
+  commands 20, Morph Odyle 4, Buy Odyle 4, Collect 30 Odyle (owner: "collect 30 odyle on each alt"; weekly assumed),
+  supply requests (daily and weekly), Corridor Thursday and Saturday. Click
+  adds one, right click takes one off; a box turns green when done, a green outline marks a reward step.
+- Daily Duty, Weekly commands and Abyss commands are shared by your characters on a server (gold headings): one
+  count, shown on each of them. Star one character per server as your main: its Morph and Buy Odyle go to 20.
+- **Nightmare tickets** per character: set it to what you see in game; it then counts up 2 a day by itself (shown
+  "~"), amber at 12, red at 14 (full: new tickets are lost).
+- Counts clear by themselves at the reset: daily ones every day at 07:00 UTC, the rest on Wednesday at 07:00 UTC
+  (times from player guides; not yet checked against the game). Drag a row to move it; hide a character with the x.
+- Saved in its own file (`checklist.json` next to your settings), so updates keep it.
+Checked: the character list read from the owner's two recordings (five characters, server and level right); the
+table drawn from the real styles and looked at. Not checked live: clicking and dragging in the real window, a real
+login filling the list, the reset times.
+194 tests (8 new).
 ## v0.2.43 (2026-11-28)
 
 Fixed (owner: "sometimes you seem to get a debuff pop up when there's no debuff on you, and also sometimes it counts

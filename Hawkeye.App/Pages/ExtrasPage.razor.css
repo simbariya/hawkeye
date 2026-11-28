@@ -16,6 +16,7 @@
     font-family: var(--w-font, "Segoe UI", Arial, sans-serif);
     font-size: 13px;
     user-select: none;
+    position: relative;   /* for ResizeEdges */
 }
 
 .hx-header { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--line); cursor: move; }
@@ -65,3 +66,8 @@
 .hx-note { margin-top: 10px; color: var(--dim); font-size: 11px; line-height: 1.4; }
 .hx-next { float: right; font-weight: 400; letter-spacing: 0; color: var(--dim); }
 .hx-odyle b.is-est { opacity: 0.7; }
+
+/* Tabs (v0.2.44): Weekly checklist, Odyle */
+.hx-tab { border: none; border-bottom: 2px solid transparent; background: transparent; color: var(--dim); font: inherit; font-size: 12px; padding: 2px 6px; cursor: pointer; }
+    .hx-tab.is-on { color: var(--text); border-bottom-color: var(--w-accent, #DE893A); }
+    .hx-tab:hover { color: var(--text); }

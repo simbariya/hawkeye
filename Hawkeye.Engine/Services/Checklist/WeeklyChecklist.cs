@@ -1,0 +1,238 @@
+using System.Text.Json;
+using Hawkeye.Engine.Settings;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Hawkeye.Engine.Services.Checklist
+{
+    /// <summary>One row of the checklist: one of your characters.</summary>
+    public sealed class ChecklistCharacter
+    {
+        public Guid Id { get; set; } = Guid.NewGuid();
+        public string Name { get; set; } = string.Empty;
+        /// <summary>Global server id (0 until the game's character list has named it).</summary>
+        public int Server { get; set; }
+        public int Level { get; set; }
+        /// <summary>Your main on that server: the 16 extra Morph and Buy Odyle go to it. One per server.</summary>
+        public bool Main { get; set; }
+        /// <summary>Hidden by you (a deleted or unplayed character); shown again from the list's "show hidden".</summary>
+        public bool Hidden { get; set; }
+
+        public ChecklistCharacter Copy() => (ChecklistCharacter)MemberwiseClone();
+    }
+
+    /// <summary>A count and when it was set (UTC). It only counts while no reset has passed since.</summary>
+    public sealed class ChecklistMark
+    {
+        public int Value { get; set; }
+        public DateTime At { get; set; }
+    }
+
+    /// <summary>
+    /// The weekly checklist (Extras, v0.2.44): your characters, in the order you drag them to, and a manual count per
+    /// activity (<see cref="ChecklistActivities"/>). Characters come from the game's character list at login and at
+    /// every switch (<see cref="OnCharacterList"/>), and from the characters Odyle has seen. Counts are stored with the
+    /// time they were set and read as 0 once that activity's reset (daily or weekly) has passed, so nothing has to run
+    /// at the reset. Saved in %AppData%\Hawkeye\checklist.json.
+    /// </summary>
+    public sealed class WeeklyChecklist
+    {
+        private const string NightmareId = "nightmare";
+        private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+
+        public sealed class Data
+        {
+            public List<ChecklistCharacter> Characters { get; set; } = new();
+            public Dictionary<string, ChecklistMark> Marks { get; set; } = new();
+        }
+
+        private readonly string path;
+        private readonly ILogger logger;
+        private readonly Lock gate = new();
+        private Data data = new();
+        private Task lastSave = Task.CompletedTask;
+
+        public event EventHandler? Changed;
+
+        /// <summary>The time source (UTC); tests set their own.</summary>
+        public Func<DateTime> UtcNow { get; init; } = () => DateTime.UtcNow;
+
+        public WeeklyChecklist(ILogger<WeeklyChecklist> logger) : this(Path.Combine(SettingsService.DataDirectory, "checklist.json"), logger) { }
+
+        public WeeklyChecklist(string path, ILogger? logger = null)
+        {
+            this.path = path;
+            this.logger = logger ?? NullLogger.Instance;
+            try
+            {
+                if (File.Exists(path)) data = JsonSerializer.Deserialize<Data>(File.ReadAllText(path)) ?? new();
+            }
+            catch (Exception ex)
+            {
+                this.logger.LogWarning(ex, "[CHECKLIST] could not read {Path}; starting an empty checklist", path);
+            }
+        }
+
+        /// <summary>Every character in your order, hidden ones included (copies).</summary>
+        public IReadOnlyList<ChecklistCharacter> Characters { get { lock (gate) return data.Characters.Select(c => c.Copy()).ToList(); } }
+
+        /// <summary>The game's list of your characters on the server you logged into: new ones are added at the end.</summary>
+        public void OnCharacterList(IReadOnlyList<ListedCharacter> list)
+        {
+            if (list.Count == 0) return;
+            bool changed = false;
+            lock (gate)
+            {
+                foreach (var l in list)
+                {
+                    var c = data.Characters.FirstOrDefault(x => x.Name == l.Name && x.Server == l.Server)
+                         ?? data.Characters.FirstOrDefault(x => x.Name == l.Name && x.Server == 0);
+                    if (c is null)
+                    {
+                        data.Characters.Add(new ChecklistCharacter { Name = l.Name, Server = l.Server, Level = l.Level });
+                        changed = true;
+                    }
+                    else if (c.Server != l.Server || c.Level != l.Level)
+                    {
+                        c.Server = l.Server;
+                        c.Level = l.Level;
+                        changed = true;
+                    }
+                }
+                if (changed) QueueSave();
+            }
+            logger.LogInformation("[CHECKLIST] character list: {Count} characters on server {Server}", list.Count, list[0].Server);
+            if (changed) Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>A character seen some other way (Odyle, logging in): added if new, server unknown until the list names it.</summary>
+        public void AddKnown(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name) || name.StartsWith("Player_", StringComparison.Ordinal)) return;
+            lock (gate)
+            {
+                if (data.Characters.Any(c => c.Name == name)) return;
+                data.Characters.Add(new ChecklistCharacter { Name = name });
+                QueueSave();
+            }
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        private static string Key(ChecklistCharacter c, ChecklistActivity a) =>
+            a.Scope == ChecklistScope.Server && c.Server != 0 ? $"s:{c.Server}:{a.Id}" : $"c:{c.Id}:{a.Id}";
+
+        private int ValueLocked(ChecklistCharacter c, ChecklistActivity a, DateTime nowUtc) =>
+            data.Marks.TryGetValue(Key(c, a), out var m) && m.At >= ChecklistResets.Start(a.Reset, nowUtc) ? m.Value : 0;
+
+        /// <summary>The count this period (0 once its reset has passed).</summary>
+        public int Value(Guid character, ChecklistActivity a)
+        {
+            lock (gate) return data.Characters.FirstOrDefault(x => x.Id == character) is { } c ? ValueLocked(c, a, UtcNow()) : 0;
+        }
+
+        /// <summary>Adds <paramref name="delta"/> (click +1, right click -1), kept between 0 and the goal.</summary>
+        public void Step(Guid character, string activityId, int delta)
+        {
+            if (ChecklistActivities.Find(activityId) is not { } a) return;
+            lock (gate)
+            {
+                if (data.Characters.FirstOrDefault(x => x.Id == character) is not { } c) return;
+                var now = UtcNow();
+                int next = Math.Clamp(ValueLocked(c, a, now) + delta, 0, a.GoalFor(c.Main));
+                data.Marks[Key(c, a)] = new ChecklistMark { Value = next, At = now };
+                QueueSave();
+            }
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Nightmare tickets now: the count you set plus 2 per daily reset since, at most 14.</summary>
+        public (int Count, bool Estimated, bool Known) Nightmare(Guid character)
+        {
+            lock (gate)
+            {
+                if (!data.Marks.TryGetValue($"c:{character}:{NightmareId}", out var m)) return (0, false, false);
+                var (count, estimated) = NightmareTickets.Estimate(m.Value, m.At, UtcNow());
+                return (count, estimated, true);
+            }
+        }
+
+        /// <summary>Tickets up or down from the current estimate; the result is what you see in game (no longer estimated).</summary>
+        public void StepNightmare(Guid character, int delta)
+        {
+            lock (gate)
+            {
+                var now = UtcNow();
+                string key = $"c:{character}:{NightmareId}";
+                int current = data.Marks.TryGetValue(key, out var m) ? NightmareTickets.Estimate(m.Value, m.At, now).Count : 0;
+                data.Marks[key] = new ChecklistMark { Value = Math.Clamp(current + delta, 0, NightmareTickets.Cap), At = now };
+                QueueSave();
+            }
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Makes this character the main on its server (or not, if it already was).</summary>
+        public void ToggleMain(Guid character)
+        {
+            lock (gate)
+            {
+                if (data.Characters.FirstOrDefault(x => x.Id == character) is not { } c) return;
+                bool on = !c.Main;
+                if (on) foreach (var other in data.Characters.Where(x => x.Server == c.Server)) other.Main = false;
+                c.Main = on;
+                QueueSave();
+            }
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Drag and drop: puts <paramref name="moved"/> where <paramref name="target"/> is (after it when moving down).</summary>
+        public void Move(Guid moved, Guid target)
+        {
+            if (moved == target) return;
+            lock (gate)
+            {
+                int from = data.Characters.FindIndex(x => x.Id == moved), to = data.Characters.FindIndex(x => x.Id == target);
+                if (from < 0 || to < 0) return;
+                var c = data.Characters[from];
+                data.Characters.RemoveAt(from);
+                data.Characters.Insert(to, c);   // after the removal, "to" is after the target when moving down
+                QueueSave();
+            }
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void SetHidden(Guid character, bool hidden)
+        {
+            lock (gate)
+            {
+                if (data.Characters.FirstOrDefault(x => x.Id == character) is not { } c || c.Hidden == hidden) return;
+                c.Hidden = hidden;
+                QueueSave();
+            }
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Waits for every save started so far (call before the app exits).</summary>
+        public Task FlushAsync() { lock (gate) return lastSave; }
+
+        private void QueueSave()
+        {
+            var snapshot = JsonSerializer.Serialize(data, Json);
+            lastSave = lastSave.ContinueWith(_ => Save(snapshot), TaskScheduler.Default);
+        }
+
+        private void Save(string json)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                var tmp = path + ".tmp";
+                File.WriteAllText(tmp, json);
+                File.Move(tmp, path, overwrite: true);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "[CHECKLIST] could not save {Path}", path);
+            }
+        }
+    }
+}

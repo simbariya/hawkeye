@@ -1,0 +1,160 @@
+using System.Text;
+using Hawkeye.Engine.Services.Checklist;
+using Xunit;
+
+namespace Hawkeye.Tests;
+
+/// <summary>The weekly checklist (Extras, v0.2.44): the game's character list, counts, resets, main, order.</summary>
+public class ChecklistTests : IDisposable
+{
+    private readonly string path = Path.Combine(Path.GetTempPath(), $"hawkeye-checklist-{Guid.NewGuid():N}.json");
+    private DateTime now = new(2026, 11, 28, 12, 0, 0, DateTimeKind.Utc);   // a Saturday
+
+    public void Dispose() { if (File.Exists(path)) File.Delete(path); }
+
+    private WeeklyChecklist New() => new(path) { UtcNow = () => now };
+
+    /// <summary>
+    /// A character list (0x3626) in the layout of the owner's recordings, with made-up names: per entry the key
+    /// [u32 id][u16 0][u16 server][u32 0][u64 ms], appearance bytes, then [len][name][u32][01][02][level].
+    /// </summary>
+    private static byte[] List(params (string Name, int Server, int Level)[] chars)
+    {
+        var b = new List<byte> { 0xB4, 0x53, 0x26, 0x36, 0x00, 0x00, (byte)chars.Length };
+        b.AddRange(new byte[40]);
+        uint id = 0x032604;
+        foreach (var (name, server, level) in chars)
+        {
+            b.AddRange(BitConverter.GetBytes(id++)); b.AddRange([0, 0]); b.AddRange(BitConverter.GetBytes((ushort)server));
+            b.AddRange(new byte[4]); b.AddRange(BitConverter.GetBytes(1_790_000_000_000L));
+            b.AddRange(Enumerable.Range(0, 380).Select(i => (byte)(i % 7 == 0 ? 0x64 : 0)));   // appearance
+            if (name.Length > 0)
+            {
+                var n = Encoding.UTF8.GetBytes(name);
+                b.Add((byte)n.Length); b.AddRange(n); b.AddRange(BitConverter.GetBytes(14u)); b.AddRange([0x01, 0x02, (byte)level]);
+                b.AddRange(new byte[60]);
+            }
+        }
+        return b.ToArray();
+    }
+
+    [Fact]
+    public void TheCharacterList_GivesNamesServersAndLevels()
+    {
+        var list = CharacterListParser.Parse(List(("Alpha", 1304, 45), ("Bétà", 1304, 12), ("", 1304, 0)));
+        Assert.Equal([("Alpha", 1304, 45), ("Bétà", 1304, 12)], list.Select(c => (c.Name, c.Server, c.Level)));
+    }
+
+    [Fact]
+    public void Resets_AreDailyAt7Utc_AndWeeklyOnWednesday()
+    {
+        Assert.Equal(new DateTime(2026, 11, 28, 7, 0, 0, DateTimeKind.Utc), ChecklistResets.DailyStart(now));
+        Assert.Equal(new DateTime(2026, 11, 27, 7, 0, 0, DateTimeKind.Utc), ChecklistResets.DailyStart(new DateTime(2026, 11, 28, 6, 59, 0, DateTimeKind.Utc)));
+        Assert.Equal(new DateTime(2026, 11, 25, 7, 0, 0, DateTimeKind.Utc), ChecklistResets.WeeklyStart(now));
+        Assert.Equal(new DateTime(2026, 12, 2, 7, 0, 0, DateTimeKind.Utc), ChecklistResets.NextWeekly(now));
+    }
+
+    [Fact]
+    public void ACount_GoesUpToItsGoal_AndClearsAtTheReset()
+    {
+        var c = New();
+        c.OnCharacterList(CharacterListParser.Parse(List(("Alpha", 1304, 45))));
+        var id = c.Characters[0].Id;
+        var trial = ChecklistActivities.Find("ascension")!;
+        var duty = ChecklistActivities.Find("duty")!;
+        for (int i = 0; i < 5; i++) c.Step(id, "ascension", 1);
+        c.Step(id, "duty", 1);
+        Assert.Equal(3, c.Value(id, trial));                     // 3 of 3, no further
+        c.Step(id, "ascension", -1);
+        Assert.Equal(2, c.Value(id, trial));
+
+        now = new DateTime(2026, 11, 29, 7, 0, 0, DateTimeKind.Utc);   // Sunday's daily reset
+        Assert.Equal(0, c.Value(id, duty));                      // daily: cleared
+        Assert.Equal(2, c.Value(id, trial));                     // weekly: kept
+        now = new DateTime(2026, 12, 2, 7, 0, 0, DateTimeKind.Utc);    // Wednesday
+        Assert.Equal(0, c.Value(id, trial));
+    }
+
+    [Fact]
+    public void ServerWideCounts_AreSharedOnAServer_AndTheMainMorphsTwenty()
+    {
+        var c = New();
+        c.OnCharacterList(CharacterListParser.Parse(List(("Alpha", 1304, 45), ("Bravo", 1304, 40))));
+        c.OnCharacterList(CharacterListParser.Parse(List(("Charlie", 2303, 45))));
+        var (a, b, ch) = (c.Characters[0].Id, c.Characters[1].Id, c.Characters[2].Id);
+        var commands = ChecklistActivities.Find("commands")!;
+        c.Step(a, "commands", 1);
+        c.Step(b, "commands", 1);
+        Assert.Equal(2, c.Value(a, commands));
+        Assert.Equal(2, c.Value(b, commands));
+        Assert.Equal(0, c.Value(ch, commands));                  // another server
+
+        var morph = ChecklistActivities.Find("morph")!;
+        for (int i = 0; i < 30; i++) c.Step(b, "morph", 1);
+        Assert.Equal(4, c.Value(b, morph));                      // an alt: 4
+        c.ToggleMain(a);
+        for (int i = 0; i < 30; i++) c.Step(a, "morph", 1);
+        Assert.Equal(20, c.Value(a, morph));                     // the main: 4 + 16
+        c.ToggleMain(b);                                         // one main per server
+        Assert.Equal([false, true, false], c.Characters.Select(x => x.Main));
+    }
+
+    [Fact]
+    public void NightmareTickets_CountUpTwoADay_ToFourteen()
+    {
+        var c = New();
+        c.AddKnown("Alpha");
+        var id = c.Characters[0].Id;
+        Assert.False(c.Nightmare(id).Known);
+        for (int i = 0; i < 9; i++) c.StepNightmare(id, 1);
+        Assert.Equal((9, false, true), c.Nightmare(id));
+        now = now.AddDays(1);                                    // one daily reset
+        Assert.Equal((11, true, true), c.Nightmare(id));
+        now = now.AddDays(5);
+        Assert.Equal(14, c.Nightmare(id).Count);                 // full: no further
+        c.StepNightmare(id, -1);                                 // used one: what the game shows now
+        Assert.Equal((13, false, true), c.Nightmare(id));
+    }
+
+    [Fact]
+    public void RowsMoveByDragging_AndEverythingIsThereAfterARestart()
+    {
+        var c = New();
+        c.OnCharacterList(CharacterListParser.Parse(List(("Alpha", 1304, 45), ("Bravo", 1304, 40), ("Charlie", 1304, 30))));
+        var ids = c.Characters.Select(x => x.Id).ToArray();
+        c.Move(ids[0], ids[2]);                                  // Alpha down onto Charlie: after it
+        Assert.Equal(["Bravo", "Charlie", "Alpha"], c.Characters.Select(x => x.Name));
+        c.Move(ids[2], ids[1]);                                  // Charlie up onto Bravo: before it
+        Assert.Equal(["Charlie", "Bravo", "Alpha"], c.Characters.Select(x => x.Name));
+        c.Step(ids[1], "battlefield", 1);
+        c.SetHidden(ids[0], true);
+        c.FlushAsync().Wait();
+
+        var again = New();
+        Assert.Equal(["Charlie", "Bravo", "Alpha"], again.Characters.Select(x => x.Name));
+        Assert.Equal(1, again.Value(ids[1], ChecklistActivities.Find("battlefield")!));
+        Assert.True(again.Characters.Single(x => x.Name == "Alpha").Hidden);
+    }
+
+    [Fact]
+    public void AppServiceSetup_CanBuildIt_AndItsListReader()
+    {
+        // Two constructors: the service setup must be able to pick one (I15). Only reads the real file, never writes.
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, typeof(Microsoft.Extensions.Logging.ILogger<>), typeof(Microsoft.Extensions.Logging.Abstractions.NullLogger<>));
+        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<WeeklyChecklist>(services);
+        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<Hawkeye.Engine.PacketProcessing.Processors.CharacterListProcessor>(services);
+        using var provider = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
+        Assert.NotNull(provider.GetService(typeof(Hawkeye.Engine.PacketProcessing.Processors.CharacterListProcessor)));
+    }
+
+    [Fact]
+    public void ACharacterSeenBeforeItsList_GetsItsServerFromTheList()
+    {
+        var c = New();
+        c.AddKnown("Alpha");                                     // from Odyle: server not known
+        c.AddKnown("Player_123");                                // a placeholder: never a row
+        c.OnCharacterList(CharacterListParser.Parse(List(("Alpha", 1304, 45), ("Bravo", 1304, 40))));
+        Assert.Equal([("Alpha", 1304), ("Bravo", 1304)], c.Characters.Select(x => (x.Name, x.Server)));
+    }
+}

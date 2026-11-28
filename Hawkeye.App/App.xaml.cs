@@ -67,6 +67,7 @@ namespace Hawkeye.App
                     services.AddSingleton<Hawkeye.Engine.Services.Theostone.TheostoneAlerts>();
                     services.AddSingleton<Hawkeye.Engine.Services.Pvp.PvpHistory>();
                     services.AddSingleton<Hawkeye.Engine.Services.Arena.ArenaHistory>();
+                    services.AddSingleton<Hawkeye.Engine.Services.Checklist.WeeklyChecklist>();
                     services.AddSingleton<Hawkeye.Engine.Services.Pvp.PvpTotalsStore>();
                     services.AddSingleton<PvpView>();
                     services.AddPacketProcessingRouting();
@@ -115,6 +116,11 @@ namespace Hawkeye.App
             var you = services.GetRequiredService<Hawkeye.Engine.Services.Entity.EntityTracker>();
             services.GetRequiredService<Hawkeye.Engine.Services.Arena.ArenaTracker>().MatchEnded +=
                 (_, m) => arenaHistory.Add(Hawkeye.Engine.Services.Arena.ArenaRecord.From(m, you.CurrentUserName));
+            // Weekly checklist rows (v0.2.44): the game's character list fills them; characters Odyle has seen and the one
+            // you log into are added too, in case the list was missed (Hawkeye started after the login).
+            var checklist = services.GetRequiredService<Hawkeye.Engine.Services.Checklist.WeeklyChecklist>();
+            foreach (var c in services.GetRequiredService<Hawkeye.Engine.Services.Odyle.OdyleTracker>().Characters) checklist.AddKnown(c.Name);
+            you.CurrentUserNamed += checklist.AddKnown;
             if (!TryStartCapture(services.GetRequiredService<IPacketService>()))
             {
                 Shutdown();
@@ -164,6 +170,7 @@ namespace Hawkeye.App
                     services.GetRequiredService<Hawkeye.Engine.Services.Odyle.OdyleTracker>().FlushAsync(),
                     services.GetRequiredService<Hawkeye.Engine.Services.Pvp.PvpHistory>().FlushAsync(),
                     services.GetRequiredService<Hawkeye.Engine.Services.Arena.ArenaHistory>().FlushAsync(),
+                    services.GetRequiredService<Hawkeye.Engine.Services.Checklist.WeeklyChecklist>().FlushAsync(),
                     services.GetRequiredService<Hawkeye.Engine.Services.Pvp.PvpTotalsStore>().FlushAsync(),
                 ], TimeSpan.FromSeconds(3));
                 services.GetRequiredService<IPacketService>().Stop();

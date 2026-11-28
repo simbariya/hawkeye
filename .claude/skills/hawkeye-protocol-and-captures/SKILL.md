@@ -101,6 +101,13 @@ The pool refill (+15) runs on a GLOBAL timer (same for every character); the nex
 ~10 KB, all names) arrives at the switch too but holds no Odyle. Opening the Change Character
 window sends nothing.
 
+**Character list `0x3626`** (read since v0.2.44 for the weekly checklist, 2026-11-28): your characters on the server
+you log into. After the opcode `[00 00][count u8]`, a 12-char account string, then per character the 8-byte key
+`[u32 character id][u16 0][u16 server id]` followed by `[u32 0][u64 ms since 1970]`, ~400 bytes of appearance, then
+`[name len][UTF-8 name][u32 small][0x01][0x01|0x02][u8 level]`. Two recordings (2026-11-26) held 6 entries, 5 named;
+the 6th entry runs to the end of the message with no name (unknown why; skipped). The u32 after the name is not the
+class (ranger 14, templar 9, sorcerer 26, cleric 30, chanter 34). Tests use a made-up list in this layout.
+
 **Counter update `0x610C`** (proven 2026-11-21, a double cube loot): `[0x00][one entry, same layout
 as 0x610B][0x03]`, sent the moment a counter changes. Odyle = entry 1 WITH Odyle's key (51591 on all
 the owner's characters; another counter's update also had entry 1 but key 0). Real example:

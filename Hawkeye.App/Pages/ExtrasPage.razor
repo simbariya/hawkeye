@@ -9,17 +9,26 @@
 @inject Hawkeye.Engine.Settings.ISettingsService Settings
 
 @*
-    Extras: things beyond the fight. For now, every character's Odyle as last read from the game.
-    Values are as of each character's last login or switch with Hawkeye running ("verified ... ago").
+    Extras: things beyond the fight. Two tabs (v0.2.44): the weekly checklist (Components/ChecklistTable) and every
+    character's Odyle as last read from the game. Odyle values are as of each character's last login or switch with
+    Hawkeye running ("verified ... ago").
 *@
 <div class="hx @Hawkeye.App.Services.Looks.ClassFor(Settings.Current.Look)">
     <header class="hx-header" @onmousedown="() => Overlays.DragPage(typeof(ExtrasPage))">
         <span class="hx-title">EXTRAS</span>
+        <button type="button" class="hx-tab @(tab == Tab.Checklist ? "is-on" : "")" @onclick="() => tab = Tab.Checklist" @onmousedown:stopPropagation="true">Weekly checklist</button>
+        <button type="button" class="hx-tab @(tab == Tab.Odyle ? "is-on" : "")" @onclick="() => tab = Tab.Odyle" @onmousedown:stopPropagation="true">Odyle</button>
         <span class="hx-spacer"></span>
         <button type="button" class="hx-close" title="Close" @onclick="() => Overlays.ClosePage(typeof(ExtrasPage))" @onmousedown:stopPropagation="true">✕</button>
     </header>
 
     <div class="hx-body">
+        @if (tab == Tab.Checklist)
+        {
+            <ChecklistTable />
+        }
+        else
+        {
         <div class="hx-section">ODYLE <span class="hx-next">next +@OdyleRefill.Amount in @Until(OdyleRefill.NextAfter(DateTime.UtcNow))</span></div>
         @if (list.Count == 0)
         {
@@ -47,10 +56,16 @@
         {
             if (x.ExtrasSection is { } section) { <DynamicComponent Type="section" /> }
         }
+        }
     </div>
+    <ResizeEdges Page="typeof(ExtrasPage)" />
 </div>
 
 @code {
+    private enum Tab { Checklist, Odyle }
+    /// <summary>Kept while Hawkeye runs (static), like the Settings tab.</summary>
+    private static Tab tab = Tab.Checklist;
+
     private List<CharacterOdyle> list = new();
     private CancellationTokenSource cts = new();
 

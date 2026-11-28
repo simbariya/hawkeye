@@ -223,7 +223,8 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   reading until `EntityTracker.CurrentUserNamed` fires (the name comes ~4 s later; 20 s window);
   a reading with no switch after it goes to the character you are on. Saved per character to
   `%AppData%\Hawkeye\characters.json` (name, class, current, pool, verified time).
-- **Shows:** `Pages/ExtrasPage.razor` (button on the meter, `OverlayManager.OpenExtras`).
+- **Shows:** `Pages/ExtrasPage.razor` (button on the meter, `OverlayManager.OpenExtras`). Since v0.2.44 two tabs,
+  Weekly checklist (section 6i) and Odyle; resizable (`ResizeEdges`, 840 x 380 to start).
 - **Live changes** (v0.1.12): `0x610C` updates (cube loots and other spends) go straight to the
   character you are on (`OdyleTracker.OnUpdate`), only when the entry has Odyle's key.
 - **Caps:** 840 / 2000 constants in `OdyleParser`.
@@ -233,8 +234,8 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
 - **Local add-ons** (2026-11-26): `Services/LocalExtras.cs` finds `ILocalExtra` classes compiled into the build
   (none in public builds), starts them after start-up (`App.OnStartup`) and stops them first on exit. Each gets
   every message through `PacketDispatchService.Seen` (packet thread) and may put a section at the bottom of Extras
-  (`ExtrasSection`, drawn with `DynamicComponent`). Builds with the `LOCAL_BUILD` constant skip auto-update.
-  The owner's local add-ons and how to build them are documented outside the repo, on his PC.
+  (`ExtrasSection`, drawn with `DynamicComponent`; in the Odyle tab since v0.2.44). Builds with the `LOCAL_BUILD`
+  constant skip auto-update. The owner's local add-ons and how to build them are documented outside the repo, on his PC.
 
 ## 6e. Clear and auto-update (v0.2.7)
 
@@ -369,6 +370,29 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   `DefianceAlert`, `DefianceLeft/Top`, `DefianceScale`. Stream page: `/state.defiance`, `renderDefiance`.
 - **Not yet:** opponent CP and gear score (the RATmeter CP pair is in your own 0x3633 record, 112,790 / 115,866,
   but not in other players' 0x3645; waiting on ground truth).
+
+## 6i. Weekly checklist (v0.2.44)
+
+Owner, 2026-11-28: "a weekly checklist - this will track all important activities that need to be done by all
+characters ... a manual tickbox exercise for now"; later "highlight if the manual tickbox doesn't match the activity"
+(not built).
+- **Rows:** `Services/Checklist/WeeklyChecklist` keeps your characters in your order. Filled from the game's character
+  list `0x3626` (`CharacterListParser`, `CharacterListProcessor`; your characters on the server you log into, with
+  server id and level; layout in the protocol skill), plus every name `OdyleTracker` knows and the character you log
+  into (`App.OnStartup`, `EntityTracker.CurrentUserNamed`), whose server is filled in when a list names them. Rows are
+  dragged to a new place (HTML drag and drop, `Move`), hidden with the x (shown again from "Show hidden"), and one per
+  server is starred as the main.
+- **Columns:** `ChecklistActivities.All`: Ascension Trial 3, Shugo event 9 (rewards at 3/6/9), Transcendence 10
+  (3/6/10), Battlefield 3 wins, Daily Duty 5 (daily, per server), Weekly commands 12 and Abyss commands 20 (per
+  server), Morph Odyle and Buy Odyle 4 (20 on the main: the server's 16 extra), Collect 30 Odyle (weekly assumed),
+  supply requests daily and weekly,
+  Corridor Thursday and Saturday; plus Nightmare tickets (`NightmareTickets`: set by hand, then +2 per daily reset,
+  at most 14; amber at 12, red at 14).
+- **Counts:** click +1, right click -1, between 0 and the goal. Each count is saved with the time it was set and reads
+  as 0 once its reset has passed (`ChecklistResets`: daily 07:00 UTC, weekly Wednesday 07:00 UTC, from community
+  guides; not checked in game). Server-wide counts are one value per server id (`s:<server>:<activity>`).
+- **Saved:** `%AppData%\Hawkeye\checklist.json` (temp-file save, flushed on exit).
+- **Shows:** `Pages/Components/ChecklistTable.razor` (+ `.razor.css`) in Extras.
 
 ## 7. Settings window
 

@@ -169,8 +169,8 @@ namespace Hawkeye.App.Services.Windowing
             profileWindow.Show();
         }
 
-        /// <summary>Extras: every character's Odyle.</summary>
-        public void OpenExtras() => OpenPage(typeof(ExtrasPage), 460, 360);
+        /// <summary>Extras: the weekly checklist and every character's Odyle. Resizable since v0.2.44 (the checklist is wide).</summary>
+        public void OpenExtras() => OpenPage(typeof(ExtrasPage), 840, 380, resizable: true);
 
         public void ClosePage(Type page)
         {
