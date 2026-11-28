@@ -3,6 +3,13 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.46 (2026-11-28)
+
+Changed (owner: "on the supply requests - there are always 10 daily and 10 weekly. Might do some throughout the
+week/day so let's instead of the checkmark have a tracker for 0/10 on both of those"):
+- **Supply Requests** (daily and weekly) count 0/10 instead of a single tick: click for each one done, right click
+  to take one off.
+196 tests.
 ## v0.2.45 (2026-11-28)
 
 Fixed (owner: "DRAGGING to rearrange characters doesnt work"):

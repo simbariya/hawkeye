@@ -400,3 +400,6 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   click +1, right click -1, headings fit. Corridor = one box, siege reset Thu/Sat 21:00 UK. Duty/Commands/Abyss on
   the main's row only (IsMain: starred or first row of the server). Kinah 1M daily. Defiance removed from the stream
   page (StreamServer, stream.js). App keeps WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS already set. 196 tests.
+- 0.2.46 (2026-11-28): Supply Requests daily and weekly count to 10. Recording switched on (RecordPackets) for the
+  owner to open the Nightmare page on characters with known ticket counts: find the ticket count in the capture
+  (next step: Nightmare tickets read from the game instead of set by hand).

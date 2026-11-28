@@ -396,7 +396,7 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
 - **Columns:** `ChecklistActivities.All`: Ascension Trial 3, Shugo event 9 (rewards at 3/6/9), Transcendence 10
   (3/6/10), Battlefield 3 wins, Daily Duty 5 (daily, per server), Weekly commands 12 and Abyss commands 20 (per
   server), Morph Odyle and Buy Odyle 4 (20 on the main: the server's 16 extra), Collect 30 Odyle (weekly assumed),
-  supply requests daily and weekly,
+  supply requests daily and weekly (10 each, counted since v0.2.46; a tick before),
   Corridor Thursday and Saturday; plus Nightmare tickets (`NightmareTickets`: set by hand, then +2 per daily reset,
   at most 14; amber at 12, red at 14).
 - **Counts:** click +1, right click -1, between 0 and the goal. Each count is saved with the time it was set and reads
