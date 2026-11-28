@@ -124,6 +124,16 @@ public class ChecklistTests : IDisposable
         Assert.Equal(2, c.Value(b, commands));
         Assert.Equal(0, c.Value(ch, commands));                  // another server
 
+        var dungeon = ChecklistActivities.Find("daily-dungeon")!;  // shared: every row counts, every row shows it
+        c.Step(a, "daily-dungeon", 1);
+        c.Step(b, "daily-dungeon", 1);
+        c.Step(b, "daily-dungeon", 1);
+        Assert.Equal(3, c.Value(a, dungeon));
+        Assert.Equal(3, c.Value(b, dungeon));
+        Assert.Equal(0, c.Value(ch, dungeon));
+        for (int i = 0; i < 20; i++) c.Step(a, "daily-dungeon", 1);
+        Assert.Equal(14, c.Value(b, dungeon));                   // 14 for the whole server
+
         var morph = ChecklistActivities.Find("morph")!;
         for (int i = 0; i < 30; i++) c.Step(b, "morph", 1);
         Assert.Equal(4, c.Value(b, morph));                      // an alt: 4

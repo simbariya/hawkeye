@@ -411,3 +411,8 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 - 0.2.48 (2026-11-28): run found: 0x610C counter 4 (numbered form) at the end of the owner's run (5 -> 4), on the
   instance's own connection (Client:56108; parse every stream key). Replay: scratchpad `listcheck nightmare
   nm-1128/msg-56108.txt` gives 5 then 4. Recording to be switched off when the owner next closes Hawkeye.
+- Recording switched off 18:40 (owner closed Hawkeye). Stream check on 0.2.48: /state has `theo`, no `defiance`.
+- 0.2.49 (2026-11-28): Daily Dungeon shared per server (`ChecklistScope.Shared`). Not seen in game whether the
+  game's own 14 really is per server (owner's word). One test run in nine had one failure that did not repeat
+  (name not caught); watch for a flaky test. Live (packaged 0.2.49, debug port, scratchpad dd_live.py): two clicks
+  on one character's box showed 2/14 on all four rows of that server; checklist.json restored after.

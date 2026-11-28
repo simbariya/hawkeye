@@ -5,9 +5,11 @@ namespace Hawkeye.Engine.Services.Checklist
 
     /// <summary>
     /// Character: each character has its own count. Server: one count for the server, done on your main and shown only
-    /// on its row (v0.2.45; owner: "you can only do per server ... I tend to do them on the main only").
+    /// on its row (v0.2.45; owner: "you can only do per server ... I tend to do them on the main only"). Shared: one
+    /// count for the server, shown and counted on every character's row (v0.2.49; owner: "daily dungeon is server wide,
+    /// so count it across all characters").
     /// </summary>
-    public enum ChecklistScope { Character, Server }
+    public enum ChecklistScope { Character, Server, Shared }
 
     /// <summary>
     /// One column of the checklist. <paramref name="Name"/> is its heading (short, may wrap to two lines) under the group
@@ -46,7 +48,7 @@ namespace Hawkeye.Engine.Services.Checklist
             new("battlefield", Weekly, "Battlefield Wins", "Battlefield: 3 wins for AP and medals", ChecklistReset.Weekly, ChecklistScope.Character, 3),
             // Owner, 2026-11-28: "there are always 10 daily and 10 weekly ... have a tracker for 0/10" (v0.2.46; a tick before).
             // Owner, 2026-11-28: "daily dungeon which is 14/14 entries renewed every week, so it's a weekly check to do all 14".
-            new("daily-dungeon", Weekly, "Daily Dungeon", "Daily Dungeon: 14 entries a week", ChecklistReset.Weekly, ChecklistScope.Character, 14),
+            new("daily-dungeon", Weekly, "Daily Dungeon", "Daily Dungeon: 14 entries a week for the server, shared by all your characters there", ChecklistReset.Weekly, ChecklistScope.Shared, 14),
             new("supply-week", Weekly, "Supply Requests", "Weekly supply requests: 10", ChecklistReset.Weekly, ChecklistScope.Character, 10),
             new("morph", Odyle, "Morph", "Morph Odyle: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
             new("shop", Odyle, "Buy", "Buy Odyle from the shop: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),

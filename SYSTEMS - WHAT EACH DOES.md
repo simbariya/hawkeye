@@ -395,6 +395,9 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   (owner: "the game always uses the main tickets first"); click at 14 adds an extra. Since v0.2.48 a run takes its
   ticket off by itself: `0x610C` counter 4 (`NightmareParser.ParseUpdate`) > `CounterUpdateProcessor` >
   `OdyleTracker.OnNightmareUpdate` (the character you are on) > `NightmareRead` > the checklist.
+- **v0.2.49** (owner: "daily dungeon is server wide, so count it across all characters"): `ChecklistScope.Shared`,
+  one count per server (mark `s:{server}:daily-dungeon`) shown and stepped on every row of that server, goal 14 for
+  the whole server. `Server` scope stays main-row only. A character whose server is not known yet keeps its own count.
 - **Rows:** `Services/Checklist/WeeklyChecklist` keeps your characters in your order. Filled from the game's character
   list `0x3626` (`CharacterListParser`, `CharacterListProcessor`; your characters on the server you log into, with
   server id and level; layout in the protocol skill), plus every name `OdyleTracker` knows and the character you log

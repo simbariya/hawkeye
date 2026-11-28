@@ -3,6 +3,14 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.49 (2026-11-28)
+
+Changed (owner: "daily dungeon is server wide, so count it across all characters"):
+- **Daily Dungeon is one count for the server.** The 14 entries are shared by all your characters on a server: a
+  click on any of their rows adds to the same count, and every row shows it. It was a separate count per character
+  (v0.2.47). New scope `Shared` (shown on every row), beside `Server` (main row only, for Duty and commands). No
+  existing Daily Dungeon marks needed moving (the owner's file had none).
+205 tests (one extended).
 ## v0.2.48 (2026-11-28)
 
 Added (owner: "when you do complete nightmare it should deduct from the total"):

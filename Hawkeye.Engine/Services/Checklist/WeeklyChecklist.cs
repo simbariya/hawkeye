@@ -132,7 +132,7 @@ namespace Hawkeye.Engine.Services.Checklist
         }
 
         private static string Key(ChecklistCharacter c, ChecklistActivity a) =>
-            a.Scope == ChecklistScope.Server && c.Server != 0 ? $"s:{c.Server}:{a.Id}" : $"c:{c.Id}:{a.Id}";
+            a.Scope != ChecklistScope.Character && c.Server != 0 ? $"s:{c.Server}:{a.Id}" : $"c:{c.Id}:{a.Id}";
 
         private int ValueLocked(ChecklistCharacter c, ChecklistActivity a, DateTime nowUtc) =>
             data.Marks.TryGetValue(Key(c, a), out var m) && m.At >= ChecklistResets.Start(a.Reset, nowUtc) ? m.Value : 0;
