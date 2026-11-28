@@ -28,8 +28,11 @@ namespace Hawkeye.App
 
         public App()
         {
-            // Keep the overlay web views rendering even when the game window covers them.
+            // Keep the overlay web views rendering even when the game window covers them. Arguments already set are kept
+            // (v0.2.45: a test run passes --remote-debugging-port this way to drive the pages; see hawkeye-validation-and-qa).
+            var given = Environment.GetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS");
             Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+                (string.IsNullOrWhiteSpace(given) ? "" : given + " ") +
                 "--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding");
 
             Log.Logger = new LoggerConfiguration()

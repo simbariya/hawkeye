@@ -367,7 +367,9 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   its result is not counted or saved. Only enemies on the roster get a Defiance timer (strangers were added before).
 - **Defiance box (v0.2.27):** `Views/DefianceAlertWindow.cs`, Theostone style with the Defiance icon (all classes'
   Defiance share ICON_CO_SKILL_002, loaded through `SkillIconCache`); shown during a running match. Settings:
-  `DefianceAlert`, `DefianceLeft/Top`, `DefianceScale`. Stream page: `/state.defiance`, `renderDefiance`.
+  `DefianceAlert`, `DefianceLeft/Top`, `DefianceScale`. NOT on the stream page since v0.2.45 (owner: "move out the
+  defiance arena feature out of the streamer overlay as it is a grey area and do not want trouble"): no
+  `/state.defiance`, and the arena view's opponents are sent with name and rating only.
 - **Not yet:** opponent CP and gear score (the RATmeter CP pair is in your own 0x3633 record, 112,790 / 115,866,
   but not in other players' 0x3645; waiting on ground truth).
 
@@ -376,6 +378,15 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
 Owner, 2026-11-28: "a weekly checklist - this will track all important activities that need to be done by all
 characters ... a manual tickbox exercise for now"; later "highlight if the manual tickbox doesn't match the activity"
 (not built).
+- **v0.2.45** (owner: "DRAGGING to rearrange characters doesnt work", corridors reset "only when the siege happens,
+  which is 9pm UK time on Thursday and Saturday", Duty and commands "make it for the main only", "add daily 1million
+  kinah cap per alt ... just a check box", "Don't over explain at the bottom, rather make the columns and their names
+  clearer"): rows move with mousedown on the grip or name, mouseenter on another row (`Move`, live), mouseup or
+  leaving the table to stop (HTML drag and drop never started in WebView2 here); group headings WEEKLY, ODYLE
+  (WEEKLY), DAILY, MAIN ONLY, SIEGE, NIGHTMARE with their next reset; one Corridor box clearing at each siege
+  (`ChecklistReset.Siege`, `ChecklistResets.SiegeStart`, UK time zone so summer time follows); Daily Duty, Commands
+  and Abyss Commands only on the main's row (`WeeklyChecklist.IsMain`: starred, else the server's first row that is
+  not hidden, shown with a faint star); a Kinah 1M daily box; the help text at the bottom removed.
 - **Rows:** `Services/Checklist/WeeklyChecklist` keeps your characters in your order. Filled from the game's character
   list `0x3626` (`CharacterListParser`, `CharacterListProcessor`; your characters on the server you log into, with
   server id and level; layout in the protocol skill), plus every name `OdyleTracker` knows and the character you log

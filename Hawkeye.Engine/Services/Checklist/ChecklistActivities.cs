@@ -1,16 +1,20 @@
 namespace Hawkeye.Engine.Services.Checklist
 {
-    public enum ChecklistReset { Daily, Weekly }
+    /// <summary>When a count clears: every day, every Wednesday, or at every siege (Thursday and Saturday, v0.2.45).</summary>
+    public enum ChecklistReset { Daily, Weekly, Siege }
 
-    /// <summary>Character: each character has its own count. Server: one count shared by your characters on a server.</summary>
+    /// <summary>
+    /// Character: each character has its own count. Server: one count for the server, done on your main and shown only
+    /// on its row (v0.2.45; owner: "you can only do per server ... I tend to do them on the main only").
+    /// </summary>
     public enum ChecklistScope { Character, Server }
 
     /// <summary>
-    /// One column of the weekly checklist. <paramref name="Goal"/> is the full count; <paramref name="MainGoal"/> (when
-    /// above 0) replaces it on the character marked as your main on that server. <paramref name="Milestones"/> are
-    /// counts that pay a reward on the way (shown lighter until the goal).
+    /// One column of the checklist. <paramref name="Name"/> is its heading (short, may wrap to two lines) under the group
+    /// heading <paramref name="Group"/>. <paramref name="Goal"/> is the full count; <paramref name="MainGoal"/> (when
+    /// above 0) replaces it on your main. <paramref name="Milestones"/> are counts that pay a reward on the way.
     /// </summary>
-    public sealed record ChecklistActivity(string Id, string Short, string Name, string Tip, ChecklistReset Reset,
+    public sealed record ChecklistActivity(string Id, string Group, string Name, string Tip, ChecklistReset Reset,
         ChecklistScope Scope, int Goal, int MainGoal = 0, int[]? Milestones = null)
     {
         public int GoalFor(bool main) => main && MainGoal > 0 ? MainGoal : Goal;
@@ -24,29 +28,32 @@ namespace Hawkeye.Engine.Services.Checklist
     /// give 20k AP for a milestone ...). Transcendence 10 (3/6/10 milestones for 4 sync stones each) runs for the sync
     /// stones. Battlefield 3 wins for AP and medals. Daily Duty quests (5 per server). Weekly commands (12 per server).
     /// Weekly Abyss commands (20 per server). Check for supply requests daily and weekly on all chars ... Nightmare
-    /// tickets ... Corridors (... Thursday and Saturday ...)", and "Morph 4 Odyle on each alt + 16 extra on the main and
-    /// buy 4 odyle from the shop on each alt and 16 extra that is server wide on the main", and "collect 30 odyle on each
-    /// alt" (weekly assumed; not said). Nightmare tickets are a
-    /// count of their own (<see cref="NightmareTickets"/>), not a column here.
+    /// tickets ... Corridors (abyss instance ... important to complete them on all alts before the next siege)", "Morph 4
+    /// Odyle on each alt + 16 extra on the main and buy 4 odyle from the shop on each alt and 16 extra that is server
+    /// wide on the main", "collect 30 odyle on each alt" (weekly assumed), and "daily 1million kinah cap per alt farmed
+    /// ... just a check box". Nightmare tickets are a count of their own (<see cref="NightmareTickets"/>). Listed in
+    /// display order, by group.
     /// </summary>
     public static class ChecklistActivities
     {
+        public const string Weekly = "WEEKLY", Odyle = "ODYLE (WEEKLY)", Daily = "DAILY", MainOnly = "MAIN ONLY", Siege = "SIEGE";
+
         public static readonly IReadOnlyList<ChecklistActivity> All =
         [
-            new("ascension", "Asc", "Ascension Trial", "Ascension Trial: 3 entries a week", ChecklistReset.Weekly, ChecklistScope.Character, 3),
-            new("shugo", "Shugo", "Shugo event", "Shugo event: 20k AP at 3, 6 and 9 runs", ChecklistReset.Weekly, ChecklistScope.Character, 9, Milestones: [3, 6, 9]),
-            new("transcendence", "Trans", "Transcendence", "Transcendence: 4 sync stones each at 3, 6 and 10 runs", ChecklistReset.Weekly, ChecklistScope.Character, 10, Milestones: [3, 6, 10]),
-            new("battlefield", "BF", "Battlefield", "Battlefield: 3 wins a week for AP and medals", ChecklistReset.Weekly, ChecklistScope.Character, 3),
-            new("duty", "Duty", "Daily Duty quests", "Daily Duty quests: 5 a day, shared by your characters on this server", ChecklistReset.Daily, ChecklistScope.Server, 5),
-            new("commands", "Cmd", "Weekly commands", "Weekly commands: 12 a week, shared by your characters on this server", ChecklistReset.Weekly, ChecklistScope.Server, 12),
-            new("abyss", "Abyss", "Weekly Abyss commands", "Weekly Abyss commands: 20 a week, shared by your characters on this server", ChecklistReset.Weekly, ChecklistScope.Server, 20),
-            new("morph", "Morph", "Morph Odyle", "Morph Odyle: 4 a week on each character, 20 on your main (16 extra for the server)", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
-            new("shop", "Shop", "Buy Odyle", "Buy Odyle from the shop: 4 a week on each character, 20 on your main (16 extra for the server)", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
-            new("collect", "Ody 30", "Collect 30 Odyle", "Collect 30 Odyle on this character", ChecklistReset.Weekly, ChecklistScope.Character, 1),
-            new("supply-day", "Sup D", "Daily supply requests", "Daily supply requests checked", ChecklistReset.Daily, ChecklistScope.Character, 1),
-            new("supply-week", "Sup W", "Weekly supply requests", "Weekly supply requests checked", ChecklistReset.Weekly, ChecklistScope.Character, 1),
-            new("corridor-thu", "Cor Th", "Corridor (Thursday)", "Corridor on Thursday: before the next siege", ChecklistReset.Weekly, ChecklistScope.Character, 1),
-            new("corridor-sat", "Cor Sa", "Corridor (Saturday)", "Corridor on Saturday: before the next siege", ChecklistReset.Weekly, ChecklistScope.Character, 1),
+            new("ascension", Weekly, "Ascension Trial", "Ascension Trial: 3 entries", ChecklistReset.Weekly, ChecklistScope.Character, 3),
+            new("shugo", Weekly, "Shugo Event", "Shugo event runs: 20k AP at 3, 6 and 9", ChecklistReset.Weekly, ChecklistScope.Character, 9, Milestones: [3, 6, 9]),
+            new("transcendence", Weekly, "Transcen­dence", "Transcendence runs: 4 sync stones each at 3, 6 and 10", ChecklistReset.Weekly, ChecklistScope.Character, 10, Milestones: [3, 6, 10]),
+            new("battlefield", Weekly, "Battlefield Wins", "Battlefield: 3 wins for AP and medals", ChecklistReset.Weekly, ChecklistScope.Character, 3),
+            new("supply-week", Weekly, "Supply Requests", "Weekly supply requests checked", ChecklistReset.Weekly, ChecklistScope.Character, 1),
+            new("morph", Odyle, "Morph", "Morph Odyle: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
+            new("shop", Odyle, "Buy", "Buy Odyle from the shop: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
+            new("collect", Odyle, "Collect 30", "Collect 30 Odyle", ChecklistReset.Weekly, ChecklistScope.Character, 1),
+            new("kinah", Daily, "Kinah 1M", "Farmed the daily 1 million Kinah cap", ChecklistReset.Daily, ChecklistScope.Character, 1),
+            new("supply-day", Daily, "Supply Requests", "Daily supply requests checked", ChecklistReset.Daily, ChecklistScope.Character, 1),
+            new("duty", MainOnly, "Daily Duty", "Daily Duty quests: 5 a day for the server", ChecklistReset.Daily, ChecklistScope.Server, 5),
+            new("commands", MainOnly, "Commands", "Weekly commands: 12 a week for the server", ChecklistReset.Weekly, ChecklistScope.Server, 12),
+            new("abyss", MainOnly, "Abyss Commands", "Weekly Abyss commands: 20 a week for the server", ChecklistReset.Weekly, ChecklistScope.Server, 20),
+            new("corridor", Siege, "Corridor", "Corridor done before the next siege", ChecklistReset.Siege, ChecklistScope.Character, 1),
         ];
 
         public static ChecklistActivity? Find(string id) => All.FirstOrDefault(a => a.Id == id);
@@ -54,12 +61,25 @@ namespace Hawkeye.Engine.Services.Checklist
 
     /// <summary>
     /// When the game's counters reset. Global servers: every day at 07:00 UTC, the weekly ones on Wednesday at that
-    /// time (community guides, 2026-11-28; NC has not published one master time). Not checked in game yet.
+    /// time (community guides, 2026-11-28; NC has not published one master time). Sieges, which reset the Corridor: 21:00
+    /// UK time on Thursday and Saturday (owner, 2026-11-28: "The corridors don't reset every wednesday - only when the
+    /// siege happens, which is 9pm UK time on Thursday and Saturday"; UK time, so it follows summer time).
     /// </summary>
     public static class ChecklistResets
     {
         public static readonly TimeSpan ResetUtc = TimeSpan.FromHours(7);
         public const DayOfWeek WeeklyDay = DayOfWeek.Wednesday;
+        public static readonly TimeSpan SiegeTime = TimeSpan.FromHours(21);
+        public static readonly DayOfWeek[] SiegeDays = [DayOfWeek.Thursday, DayOfWeek.Saturday];
+
+        private static readonly TimeZoneInfo Uk = FindUk();
+
+        private static TimeZoneInfo FindUk()
+        {
+            foreach (var id in new[] { "GMT Standard Time", "Europe/London" })
+                try { return TimeZoneInfo.FindSystemTimeZoneById(id); } catch (Exception) { /* try the next name */ }
+            return TimeZoneInfo.Utc;
+        }
 
         /// <summary>The last daily reset at or before <paramref name="nowUtc"/>.</summary>
         public static DateTime DailyStart(DateTime nowUtc)
@@ -76,8 +96,47 @@ namespace Hawkeye.Engine.Services.Checklist
             return d;
         }
 
-        public static DateTime Start(ChecklistReset reset, DateTime nowUtc) =>
-            reset == ChecklistReset.Daily ? DailyStart(nowUtc) : WeeklyStart(nowUtc);
+        /// <summary>The siege at <paramref name="ukDate"/> (a UK date), in UTC.</summary>
+        private static DateTime SiegeOn(DateTime ukDate) =>
+            TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(ukDate.Date + SiegeTime, DateTimeKind.Unspecified), Uk);
+
+        /// <summary>The last siege at or before <paramref name="nowUtc"/>.</summary>
+        public static DateTime SiegeStart(DateTime nowUtc)
+        {
+            var ukToday = TimeZoneInfo.ConvertTimeFromUtc(nowUtc, Uk).Date;
+            for (int back = 0; back <= 7; back++)
+            {
+                var day = ukToday.AddDays(-back);
+                if (SiegeDays.Contains(day.DayOfWeek) && SiegeOn(day) is var at && at <= nowUtc) return at;
+            }
+            return nowUtc.AddDays(-7);
+        }
+
+        /// <summary>The next siege after <paramref name="nowUtc"/>.</summary>
+        public static DateTime NextSiege(DateTime nowUtc)
+        {
+            var ukToday = TimeZoneInfo.ConvertTimeFromUtc(nowUtc, Uk).Date;
+            for (int ahead = 0; ahead <= 7; ahead++)
+            {
+                var day = ukToday.AddDays(ahead);
+                if (SiegeDays.Contains(day.DayOfWeek) && SiegeOn(day) is var at && at > nowUtc) return at;
+            }
+            return nowUtc.AddDays(7);
+        }
+
+        public static DateTime Start(ChecklistReset reset, DateTime nowUtc) => reset switch
+        {
+            ChecklistReset.Daily => DailyStart(nowUtc),
+            ChecklistReset.Siege => SiegeStart(nowUtc),
+            _ => WeeklyStart(nowUtc),
+        };
+
+        public static DateTime Next(ChecklistReset reset, DateTime nowUtc) => reset switch
+        {
+            ChecklistReset.Daily => NextDaily(nowUtc),
+            ChecklistReset.Siege => NextSiege(nowUtc),
+            _ => NextWeekly(nowUtc),
+        };
 
         public static DateTime NextDaily(DateTime nowUtc) => DailyStart(nowUtc).AddDays(1);
         public static DateTime NextWeekly(DateTime nowUtc) => WeeklyStart(nowUtc).AddDays(7);

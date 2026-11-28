@@ -3,6 +3,31 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.45 (2026-11-28)
+
+Fixed (owner: "DRAGGING to rearrange characters doesnt work"):
+- **Rows can be dragged.** The browser's own drag and drop never starts inside Hawkeye's windows. Rows now follow
+  the mouse: hold a row's name (or the dots) and move up or down, let go where you want it. Tried in the real
+  window through its debug port: the first row moved to third; a click added one, a right click took it off.
+
+Changed (owner: "The corridors don't reset every wednesday - only when the siege happens, which is 9pm UK time on
+Thursday and Saturday"; "Duty and Command and Abyss command you can only do per server ... make it for the main
+only"; "add daily 1million kinah cap per alt farmed ... just a check box"; "Don't over explain at the bottom, rather
+make the columns and their names clearer"):
+- **Corridor:** one box per character that clears at each siege, Thursday and Saturday at 21:00 UK time (summer time
+  followed).
+- **Daily Duty, Commands, Abyss Commands:** only on your main's row. With no main starred, the first character on
+  that server counts as it (faint star).
+- **Kinah 1M:** a daily tick per character.
+- **Clearer table:** group headings (WEEKLY, ODYLE (WEEKLY), DAILY, MAIN ONLY, SIEGE, NIGHTMARE) with when each
+  resets, and full column names (Ascension Trial, Shugo Event, Battlefield Wins, Supply Requests ...). The help text
+  under the table is gone. Extras opens wider (1010 px).
+
+Changed (owner: "move out the defiance arena feature out of the streamer overlay as it is a grey area and do not
+want trouble"):
+- **Enemy Defiance is no longer on the stream page.** The Defiance box shows only on your own screen; the arena view
+  on stream shows opponents' names and ratings only.
+196 tests (2 new).
 ## v0.2.44 (2026-11-28)
 
 Added (owner: "a weekly checklist - this will track all important activities that need to be done by all characters

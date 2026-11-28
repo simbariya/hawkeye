@@ -13,7 +13,11 @@ namespace Hawkeye.Engine.Services.Checklist
         /// <summary>Global server id (0 until the game's character list has named it).</summary>
         public int Server { get; set; }
         public int Level { get; set; }
-        /// <summary>Your main on that server: the 16 extra Morph and Buy Odyle go to it. One per server.</summary>
+        /// <summary>
+        /// Starred as your main on that server: the 16 extra Morph and Buy Odyle go to it, and the server's Duty and
+        /// command columns show on its row. One per server; with none starred, the server's first row counts as it
+        /// (<see cref="WeeklyChecklist.IsMain"/>).
+        /// </summary>
         public bool Main { get; set; }
         /// <summary>Hidden by you (a deleted or unplayed character); shown again from the list's "show hidden".</summary>
         public bool Hidden { get; set; }
@@ -29,7 +33,7 @@ namespace Hawkeye.Engine.Services.Checklist
     }
 
     /// <summary>
-    /// The weekly checklist (Extras, v0.2.44): your characters, in the order you drag them to, and a manual count per
+    /// The weekly checklist (Extras, v0.2.44; v0.2.45: siege reset, main-only columns): your characters, in the order you drag them to, and a manual count per
     /// activity (<see cref="ChecklistActivities"/>). Characters come from the game's character list at login and at
     /// every switch (<see cref="OnCharacterList"/>), and from the characters Odyle has seen. Counts are stored with the
     /// time they were set and read as 0 once that activity's reset (daily or weekly) has passed, so nothing has to run
@@ -124,6 +128,16 @@ namespace Hawkeye.Engine.Services.Checklist
         private int ValueLocked(ChecklistCharacter c, ChecklistActivity a, DateTime nowUtc) =>
             data.Marks.TryGetValue(Key(c, a), out var m) && m.At >= ChecklistResets.Start(a.Reset, nowUtc) ? m.Value : 0;
 
+        /// <summary>Your main on its server: starred, or (none starred) the server's first row that is not hidden.</summary>
+        public bool IsMain(Guid character)
+        {
+            lock (gate) return data.Characters.FirstOrDefault(x => x.Id == character) is { } c && IsMainLocked(c);
+        }
+
+        private bool IsMainLocked(ChecklistCharacter c) =>
+            c.Main || (c.Server != 0 && !data.Characters.Any(x => x.Server == c.Server && x.Main)
+                       && data.Characters.FirstOrDefault(x => x.Server == c.Server && !x.Hidden)?.Id == c.Id);
+
         /// <summary>The count this period (0 once its reset has passed).</summary>
         public int Value(Guid character, ChecklistActivity a)
         {
@@ -138,7 +152,7 @@ namespace Hawkeye.Engine.Services.Checklist
             {
                 if (data.Characters.FirstOrDefault(x => x.Id == character) is not { } c) return;
                 var now = UtcNow();
-                int next = Math.Clamp(ValueLocked(c, a, now) + delta, 0, a.GoalFor(c.Main));
+                int next = Math.Clamp(ValueLocked(c, a, now) + delta, 0, a.GoalFor(IsMainLocked(c)));
                 data.Marks[Key(c, a)] = new ChecklistMark { Value = next, At = now };
                 QueueSave();
             }

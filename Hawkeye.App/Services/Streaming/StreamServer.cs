@@ -64,18 +64,12 @@ namespace Hawkeye.App.Services.Streaming
                 change = (arena.RatingChange > 0 ? "+" : "") + arena.RatingChange.ToString("N0", ci),
                 rating = arena.Rating?.ToString("N0", ci) ?? "-",
                 time = (DateTime.Now - (m is { Won: null } ? m.At : arena.StartedAt)).ToString(@"mm\:ss"),
-                foes = m is null ? [] : m.Enemies.Select(e =>
+                // Names and ratings only: enemy Defiance timers stay off the stream (v0.2.45; owner: "move out the
+                // defiance arena feature out of the streamer overlay as it is a grey area and do not want trouble").
+                foes = m is null ? [] : m.Enemies.Select(e => new
                 {
-                    var left = arena.DefianceLeft(e);
-                    bool down = left > TimeSpan.Zero;
-                    return new
-                    {
-                        name = e.Name,
-                        rating = e.Rating > 0 ? e.Rating.ToString("N0", ci) : "",
-                        down,
-                        text = down ? $"{Math.Ceiling(left.TotalSeconds):0}s" : "Ready",
-                        bar = down ? Math.Round(100 * left.TotalMilliseconds / e.DefianceCooldown.TotalMilliseconds, 1) : 0,
-                    };
+                    name = e.Name,
+                    rating = e.Rating > 0 ? e.Rating.ToString("N0", ci) : "",
                 }).ToList(),
             };
         }
@@ -295,7 +289,6 @@ namespace Hawkeye.App.Services.Streaming
                     },
                     windows = BuildWindows(s),
                     theo = BuildTheostones(s),
-                    defiance = BuildDefiance(),
                     icons = !s.StreamShowIcons || !overlays.IconsVisible ? Array.Empty<object>() : overlays.IconWindows.Where(w => w.IsVisible).Select(object (w) =>   // pop-up icons only while up (v0.2.38)
 
                     {
@@ -389,19 +382,8 @@ namespace Hawkeye.App.Services.Streaming
             };
         }
 
-        /// <summary>The enemy Defiance box for the stream (v0.2.27), at the same spot. Null when none is showing.</summary>
-        private object? BuildDefiance()
-        {
-            if (overlays.DefianceWindow is not { } w || w.Shown.Count == 0) return null;
-            return new
-            {
-                left = w.ContentLeft,
-                top = w.ContentTop,
-                scale = w.Scale,
-                icon = Hawkeye.App.Views.DefianceAlertWindow.IconUrl,
-                items = w.Shown.Select(t => new { name = t.Name, down = t.Down, main = t.Main, bar = Math.Round(100 * t.Fraction, 1) }).ToArray(),
-            };
-        }
+        // The enemy Defiance box was sent to the stream from v0.2.27 to v0.2.44; removed in v0.2.45 (owner: "a grey area").
+        // It shows only on your own screen now.
 
         private object[] BuildWindows(HawkeyeSettings s)
         {

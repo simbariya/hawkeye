@@ -55,6 +55,41 @@ public class ChecklistTests : IDisposable
     }
 
     [Fact]
+    public void TheCorridor_ClearsAtEachSiege_Thursday_AndSaturday_9pmUkTime()
+    {
+        // Owner: "The corridors don't reset every wednesday - only when the siege happens, which is 9pm UK time on
+        // Thursday and Saturday". November: UK time is UTC.
+        Assert.Equal(new DateTime(2026, 11, 26, 21, 0, 0, DateTimeKind.Utc), ChecklistResets.SiegeStart(now));
+        Assert.Equal(new DateTime(2026, 11, 28, 21, 0, 0, DateTimeKind.Utc), ChecklistResets.NextSiege(now));
+        // July: UK summer time, so 21:00 UK is 20:00 UTC.
+        Assert.Equal(new DateTime(2026, 7, 2, 20, 0, 0, DateTimeKind.Utc), ChecklistResets.NextSiege(new DateTime(2026, 7, 2, 12, 0, 0, DateTimeKind.Utc)));
+
+        var c = New();
+        c.AddKnown("Alpha");
+        var id = c.Characters[0].Id;
+        var corridor = ChecklistActivities.Find("corridor")!;
+        c.Step(id, "corridor", 1);
+        now = new DateTime(2026, 11, 28, 20, 59, 0, DateTimeKind.Utc);
+        Assert.Equal(1, c.Value(id, corridor));
+        now = new DateTime(2026, 11, 28, 21, 0, 0, DateTimeKind.Utc);   // Saturday's siege
+        Assert.Equal(0, c.Value(id, corridor));
+    }
+
+    [Fact]
+    public void WithNoMainStarred_TheServersFirstRowIsTheMain()
+    {
+        var c = New();
+        c.OnCharacterList(CharacterListParser.Parse(List(("Alpha", 1304, 45), ("Bravo", 1304, 40))));
+        var (a, b) = (c.Characters[0].Id, c.Characters[1].Id);
+        Assert.Equal((true, false), (c.IsMain(a), c.IsMain(b)));
+        c.ToggleMain(b);
+        Assert.Equal((false, true), (c.IsMain(a), c.IsMain(b)));
+        c.ToggleMain(b);
+        c.SetHidden(a, true);                                    // a hidden first row is not the main
+        Assert.True(c.IsMain(b));
+    }
+
+    [Fact]
     public void ACount_GoesUpToItsGoal_AndClearsAtTheReset()
     {
         var c = New();

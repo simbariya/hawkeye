@@ -395,3 +395,8 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   reset 07:00 UTC (daily) and Wednesday (weekly); Nightmare +2 at the daily reset; Duty/Commands/Abyss per server;
   Morph/Buy weekly. Not verified live: clicks, drag and drop inside WebView2, a login filling the rows. Next asked
   for: highlight when a tick does not match what the game shows (automation).
+- 0.2.45 (2026-11-28): drag fixed with mouse events (HTML DnD never starts in WebView2 here); proven LIVE with the
+  debug-port method now in hawkeye-validation-and-qa section 2 (scratchpad dragtest.py, dragtest.png): order changed,
+  click +1, right click -1, headings fit. Corridor = one box, siege reset Thu/Sat 21:00 UK. Duty/Commands/Abyss on
+  the main's row only (IsMain: starred or first row of the server). Kinah 1M daily. Defiance removed from the stream
+  page (StreamServer, stream.js). App keeps WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS already set. 196 tests.

@@ -38,6 +38,15 @@ Report the rung reached in plain words, and what was NOT checked.
   style (`GetWindowLongPtr(-20)`, bit `0x20` = click-through) and walk the z-order with
   `GetWindow(h, GW_HWNDPREV)`. This is how I1 was proven.
 - You cannot click Hawkeye from a script while the game has focus (I3). Use the harness.
+- **Clicking and dragging in the real pages (2026-11-28, v0.2.45):** start a test instance (the Debug exe) with
+  `WEBVIEW2_USER_DATA_FOLDER` set to a scratch folder and `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`
+  (since v0.2.45 `App` keeps arguments already set and adds its own). `http://127.0.0.1:9333/json` lists the pages;
+  over each page's websocket (Python `websocket-client`), `Runtime.evaluate` reads the page and clicks buttons, and
+  `Input.dispatchMouseEvent` sends presses, moves and releases inside the page without touching the real mouse, so it
+  works while the owner plays. `Page.captureScreenshot` saves the real window. Back up any `%AppData%\Hawkeye` file
+  the test changes and put it back after; stop the instance by its PID. This is how the checklist's row dragging was
+  proven: HTML drag and drop (`draggable`, `ondragstart`) never started in Hawkeye's windows (owner, v0.2.44: "DRAGGING
+  to rearrange characters doesnt work"); plain mousedown / mouseenter / mouseup does.
 
 ## 3. In-game test protocol (needs the owner)
 
@@ -69,3 +78,4 @@ the capture for offline work.
 ## CHANGES
 
 - 2026-11-20: written for v0.1.0, modelled on Korathia's olympus-validation-and-qa.
+- 2026-11-28: section 2, driving the real pages through the WebView2 debug port.
