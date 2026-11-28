@@ -3,6 +3,14 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.48 (2026-11-28)
+
+Added (owner: "when you do complete nightmare it should deduct from the total"):
+- **A Nightmare run takes its ticket off by itself.** The game sends the new ticket count the moment a run ends; the
+  checklist now takes it for the character you are on. Found with the owner doing a run on their main while recording
+  (5 before, the game sent 4 at the end); replayed through Hawkeye's own code: 5 at entry, 4 after the run. Any
+  other change the game reports (a refill, an extra content ticket) is taken the same way.
+205 tests (4 new).
 ## v0.2.47 (2026-11-28)
 
 Added (owner: "you also get 2 nightmare tickets per day, so the tracker needs to count that, and when you do complete

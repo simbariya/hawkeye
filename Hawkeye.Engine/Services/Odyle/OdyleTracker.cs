@@ -93,6 +93,19 @@ namespace Hawkeye.Engine.Services.Odyle
         /// <summary>Odyle's key, learned from the login message; the default until then.</summary>
         public int OdyleKey { get; private set; } = OdyleParser.DefaultKey;
 
+        /// <summary>
+        /// Nightmare tickets changed (0x610C counter 4, e.g. a run just used one; v0.2.48): the character you are on. Goes
+        /// to the checklist like a login reading (<see cref="NightmareRead"/>).
+        /// </summary>
+        public void OnNightmareUpdate(int current, int extra)
+        {
+            var name = entities.CurrentUserName;
+            if (string.IsNullOrEmpty(name) || name.StartsWith("Player_")) return;
+            var atUtc = now().ToUniversalTime();
+            logger.LogInformation("[NIGHTMARE] {Name}: {Current} (+{Extra}) tickets now", name, current, extra);
+            ThreadPool.QueueUserWorkItem(_ => NightmareRead?.Invoke(name, current, extra, atUtc));
+        }
+
         /// <summary>A live change (0x610C, e.g. a cube loot): it is the character you are on, right now.</summary>
         public void OnUpdate(int current, int pool)
         {

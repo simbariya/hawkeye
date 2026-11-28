@@ -408,3 +408,6 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   week. Live screenshot of the real window: scratchpad extras_live.png (test copy of checklist.json, restored).
   RecordPackets is still ON (owner's settings): next, a Nightmare run while recording, to find the ticket-use message
   and take tickets off by itself; then switch recording off (close Hawkeye first, see scratchpad record_off.ps1).
+- 0.2.48 (2026-11-28): run found: 0x610C counter 4 (numbered form) at the end of the owner's run (5 -> 4), on the
+  instance's own connection (Client:56108; parse every stream key). Replay: scratchpad `listcheck nightmare
+  nm-1128/msg-56108.txt` gives 5 then 4. Recording to be switched off when the owner next closes Hawkeye.

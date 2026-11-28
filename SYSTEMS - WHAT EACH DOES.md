@@ -392,8 +392,9 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   `OdyleTracker.OnReading(.., nightmare)` > `OdyleTracker.NightmareRead` (after the name is known) >
   `WeeklyChecklist.OnGameNightmare`), with the blue extra (`NightmareState.Extra`, mark `nightmare-extra`). Between
   readings +2 per daily reset to 14 (the extra is untouched). Right click = a run: one of the 14 first, then an extra
-  (owner: "the game always uses the main tickets first"); click at 14 adds an extra. A run is not detected by itself
-  yet (no recording of one).
+  (owner: "the game always uses the main tickets first"); click at 14 adds an extra. Since v0.2.48 a run takes its
+  ticket off by itself: `0x610C` counter 4 (`NightmareParser.ParseUpdate`) > `CounterUpdateProcessor` >
+  `OdyleTracker.OnNightmareUpdate` (the character you are on) > `NightmareRead` > the checklist.
 - **Rows:** `Services/Checklist/WeeklyChecklist` keeps your characters in your order. Filled from the game's character
   list `0x3626` (`CharacterListParser`, `CharacterListProcessor`; your characters on the server you log into, with
   server id and level; layout in the protocol skill), plus every name `OdyleTracker` knows and the character you log

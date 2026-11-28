@@ -15,7 +15,7 @@ namespace Hawkeye.Engine.PacketProcessing.Processors
         }
     }
 
-    /// <summary>One counter changed (0x610C), e.g. Odyle spent on a cube. Counts only with Odyle's key.</summary>
+    /// <summary>One counter changed (0x610C): Odyle spent on a cube (only with Odyle's key), or Nightmare tickets used (counter 4, v0.2.48).</summary>
     [PacketOpcode(PacketOpcodes.CounterUpdate)]
     public sealed class CounterUpdateProcessor(OdyleTracker odyle) : IOpcodeProcessor
     {
@@ -23,6 +23,8 @@ namespace Hawkeye.Engine.PacketProcessing.Processors
         {
             if (OdyleParser.ParseUpdate(packet.Data, odyle.OdyleKey) is { } update)
                 odyle.OnUpdate(update.Current, update.Pool);
+            else if (NightmareParser.ParseUpdate(packet.Data) is { } tickets)
+                odyle.OnNightmareUpdate(tickets.Current, tickets.Extra);
         }
     }
 }

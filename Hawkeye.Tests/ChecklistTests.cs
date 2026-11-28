@@ -164,6 +164,23 @@ public class ChecklistTests : IDisposable
         Assert.Equal((count, extra), NightmareParser.Parse(Fixture(fixture)));
     }
 
+    [Theory]
+    [InlineData("0E0C610004040000000403", 4, 0)]      // the owner's main after a Nightmare run, 2026-11-28 (5 before)
+    [InlineData("0E0C610008040000000203", 0, 2)]      // the 14 used up, 2 blue extra left (0 is left out, as at login)
+    public void ARunsTicketUpdate_IsRead(string hex, int count, int extra)
+    {
+        Assert.Equal((count, extra), NightmareParser.ParseUpdate(Convert.FromHexString(hex)));
+    }
+
+    [Theory]
+    [InlineData("0E0C6100040C0000000E02")]            // counter 12 changed at the same moment: not the tickets
+    [InlineData("100C61000C01879303A8052803")]        // an Odyle update (cube loot): not the tickets
+    public void OtherCounterUpdates_AreNotTickets(string hex)
+    {
+        Assert.Null(NightmareParser.ParseUpdate(Convert.FromHexString(hex)));
+        Assert.Null(Hawkeye.Engine.Services.Odyle.OdyleParser.ParseUpdate(Convert.FromHexString("0E0C610004040000000403"), Hawkeye.Engine.Services.Odyle.OdyleParser.DefaultKey));
+    }
+
     [Fact]
     public void ARun_UsesTheFourteenFirst_ThenTheBlueExtra_AndAReadingReplacesTheCount()
     {

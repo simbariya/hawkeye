@@ -113,7 +113,11 @@ counter `[flags][u32 counter no.]` then a u64 if flags&1, a u64 if flags&2, a va
 varint if flags&8; numbered in order (1, 3, 4, 6, 7, 8, 9, 10 ...). **Counter 4 = Nightmare tickets**: value = the
 tickets (refilled to 14), extra = the blue "(+N)" from extra content tickets. Proven with the owner reading the
 Nightmare page: sorcerer "2(+3)/14" = 2 / 3, main "5/14" = 5, cleric "14/14" = 14 (2026-11-26 recording). Opening
-the Nightmare page sends nothing. Not known yet: what the game sends when a ticket is used (record a run). Counters
+the Nightmare page sends nothing. **A ticket used** (v0.2.48): counter update `0x610C` in the numbered form,
+`[0x00][flags][u32 counter no.][value if 4][extra if 8][trailer]`, e.g. `0E0C610004040000000403` = counter 4 is now 4
+(the owner's main after a run, 5 before; recorded on the instance's own connection, not the main one). The same
+moment brought counter 12 = 14 (`...040C0000000E02`). Odyle's updates use the other entry form ([flags][entry u8]
+[key varint]). A Nightmare run opens its own connections: record and parse every stream key in the file. Counters
 10, 12, 14, 15 held 14 on several characters (maybe the Daily Dungeon's 14 entries; unchecked). Fixtures:
 `Hawkeye.Tests/Fixtures/counters-nightmare-*.hex`.
 

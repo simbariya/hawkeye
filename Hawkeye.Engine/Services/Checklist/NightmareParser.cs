@@ -10,6 +10,12 @@ namespace Hawkeye.Engine.Services.Checklist
     /// [flags][u32 counter no.] then a u64 if flags&amp;1, a u64 if flags&amp;2, a value varint if flags&amp;4, an extra varint
     /// if flags&amp;8. Counter 4: value = tickets (refilled to at most 14), extra = the blue "(+N)" from extra content
     /// tickets (the game spends the 14 first).
+    ///
+    /// A ticket used (v0.2.48): the game sends a counter update 0x610C, [len][opcode][0x00][flags][u32 counter no.]
+    /// [value if flags&amp;4][extra if flags&amp;8][trailer]. Recorded 2026-11-28 at the end of the owner's Nightmare run on their
+    /// main (5 before): 0E0C610004040000000403 = counter 4 is now 4. A count of 0 is left out (flags without 4), as in
+    /// the login list. Odyle's updates use the other entry form ([flags][entry no. u8][key varint]); their first 4 bytes
+    /// read as a counter number far above any real one, which is how the two are told apart.
     /// </summary>
     public static class NightmareParser
     {
@@ -41,6 +47,28 @@ namespace Hawkeye.Engine.Services.Checklist
             }
             catch (ArgumentException) { }
             return null;
+        }
+
+        /// <summary>A counter update (0x610C) for counter 4: the tickets now, for the character you are on.</summary>
+        public static (int Current, int Extra)? ParseUpdate(byte[] data)
+        {
+            try
+            {
+                int p = 0;
+                while (p < data.Length && (data[p] & 0x80) != 0) p++;
+                p += 1 + 2;                                      // length varint, opcode
+                if (p + 6 > data.Length || data[p] != 0x00) return null;
+                byte flags = data[p + 1];
+                if (flags > 0x0F || BitConverter.ToInt32(data, p + 2) != CounterNo) return null;
+                p += 6;
+                if ((flags & 1) != 0) p += 8;
+                if ((flags & 2) != 0) p += 8;
+                int value = 0, extra = 0;
+                if ((flags & 4) != 0 && !TryVarint(data, ref p, out value)) return null;
+                if ((flags & 8) != 0 && !TryVarint(data, ref p, out extra)) return null;
+                return value is >= 0 and <= 1000 && extra is >= 0 and <= 1000 ? (value, extra) : null;
+            }
+            catch (ArgumentException) { return null; }
         }
 
         private static bool TryVarint(byte[] d, ref int p, out int value)
