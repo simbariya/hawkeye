@@ -1,0 +1,70 @@
+/* Extras > History (v0.2.50). Colours from the window's look (--w-*), greens as on the checklist boxes. */
+.eh-empty { color: var(--w-dim, #8A8F9C); padding: 8px 2px; }
+
+.eh-summary { display: flex; gap: 2px; margin: 10px 0 10px; }
+.eh-stat {
+    flex: 0 0 auto;
+    min-width: 116px;
+    display: flex;
+    flex-direction: column;
+    padding: 6px 10px 7px;
+    background: var(--w-panel-2, #191B24);
+    border-top: 2px solid var(--w-accent, #DE893A);
+    cursor: help;
+}
+    .eh-stat span { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--w-accent, #DE893A); }
+    .eh-stat b { font-size: 22px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--w-text, #E6E8EC); }
+    .eh-stat small { font-size: 10px; color: var(--w-dim, #8A8F9C); }
+    .eh-stat.is-dim { border-top-color: var(--w-line, #2E3140); }
+        .eh-stat.is-dim span { color: var(--w-dim, #8A8F9C); }
+
+.eh-grid { display: flex; flex-direction: column; }
+
+.eh-row {
+    display: grid;
+    grid-template-columns: minmax(110px, 160px) repeat(7, 56px) 64px;
+    align-items: center;
+    gap: 2px;
+    min-height: 30px;
+    padding: 0 2px;
+    border-bottom: 1px solid var(--w-line, #2E3140);
+    font-variant-numeric: tabular-nums;
+}
+
+.eh-head { min-height: 22px; border-bottom: none; }
+.eh-dayname { text-align: center; font-size: 10px; font-weight: 600; color: var(--w-dim, #8A8F9C); }
+
+.eh-week { cursor: pointer; }
+    .eh-week:hover { background: rgba(255, 255, 255, 0.03); }
+    .eh-week.is-open { background: rgba(255, 255, 255, 0.04); }
+.eh-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+    .eh-label i { font-style: normal; width: 10px; color: var(--w-dim, #8A8F9C); font-size: 10px; }
+
+.eh-char { min-height: 26px; background: rgba(0, 0, 0, 0.12); }
+    .eh-char .eh-label { padding-left: 14px; font-weight: 400; font-size: 12px; }
+    .eh-char .eh-cell { height: 20px; font-size: 11px; }
+.eh-class { width: 14px; height: 14px; flex: 0 0 14px; background-size: contain; background-repeat: no-repeat; background-position: center; }
+
+.eh-cell {
+    position: relative;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--w-panel-2, #191B24);
+    border: 1px solid var(--w-line, #2E3140);
+    font-size: 12px;
+    color: var(--w-text, #E6E8EC);
+    overflow: hidden;
+    cursor: help;
+}
+    .eh-cell.is-empty { background: transparent; border-color: transparent; cursor: default; }
+    .eh-cell.is-done { background: #5DBB78; border-color: #5DBB78; color: #0E1A12; font-weight: 700; }
+    .eh-cell.is-today { border-color: var(--w-accent, #DE893A); }
+    .eh-cell.is-empty.is-today { border-style: dashed; }
+
+/* How far the weekly activities had got by the end of that day */
+.eh-week-line { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--w-accent-2, #7FA6FF); }
+.eh-cell.is-done .eh-week-line { background: #0E1A12; opacity: 0.5; }
+
+.eh-total { font-weight: 700; }

@@ -110,6 +110,81 @@ public class ChecklistTests : IDisposable
         Assert.Equal(0, c.Value(id, trial));
     }
 
+    // History (v0.2.50). One character on a server is its main: daily = Kinah 1 + Supply 10 + Duty 5 = 16; weekly =
+    // Ascension 3 + Shugo 9 + Transcendence 10 + Battlefield 3 + Daily Dungeon 14 + Supply 10 + Morph 20 + Buy 20 +
+    // Collect 1 + Commands 12 + Abyss 20 = 122. Corridor and Nightmare are not scored.
+    [Fact]
+    public void History_ScoresEachDay_CarriesTheWeekForward_AndOutlivesTheReset()
+    {
+        var c = New();
+        c.OnCharacterList(CharacterListParser.Parse(List(("Alpha", 1304, 45))));
+        var id = c.Characters[0].Id;
+
+        c.Step(id, "kinah", 1);                                  // Saturday 28th
+        for (int i = 0; i < 10; i++) c.Step(id, "supply-day", 1);
+        for (int i = 0; i < 3; i++) c.Step(id, "ascension", 1);
+        c.Step(id, "corridor", 1);                               // not scored
+        now = now.AddDays(1);                                    // Sunday
+        for (int i = 0; i < 5; i++) c.Step(id, "duty", 1);
+        now = new DateTime(2026, 12, 2, 12, 0, 0, DateTimeKind.Utc);  // Wednesday: a new week
+
+        var weeks = c.History(4);
+        Assert.Equal(2, weeks.Count);                            // nothing before the first saved day
+        Assert.True(weeks[0].Current);
+        Assert.Equal(new ChecklistScore(0, 16), weeks[0].Days[0].Daily);
+        Assert.Equal(new ChecklistScore(0, 122), weeks[0].Weekly);
+
+        var last = weeks[1];
+        Assert.Equal(new DateTime(2026, 11, 25, 7, 0, 0, DateTimeKind.Utc), last.Start);
+        Assert.Equal([false, false, false, true, true, true, true], last.Days.Select(d => d.Known));   // Wed to Fri before the first record
+        Assert.Equal(new ChecklistScore(11, 16), last.Days[3].Daily);       // Saturday: 68%
+        Assert.Equal(68, last.Days[3].Daily.Percent);
+        Assert.Equal(new ChecklistScore(3, 122), last.Days[3].Weekly);
+        Assert.Equal(new ChecklistScore(5, 16), last.Days[4].Daily);        // Sunday: only Sunday's own daily
+        Assert.Equal(new ChecklistScore(3, 122), last.Days[4].Weekly);      // the week carried forward
+        Assert.Equal(new ChecklistScore(0, 16), last.Days[6].Daily);        // Tuesday: nothing done
+        Assert.Equal(new ChecklistScore(3, 122), last.Weekly);
+        Assert.Equal("Alpha", last.Days[3].Characters.Single().Name);
+
+        Assert.Equal(0, c.Value(id, ChecklistActivities.Find("ascension")!));  // the live count did reset
+        c.FlushAsync().Wait();                                                // and the history was saved
+        Assert.Equal(new ChecklistScore(11, 16), New().History(4)[1].Days[3].Daily);
+    }
+
+    [Fact]
+    public void History_KeepsWhoWasShownEachDay()
+    {
+        var c = New();
+        c.OnCharacterList(CharacterListParser.Parse(List(("Alpha", 1304, 45), ("Bravo", 1304, 40))));
+        var (a, b) = (c.Characters[0].Id, c.Characters[1].Id);
+        c.Step(b, "kinah", 1);                                   // Saturday: both shown
+        now = now.AddDays(1);
+        c.SetHidden(b, true);                                    // Sunday: Bravo hidden
+        now = now.AddDays(1);                                    // Monday: no change, Sunday's list carries on
+
+        var days = c.History(1)[0].Days;
+        Assert.Equal(["Alpha", "Bravo"], days[3].Characters.Select(x => x.Name));
+        Assert.Equal(new ChecklistScore(1, 1 + 10 + 1 + 10 + 5), days[3].Daily);   // Bravo's Kinah of both rows' daily (Duty on the main only)
+        Assert.Equal(["Alpha"], days[4].Characters.Select(x => x.Name));
+        Assert.Equal(["Alpha"], days[5].Characters.Select(x => x.Name));
+        Assert.Equal(1, days[3].Characters[1].Daily.Done);
+    }
+
+    [Fact]
+    public void History_StartsFromTheCountsAlreadySaved()
+    {
+        var id = Guid.NewGuid();
+        File.WriteAllText(path, $$"""
+            { "Characters": [ { "Id": "{{id}}", "Name": "Alpha", "Server": 1304 } ],
+              "Marks": { "c:{{id}}:kinah": { "Value": 1, "At": "2026-11-28T10:00:00Z" },
+                         "c:{{id}}:nightmare": { "Value": 6, "At": "2026-11-27T10:00:00Z" } } }
+            """);
+        var weeks = New().History(2);
+        Assert.Single(weeks);
+        Assert.Equal(new ChecklistScore(1, 16), weeks[0].Days[3].Daily);      // Saturday's Kinah
+        Assert.False(weeks[0].Days[2].Known);                                // Friday's Nightmare reading is not a task
+    }
+
     [Fact]
     public void ServerWideCounts_AreSharedOnAServer_AndTheMainMorphsTwenty()
     {

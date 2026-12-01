@@ -3,6 +3,26 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.50 (2026-12-01)
+
+Added (owner: "the tracker that we have - could you make it have a history also, and like % wise day completions so I
+can kinda track my effort"; "the odyle page, allow to rearrange characters and hide some like in the tracker"):
+- **Extras > History.** Every game day of the checklist is kept (a year). One row per week (Wednesday reset to
+  Wednesday), one cell per day: the number is that day's daily activities done (Kinah, Supply Requests, Daily Duty on
+  the main), shaded greener as it fills and solid green at 100%; the thin blue line under it is how far the weekly
+  activities had got by the end of that day. The last column is the week's weekly %. Click a week for each
+  character (the current week opens by itself). Along the top: today, this week, this week's daily average, last week.
+  Not counted: Nightmare tickets (a stock, not a task) and the Corridor (it clears at each siege, not with the day or
+  week). Root cause it needed new data: counts were stored once and read as 0 after their reset, so the past was lost;
+  now each change is also written under its day, with the characters shown that day (hiding an alt later does not
+  rewrite earlier days). On the first start the counts already saved are put under the day they were set, so this
+  week shows straight away (only each count's latest value existed, so earlier steps are not known).
+- **Odyle tab: drag to reorder, x to hide**, "Show hidden" to bring them back, as on the checklist. The order and
+  hidden rows are kept in characters.json. A file from before starts in the old order (most Odyle first, refills
+  included); new characters go to the end. It no longer re-sorts by Odyle.
+Checked: unit tests; both tabs rendered off-screen from copies of the owner's files and a made-up three-week history
+(Blazor HtmlRenderer + headless Edge). Not checked live: dragging and hiding on the Odyle tab in the real window.
+209 tests (4 new, 1 changed: the Odyle list is in your order now, not most Odyle first).
 ## v0.2.49 (2026-11-28)
 
 Changed (owner: "daily dungeon is server wide, so count it across all characters"):

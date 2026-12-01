@@ -1,0 +1,184 @@
+@using System.Globalization
+@using Hawkeye.Engine.Services.Checklist
+@implements IDisposable
+@inject WeeklyChecklist Checklist
+@inject Hawkeye.Engine.Services.Odyle.OdyleTracker Odyle
+
+@*
+    Extras > History (v0.2.50). Owner, 2026-12-01: "the tracker that we have - could you make it have a history also,
+    and like % wise day completions so I can kinda track my effort". One row per week (Wednesday reset to Wednesday),
+    one cell per game day: the big number is that day's daily activities done, the thin line under it how far the
+    weekly ones had got by the end of the day. Click a week for each character.
+*@
+@if (weeks.Count == 0)
+{
+    <div class="eh-empty">Nothing yet. Tick something on the Weekly checklist and each day is kept here.</div>
+}
+else
+{
+    var now = weeks[0];
+    var today = now.Days.FirstOrDefault(d => d.Today);
+    var lastWeek = weeks.Count > 1 ? weeks[1] : null;
+    <div class="eh-summary">
+        <div class="eh-stat" title="Daily activities done today, all characters">
+            <span>TODAY</span><b>@Pct(today?.Daily)</b><small>daily</small>
+        </div>
+        <div class="eh-stat" title="Weekly activities done this week so far, all characters">
+            <span>THIS WEEK</span><b>@Pct(now.Weekly)</b><small>weekly so far</small>
+        </div>
+        <div class="eh-stat" title="Average of this week's daily scores so far">
+            <span>DAILY AVERAGE</span><b>@Pct(Average(now))</b><small>this week</small>
+        </div>
+        @if (lastWeek is not null)
+        {
+            <div class="eh-stat is-dim" title="Where last week ended">
+                <span>LAST WEEK</span><b>@Pct(lastWeek.Weekly)</b><small>weekly, @Pct(Average(lastWeek)) daily avg</small>
+            </div>
+        }
+    </div>
+
+    <div class="eh-grid">
+        <div class="eh-row eh-head">
+            <span class="eh-label">Week of</span>
+            @foreach (var d in now.Days)
+            {
+                <span class="eh-dayname">@d.Start.ToLocalTime().ToString("ddd", CultureInfo.InvariantCulture)</span>
+            }
+            <span class="eh-dayname" title="Weekly activities where the week ended (or stand now)">Week</span>
+        </div>
+        @foreach (var w in weeks)
+        {
+            bool open = expanded.Contains(w.Start);
+            <div class="eh-row eh-week @(open ? "is-open" : "")" @onclick="() => Toggle(w.Start)" title="Click to see each character">
+                <span class="eh-label"><i>@(open ? "▾" : "▸")</i>@w.Start.ToLocalTime().ToString("d MMM", CultureInfo.InvariantCulture)</span>
+                @foreach (var d in w.Days)
+                {
+                    @Cell(d.Known, d.Today, d.Daily, d.Weekly, DayTip(d))
+                }
+                @WeekCell(w.Weekly, w.Current)
+            </div>
+            @if (open)
+            {
+                foreach (var (id, name) in CharactersOf(w))
+                {
+                    int cls = classes.GetValueOrDefault(name);
+                    var last = w.Last?.Characters.FirstOrDefault(x => x.Id == id);
+                    <div class="eh-row eh-char">
+                        <span class="eh-label"><span class="eh-class" style="@(cls > 0 ? $"background-image:url('images/classes/{cls}.png')" : "")"></span>@name</span>
+                        @foreach (var d in w.Days)
+                        {
+                            var cd = d.Characters.FirstOrDefault(x => x.Id == id);
+                            @Cell(d.Known && cd is not null, d.Today, cd?.Daily ?? ChecklistScore.None, cd?.Weekly ?? ChecklistScore.None,
+                                  cd is null ? "" : CharTip(d, cd))
+                        }
+                        @WeekCell(last?.Weekly ?? ChecklistScore.None, w.Current)
+                    </div>
+                }
+            }
+        }
+    </div>
+}
+
+@code {
+    private List<ChecklistHistoryWeek> weeks = new();
+    private Dictionary<string, int> classes = new();
+    private readonly HashSet<DateTime> expanded = new();
+    private readonly CancellationTokenSource cts = new();
+
+    protected override void OnInitialized()
+    {
+        Load();
+        Checklist.Changed += OnChanged;
+        _ = Tick();
+    }
+
+    private void Load()
+    {
+        bool first = weeks.Count == 0;
+        weeks = Checklist.History(12).ToList();
+        if (first && weeks.Count > 0) expanded.Add(weeks[0].Start);   // this week opens with each character
+        classes = Odyle.Characters.Where(c => c.ClassId > 0).GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.First().ClassId);
+    }
+
+    private void OnChanged(object? sender, EventArgs e) => InvokeAsync(() => { Load(); StateHasChanged(); });
+
+    /// <summary>Rolls over to a new day or week while open.</summary>
+    private async Task Tick()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(60));
+        try { while (await timer.WaitForNextTickAsync(cts.Token)) await InvokeAsync(() => { Load(); StateHasChanged(); }); }
+        catch (Exception) { /* closed: stop refreshing */ }
+    }
+
+    private void Toggle(DateTime week) { if (!expanded.Remove(week)) expanded.Add(week); }
+
+    /// <summary>The characters shown at any point that week, in the checklist's order.</summary>
+    private IEnumerable<(Guid Id, string Name)> CharactersOf(ChecklistHistoryWeek w)
+    {
+        var order = Checklist.Characters.Select((c, i) => (c.Id, i)).ToDictionary(x => x.Id, x => x.i);
+        return w.Days.SelectMany(d => d.Characters).GroupBy(c => c.Id)
+            .Select(g => (g.Key, g.Last().Name))
+            .OrderBy(x => order.GetValueOrDefault(x.Key, int.MaxValue));
+    }
+
+    /// <summary>A day: the daily % (shaded by it, solid green at 100), and a thin line for the week's progress by then.</summary>
+    private RenderFragment Cell(bool known, bool today, ChecklistScore daily, ChecklistScore weekly, string tip) => __builder =>
+    {
+        if (!known)
+        {
+            <span class="eh-cell is-empty @(today ? "is-today" : "")"></span>
+            return;
+        }
+        int p = daily.Percent ?? 0;
+        string shade = daily.Percent is null ? "" : p >= 100 ? "" : $"background: rgba(93, 187, 120, {(0.06 + 0.5 * p / 100.0).ToString("0.00", CultureInfo.InvariantCulture)})";
+        <span class="eh-cell @(p >= 100 ? "is-done" : "") @(today ? "is-today" : "")" style="@shade" title="@tip">
+            @Pct(daily)
+            <i class="eh-week-line" style="width:@(weekly.Percent ?? 0)%"></i>
+        </span>
+    };
+
+    private RenderFragment WeekCell(ChecklistScore weekly, bool current) => __builder =>
+    {
+        int p = weekly.Percent ?? 0;
+        <span class="eh-cell eh-total @(p >= 100 ? "is-done" : "")" title="@($"Weekly activities: {weekly.Done} of {weekly.Goal}{(current ? " so far" : "")}")">
+            @Pct(weekly)
+            <i class="eh-week-line" style="width:@p%"></i>
+        </span>
+    };
+
+    private static string Pct(ChecklistScore? s) => s?.Percent is int p ? $"{p}%" : "-";
+
+    private static string Pct(int? p) => p is int v ? $"{v}%" : "-";
+
+    /// <summary>The mean of the known days' daily % that week.</summary>
+    private static int? Average(ChecklistHistoryWeek w)
+    {
+        var known = w.Days.Where(d => d.Known && d.Daily.Percent is not null).Select(d => d.Daily.Percent!.Value).ToList();
+        return known.Count > 0 ? (int)Math.Round(known.Average()) : null;
+    }
+
+    private static string DayName(ChecklistHistoryDay d) => d.Start.ToLocalTime().ToString("ddd d MMM", CultureInfo.InvariantCulture);
+
+    private static string DayTip(ChecklistHistoryDay d)
+    {
+        var lines = new List<string>
+        {
+            DayName(d) + (d.Today ? " (today)" : ""),
+            $"Daily: {d.Daily.Done} of {d.Daily.Goal} ({Pct(d.Daily)})",
+            $"Weekly by the end of the day: {Pct(d.Weekly)}",
+            "",
+        };
+        lines.AddRange(d.Characters.Select(c => $"{c.Name}: daily {Pct(c.Daily)}, weekly {Pct(c.Weekly)}"));
+        lines.AddRange(d.Servers.Select(s => $"{Hawkeye.Engine.Services.Pvp.ShugoLinks.Code(s.Server)} {s.Value.Activity.Name}: {s.Value.Value} of {s.Value.Goal}"));
+        return string.Join("\n", lines);
+    }
+
+    private static string CharTip(ChecklistHistoryDay d, ChecklistCharacterDay c) =>
+        $"{c.Name}, {DayName(d)}\nDaily: {c.Daily.Done} of {c.Daily.Goal} ({Pct(c.Daily)})\nWeekly by the end of the day: {c.Weekly.Done} of {c.Weekly.Goal} ({Pct(c.Weekly)})";
+
+    public void Dispose()
+    {
+        cts.Cancel();
+        Checklist.Changed -= OnChanged;
+    }
+}

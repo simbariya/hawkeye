@@ -416,3 +416,19 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   game's own 14 really is per server (owner's word). One test run in nine had one failure that did not repeat
   (name not caught); watch for a flaky test. Live (packaged 0.2.49, debug port, scratchpad dd_live.py): two clicks
   on one character's box showed 2/14 on all four rows of that server; checklist.json restored after.
+
+## CHECKPOINT (2026-12-01, v0.2.50) - supersedes the ones above
+
+- 0.2.50: Extras > History (checklist kept per game day, daily % per day, weekly % line and column, per character by
+  week; `ChecklistHistory`, `ChecklistHistoryView`) and Odyle tab reorder/hide (`OdyleTracker.Move/SetHidden`, Order and
+  Hidden in characters.json). 209 tests. Rendered off-screen with real component markup from COPIES of the owner's
+  files: scratchpad `hist/` (harness = Blazor HtmlRenderer console app referencing Hawkeye.App; `shoot.py` wraps the
+  fragment in the real CSS bundle and screenshots it with headless Edge). Reusable for any Razor page; needs no test
+  instance, so it is safe while the owner plays.
+- Smoke start of packaged 0.2.50 clean (LOCKED, SYNCHRONIZED, 0 UI errors; only the streamer-port clash with the
+  owner's copy). Public exes checked free of CubeExtra; dev build `release\dev-0.2.50\Hawkeye` has it.
+- IMPORTANT for the owner: he runs `release\dev-0.2.49` (no auto-update). Until he switches to `dev-0.2.50`, that old
+  build will drop the History block from checklist.json on its next save (it does not know the field), and its Odyle
+  tab ignores the new order. Counts themselves are safe either way.
+- NOT verified live: dragging and hiding on the Odyle tab in the real window; the History tab clicking a week open.
+- Open (unchanged): checklist mismatch highlight (next asked feature), reset times 07:00 UTC / Wednesday unconfirmed.

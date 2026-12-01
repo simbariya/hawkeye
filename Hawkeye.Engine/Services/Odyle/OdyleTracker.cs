@@ -15,6 +15,10 @@ namespace Hawkeye.Engine.Services.Odyle
         public int Pool { get; set; }
         /// <summary>When Hawkeye last read it from the game (local time).</summary>
         public DateTime VerifiedAt { get; set; }
+        /// <summary>Place in your order on the Odyle tab, from 1 (v0.2.50; 0 in files saved before it: sorted by Odyle once).</summary>
+        public int Order { get; set; }
+        /// <summary>Hidden by you on the Odyle tab (v0.2.50); shown again from "Show hidden".</summary>
+        public bool Hidden { get; set; }
     }
 
     /// <summary>
@@ -74,10 +78,40 @@ namespace Hawkeye.Engine.Services.Odyle
             return last.Name;
         }
 
-        /// <summary>Every character seen, most Odyle first.</summary>
+        /// <summary>
+        /// Every character seen, in your order (v0.2.50; owner: "allow to rearrange characters and hide some like in the
+        /// tracker"), hidden ones included. New characters go to the end.
+        /// </summary>
         public IReadOnlyList<CharacterOdyle> Characters
         {
-            get { lock (gate) return characters.OrderByDescending(c => c.Current).Select(Copy).ToList(); }
+            get { lock (gate) return characters.Select(Copy).ToList(); }
+        }
+
+        /// <summary>Drag on the Odyle tab: puts <paramref name="moved"/> where <paramref name="target"/> is (after it when moving down).</summary>
+        public void Move(string moved, string target)
+        {
+            if (moved == target) return;
+            lock (gate)
+            {
+                int from = characters.FindIndex(x => x.Name == moved), to = characters.FindIndex(x => x.Name == target);
+                if (from < 0 || to < 0) return;
+                var c = characters[from];
+                characters.RemoveAt(from);
+                characters.Insert(to, c);
+            }
+            QueueSave();
+            ThreadPool.QueueUserWorkItem(_ => Changed?.Invoke(this, EventArgs.Empty));
+        }
+
+        public void SetHidden(string name, bool hidden)
+        {
+            lock (gate)
+            {
+                if (characters.FirstOrDefault(x => x.Name == name) is not { } c || c.Hidden == hidden) return;
+                c.Hidden = hidden;
+            }
+            QueueSave();
+            ThreadPool.QueueUserWorkItem(_ => Changed?.Invoke(this, EventArgs.Empty));
         }
 
         /// <summary>The character you are on, if Hawkeye has read its Odyle.</summary>
@@ -195,9 +229,13 @@ namespace Hawkeye.Engine.Services.Odyle
         {
             try
             {
-                return File.Exists(path)
+                var list = File.Exists(path)
                     ? JsonSerializer.Deserialize<List<CharacterOdyle>>(File.ReadAllText(path), Json) ?? new()
                     : new();
+                // Saved before v0.2.50 (no order yet): start from the old view, most Odyle first (with refills since).
+                return list.All(c => c.Order == 0)
+                    ? list.OrderByDescending(c => OdyleRefill.Estimate(c.Current, c.VerifiedAt, DateTime.UtcNow).Current).ToList()
+                    : list.OrderBy(c => c.Order == 0 ? int.MaxValue : c.Order).ToList();
             }
             catch (Exception ex)
             {
@@ -231,7 +269,7 @@ namespace Hawkeye.Engine.Services.Odyle
             try
             {
                 List<CharacterOdyle> list;
-                lock (gate) list = characters.Select(Copy).ToList();
+                lock (gate) list = characters.Select((c, i) => { var x = Copy(c); x.Order = i + 1; return x; }).ToList();
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 var tmp = path + ".tmp";
                 File.WriteAllText(tmp, JsonSerializer.Serialize(list, Json));
@@ -246,6 +284,7 @@ namespace Hawkeye.Engine.Services.Odyle
         private static CharacterOdyle Copy(CharacterOdyle c) => new()
         {
             Name = c.Name, ClassId = c.ClassId, Current = c.Current, Pool = c.Pool, VerifiedAt = c.VerifiedAt,
+            Order = c.Order, Hidden = c.Hidden,
         };
     }
 }

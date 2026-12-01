@@ -17,6 +17,7 @@
     <header class="hx-header" @onmousedown="() => Overlays.DragPage(typeof(ExtrasPage))">
         <span class="hx-title">EXTRAS</span>
         <button type="button" class="hx-tab @(tab == Tab.Checklist ? "is-on" : "")" @onclick="() => tab = Tab.Checklist" @onmousedown:stopPropagation="true">Weekly checklist</button>
+        <button type="button" class="hx-tab @(tab == Tab.History ? "is-on" : "")" @onclick="() => tab = Tab.History" @onmousedown:stopPropagation="true">History</button>
         <button type="button" class="hx-tab @(tab == Tab.Odyle ? "is-on" : "")" @onclick="() => tab = Tab.Odyle" @onmousedown:stopPropagation="true">Odyle</button>
         <span class="hx-spacer"></span>
         <button type="button" class="hx-close" title="Close" @onclick="() => Overlays.ClosePage(typeof(ExtrasPage))" @onmousedown:stopPropagation="true">✕</button>
@@ -26,6 +27,10 @@
         @if (tab == Tab.Checklist)
         {
             <ChecklistTable />
+        }
+        else if (tab == Tab.History)
+        {
+            <ChecklistHistoryView />
         }
         else
         {
@@ -37,19 +42,29 @@
                 appears here.
             </div>
         }
-        @foreach (var c in list.OrderByDescending(x => OdyleRefill.Estimate(x.Current, x.VerifiedAt, DateTime.UtcNow).Current))
+        <div class="hx-list @(dragging is not null ? "is-dragging" : "")" @onmouseup="() => dragging = null" @onmouseleave="() => dragging = null">
+        @foreach (var c in list.Where(x => showHidden || !x.Hidden))
         {
             bool me = c.Name == Entities.CurrentUserName;
             var (current, estimated) = OdyleRefill.Estimate(c.Current, c.VerifiedAt, DateTime.UtcNow);
-            <div class="hx-row @(me ? "is-me" : "")">
+            <div class="hx-row @(me ? "is-me" : "") @(c.Hidden ? "is-hidden" : "") @(dragging == c.Name ? "is-moving" : "")"
+                 @onmouseenter="() => DragOver(c.Name)">
+                <span class="hx-grip" title="Hold and move up or down" @onmousedown="() => dragging = c.Name" @onmousedown:preventDefault="true">⋮⋮</span>
                 <span class="hx-class" style="@(c.ClassId > 0 ? $"background-image:url('images/classes/{c.ClassId}.png')" : "")"></span>
-                <span class="hx-name" title="@c.Name">@c.Name@(me ? " (now)" : "")</span>
+                <span class="hx-name is-grab" title="@c.Name. Hold and move up or down to reorder" @onmousedown="() => dragging = c.Name" @onmousedown:preventDefault="true">@c.Name@(me ? " (now)" : "")</span>
                 <span class="hx-odyle">
                     <span class="hx-bar"><i style="width:@Pct(current, OdyleParser.Cap)%"></i></span>
                     <b class="@(estimated ? "is-est" : "")" title="@(estimated ? $"Estimated: {c.Current} when verified, plus +{OdyleRefill.Amount} per refill since" : "As read from the game")">@(estimated ? "~" : "")@current</b><span class="hx-pool"> (+@c.Pool)</span><span class="hx-cap"> / @OdyleParser.Cap</span>
                 </span>
                 <span class="hx-when" title="@c.VerifiedAt.ToString("dd MMM yyyy HH:mm", CultureInfo.InvariantCulture)">verified @Ago(c.VerifiedAt)</span>
+                <button type="button" class="hx-hide" title="@(c.Hidden ? "Show this character again" : "Hide this character")"
+                        @onclick="() => Odyle.SetHidden(c.Name, !c.Hidden)">@(c.Hidden ? "+" : "✕")</button>
             </div>
+        }
+        </div>
+        @if (list.Count(x => x.Hidden) is int hidden && hidden > 0)
+        {
+            <button type="button" class="hx-link" @onclick="() => showHidden = !showHidden">@(showHidden ? "Hide hidden characters" : $"Show hidden ({hidden})")</button>
         }
         <div class="hx-note">Log in with each alt to get its latest verified Odyle. Current values may not be fully accurate.</div>
         @foreach (var x in Hawkeye.App.Services.LocalExtras.All)
@@ -62,11 +77,19 @@
 </div>
 
 @code {
-    private enum Tab { Checklist, Odyle }
+    private enum Tab { Checklist, History, Odyle }
     /// <summary>Kept while Hawkeye runs (static), like the Settings tab.</summary>
     private static Tab tab = Tab.Checklist;
 
     private List<CharacterOdyle> list = new();
+    /// <summary>The Odyle row being held (v0.2.50, same plain mouse events as the checklist: HTML drag and drop never starts here).</summary>
+    private string? dragging;
+    private bool showHidden;
+
+    private void DragOver(string target)
+    {
+        if (dragging is { } moved && moved != target) Odyle.Move(moved, target);
+    }
     private CancellationTokenSource cts = new();
 
     protected override void OnInitialized()

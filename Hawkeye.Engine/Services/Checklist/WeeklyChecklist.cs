@@ -57,7 +57,11 @@ namespace Hawkeye.Engine.Services.Checklist
         {
             public List<ChecklistCharacter> Characters { get; set; } = new();
             public Dictionary<string, ChecklistMark> Marks { get; set; } = new();
+            /// <summary>Every game day's counts (v0.2.50), by <see cref="ChecklistHistory.DayKey"/>. Kept a year.</summary>
+            public Dictionary<string, ChecklistDay> History { get; set; } = new();
         }
+
+        private const int HistoryDays = 400;
 
         private readonly string path;
         private readonly ILogger logger;
@@ -84,6 +88,51 @@ namespace Hawkeye.Engine.Services.Checklist
             {
                 this.logger.LogWarning(ex, "[CHECKLIST] could not read {Path}; starting an empty checklist", path);
             }
+            data.History ??= new();
+            if (data.History.Count == 0) SeedHistoryLocked();
+        }
+
+        /// <summary>
+        /// First start with history (v0.2.50): each saved count goes to the day it was set, so the week already ticked
+        /// shows up straight away. Only the latest value of each count was kept before, so earlier steps are not known.
+        /// </summary>
+        private void SeedHistoryLocked()
+        {
+            var shown = ShownLocked();
+            foreach (var (key, m) in data.Marks)
+            {
+                var id = key[(key.LastIndexOf(':') + 1)..];
+                if (ChecklistActivities.Find(id) is null || m.At == default) continue;
+                var day = DayLocked(ChecklistResets.DailyStart(m.At));
+                day.Values[key] = m.Value;
+                if (day.Characters.Count == 0) day.Characters = shown;
+            }
+        }
+
+        private List<ChecklistDayCharacter> ShownLocked() => data.Characters.Where(c => !c.Hidden)
+            .Select(c => new ChecklistDayCharacter { Id = c.Id, Name = c.Name, Server = c.Server, Main = IsMainLocked(c) }).ToList();
+
+        private ChecklistDay DayLocked(DateTime dayStartUtc)
+        {
+            var key = ChecklistHistory.DayKey(dayStartUtc);
+            if (!data.History.TryGetValue(key, out var day)) data.History[key] = day = new ChecklistDay();
+            return day;
+        }
+
+        /// <summary>Today's record, with the characters shown now (called whenever a count, a hide or the main changes).</summary>
+        private ChecklistDay TodayLocked(DateTime nowUtc)
+        {
+            var day = DayLocked(ChecklistResets.DailyStart(nowUtc));
+            day.Characters = ShownLocked();
+            var oldest = ChecklistHistory.DayKey(ChecklistResets.DailyStart(nowUtc).AddDays(-HistoryDays));
+            foreach (var k in data.History.Keys.Where(k => string.CompareOrdinal(k, oldest) < 0).ToList()) data.History.Remove(k);
+            return day;
+        }
+
+        /// <summary>The last <paramref name="weeks"/> weeks of the checklist, newest first, scored (Extras > History).</summary>
+        public IReadOnlyList<ChecklistHistoryWeek> History(int weeks = 8)
+        {
+            lock (gate) return ChecklistHistory.Weeks(data.History, UtcNow(), weeks);
         }
 
         /// <summary>Every character in your order, hidden ones included (copies).</summary>
@@ -112,7 +161,7 @@ namespace Hawkeye.Engine.Services.Checklist
                         changed = true;
                     }
                 }
-                if (changed) QueueSave();
+                if (changed) { TodayLocked(UtcNow()); QueueSave(); }
             }
             logger.LogInformation("[CHECKLIST] character list: {Count} characters on server {Server}", list.Count, list[0].Server);
             if (changed) Changed?.Invoke(this, EventArgs.Empty);
@@ -163,6 +212,7 @@ namespace Hawkeye.Engine.Services.Checklist
                 var now = UtcNow();
                 int next = Math.Clamp(ValueLocked(c, a, now) + delta, 0, a.GoalFor(IsMainLocked(c)));
                 data.Marks[Key(c, a)] = new ChecklistMark { Value = next, At = now };
+                TodayLocked(now).Values[Key(c, a)] = next;
                 QueueSave();
             }
             Changed?.Invoke(this, EventArgs.Empty);
@@ -232,6 +282,7 @@ namespace Hawkeye.Engine.Services.Checklist
                 bool on = !c.Main;
                 if (on) foreach (var other in data.Characters.Where(x => x.Server == c.Server)) other.Main = false;
                 c.Main = on;
+                TodayLocked(UtcNow());
                 QueueSave();
             }
             Changed?.Invoke(this, EventArgs.Empty);
@@ -259,6 +310,7 @@ namespace Hawkeye.Engine.Services.Checklist
             {
                 if (data.Characters.FirstOrDefault(x => x.Id == character) is not { } c || c.Hidden == hidden) return;
                 c.Hidden = hidden;
+                TodayLocked(UtcNow());
                 QueueSave();
             }
             Changed?.Invoke(this, EventArgs.Empty);

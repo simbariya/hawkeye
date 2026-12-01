@@ -80,13 +80,37 @@ public sealed class OdyleTests : IDisposable
 
         var list = odyle.Characters;
         Assert.Equal(2, list.Count);
-        Assert.Equal(("alta", 480, 295), (list[0].Name, list[0].Current, list[0].Pool));
-        Assert.Equal(("AltB", 250, 345), (list[1].Name, list[1].Current, list[1].Pool));
+        // In your order since v0.2.50: a new character goes to the end.
+        Assert.Equal(("AltB", 250, 345), (list[0].Name, list[0].Current, list[0].Pool));
+        Assert.Equal(("alta", 480, 295), (list[1].Name, list[1].Current, list[1].Pool));
         Assert.Equal("alta", odyle.Current!.Name);
 
         odyle.FlushAsync().Wait(); // saved off the packet thread
         var reloaded = new OdyleTracker(new EntityTracker(), path, clock: () => clock);
         Assert.Equal(2, reloaded.Characters.Count);
+    }
+
+    [Fact]
+    public void YourOrderAndHiddenRows_AreKept_AndAnOldFileStartsMostOdyleFirst()
+    {
+        // A characters.json from before v0.2.50: no order saved, listed in the order first seen. (Read "in the future"
+        // so no refill estimate is added and the test does not depend on today's date.)
+        File.WriteAllText(path, """
+            [ { "Name": "Low", "Current": 100, "VerifiedAt": "2099-01-01T00:00:00" },
+              { "Name": "High", "Current": 700, "VerifiedAt": "2099-01-01T00:00:00" },
+              { "Name": "Mid", "Current": 400, "VerifiedAt": "2099-01-01T00:00:00" } ]
+            """);
+        var odyle = new OdyleTracker(new EntityTracker(), path, clock: () => clock);
+        Assert.Equal(["High", "Mid", "Low"], odyle.Characters.Select(c => c.Name));
+
+        odyle.Move("Low", "High");          // dragged to the top
+        odyle.SetHidden("Mid", true);
+        Assert.Equal(["Low", "High", "Mid"], odyle.Characters.Select(c => c.Name));
+
+        odyle.FlushAsync().Wait();
+        var reloaded = new OdyleTracker(new EntityTracker(), path, clock: () => clock);
+        Assert.Equal(["Low", "High", "Mid"], reloaded.Characters.Select(c => c.Name));
+        Assert.Equal([false, false, true], reloaded.Characters.Select(c => c.Hidden));
     }
 
     [Fact]

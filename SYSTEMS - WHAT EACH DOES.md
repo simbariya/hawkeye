@@ -224,7 +224,11 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   a reading with no switch after it goes to the character you are on. Saved per character to
   `%AppData%\Hawkeye\characters.json` (name, class, current, pool, verified time).
 - **Shows:** `Pages/ExtrasPage.razor` (button on the meter, `OverlayManager.OpenExtras`). Since v0.2.44 two tabs,
-  Weekly checklist (section 6i) and Odyle; resizable (`ResizeEdges`, 840 x 380 to start).
+  Weekly checklist (section 6i) and Odyle; since v0.2.50 a third, History (section 6i); resizable (`ResizeEdges`, 840 x 380 to start).
+- **Order and hide (v0.2.50):** the Odyle tab lists `OdyleTracker.Characters` in your order (drag the grip or name:
+  `Move`, plain mouse events as on the checklist; x: `SetHidden`; "Show hidden"). Saved as `Order` (1 up) and
+  `Hidden` in characters.json; a file with no order loads most Odyle first (refill estimate included), new
+  characters go to the end.
 - **Live changes** (v0.1.12): `0x610C` updates (cube loots and other spends) go straight to the
   character you are on (`OdyleTracker.OnUpdate`), only when the entry has Odyle's key.
 - **Caps:** 840 / 2000 constants in `OdyleParser`.
@@ -415,6 +419,15 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   guides; not checked in game). Server-wide counts are one value per server id (`s:<server>:<activity>`).
 - **Saved:** `%AppData%\Hawkeye\checklist.json` (temp-file save, flushed on exit).
 - **Shows:** `Pages/Components/ChecklistTable.razor` (+ `.razor.css`) in Extras.
+- **History (v0.2.50):** `Data.History` in checklist.json, one `ChecklistDay` per game day (key `yyyy-MM-dd` of the
+  07:00 UTC reset; kept 400 days): `Values` = each mark key's value at the end of that day (written by `Step`), and
+  `Characters` = the rows shown then (not hidden; id, name, server, main), refreshed by Step, hide, main and a changed
+  character list. Seeded once from `Marks` when History is empty. Scored by `ChecklistHistory.Weeks`: per character
+  every Character-scope daily/weekly activity (the main's goals on the main), Server scope once on the main, Shared
+  once per server; Siege (Corridor) and Nightmare left out. Daily activities count only that day's own value; weekly
+  ones carry the latest value from earlier days of the same week. A day with no record uses the last earlier record's
+  rows (0 daily done). Shown in Extras > History (`Pages/Components/ChecklistHistoryView.razor` + `.razor.css`).
+  An older Hawkeye (0.2.49 or before) saving checklist.json drops the History it does not know.
 
 ## 7. Settings window
 
