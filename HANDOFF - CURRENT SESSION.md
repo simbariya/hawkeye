@@ -452,3 +452,10 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   the legion block are the same for rank 1 and rank 450 players. Next: ground truth (record a few enemies whose title
   the owner can read in game), or check the name card 0x4106 (flag 12 carries more bytes).
 - UpdateInstallerTests.WaitsForTheAppToExit failed once in a full run, passed alone: timing, watch it.
+- Released 2026-12-05 (commit 2cac40d, GitHub v0.2.51, both zips). Smoke run of the packaged full exe (scratchpad
+  smoke051.ps1 + smoke051.py, debug port 9333): LOCKED, SYNCHRONIZED, 0 errors; Settings > Sounds opened in the real
+  window, its play button wrote alert.wav and played with no [SOUND] warning (not heard: no one listening). A second
+  instance logs to `hawkeye-<date>_001.txt`, not the owner's file. LESSON: opening Settings in a test instance SAVES
+  settings.json (the first run changed WindowHeight 190 to 98; fixed by hand); smoke051.ps1 now backs it up and puts
+  it back. Dev build: `release\dev-0.2.51\Hawkeye` (owner runs dev-0.2.50, no auto-update; that build drops the new
+  sound fields on save, harmless, they are defaults).
