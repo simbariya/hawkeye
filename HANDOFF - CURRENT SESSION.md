@@ -459,3 +459,9 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   settings.json (the first run changed WindowHeight 190 to 98; fixed by hand); smoke051.ps1 now backs it up and puts
   it back. Dev build: `release\dev-0.2.51\Hawkeye` (owner runs dev-0.2.50, no auto-update; that build drops the new
   sound fields on save, harmless, they are defaults).
+- 0.2.52 (2026-12-05): owner said Marking Shot no longer pops up 2-3 s before the buff ends. Cause: he restarted
+  Hawkeye mid-session (17:54) to switch builds; you unknown; buffs need your cooldown start while unknown and Marking
+  Shot has no cooldown message; the cast-vote identity needed 2 votes within EchoWindow 2 s and one Deadshot echoed at
+  2.2 s. EchoWindow now 3 s (scratchpad echolag.py over 1-4 Dec logs: median 0.9 s, 20% over 2 s, 12% over 3 s).
+  Quick fix for the owner in any version: change zone or teleport. Possible next step if it recurs: remember your
+  entity id across a Hawkeye restart within the same game session.

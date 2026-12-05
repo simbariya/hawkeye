@@ -132,7 +132,7 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   - Buffs: the buff messages (`0x382A`, `0x382B`) where you are the target OR the caster.
   - Both timer sets are `TimedEventTracker` instances, keyed `TimerKeys.Cooldowns` and `.Buffs`.
 - **Knowing who you are** (v0.1.2): from the login/zone message, which is final. Only if Hawkeye
-  missed it: a guess from two of your casts that each START a cooldown within 2 s (the cooldown
+  missed it: a guess from two of your casts that each START a cooldown within 3 s (2 s until v0.2.52) (the cooldown
   list is also re-sent regularly, so a plain update proves nothing: I10). Until known, buffs for
   tracked skills are accepted from anyone. Log lines: `[ME]`, `[TRACK]`, `[SEEN]`.
 - **Recast fallback** (v0.1.3, I11): your cast of a skill whose buff was seen on you restarts the

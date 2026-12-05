@@ -402,7 +402,11 @@ namespace Hawkeye.Engine.Services.Session
         // update alone proves nothing (I10). Evidence is a cooldown that STARTS (ready -> counting)
         // within EchoWindow of a cast of that skill by exactly one entity. That is one vote; the
         // guess is made only when one entity has VotesNeeded votes and clearly leads any rival.
-        private static readonly TimeSpan EchoWindow = TimeSpan.FromSeconds(2);
+        // 3 s since v0.2.52 (was 2). Owner's logs 2026-12-01..04: of 1,436 casts the cooldown start came 0.9 s after the
+        // cast at the median, but later than 2 s for 20% (3.3 s at the 90th percentile). On 2026-12-05, after a restart
+        // mid-session, a Deadshot echoed at 2.2 s, so you stayed unknown and Marking Shot's buff was never accepted
+        // (the game sends no cooldown message for Marking Shot, which the unknown-you buff rule needs).
+        private static readonly TimeSpan EchoWindow = TimeSpan.FromSeconds(3);
         private const int VotesNeeded = 2;
         private readonly List<(int EntityId, int SkillId, DateTime At)> recentCasts = new();
         private readonly List<(int SkillId, DateTime At)> recentCooldownStarts = new();

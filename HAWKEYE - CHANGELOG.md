@@ -3,6 +3,19 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.52 (2026-12-05)
+
+Fixed (owner: "the buff second tracker broke - marking shot not showing ... 2 or 3 seconds before the buff expires"):
+- **Hawkeye finds out who you are sooner after a restart mid-session.** Root cause: the owner restarted Hawkeye in game
+  (to switch to 0.2.51), so the login message that names you was missed. Until Hawkeye knows you, a tracked buff only
+  counts if your cooldown for that skill shows up with it (so other rangers' Marking Shot cannot start your icon), and
+  the game sends no cooldown message for Marking Shot: every one was dropped (log: "you known: False" on all four).
+  Hawkeye works out who you are from casts whose cooldown starts within a short window; one of the owner's two
+  Deadshots echoed after 2.2 s, outside the 2 s window, so it never got there. The window is now 3 s: in the owner's
+  logs of 1-4 December (1,436 casts) the echo came after 0.9 s at the median and later than 2 s for 20% of casts,
+  later than 3 s for 12%. Not a change from 0.2.51 itself: any restart mid-session did this. A zone change or
+  teleport still fixes it at once (that message names you).
+Checked: unit tests (215). Not replayed: no recording starts mid-session with Deadshots like the owner's.
 ## v0.2.51 (2026-12-05)
 
 Added and changed (owner: "on the buff display cooldown, instead of 3-5-10-15 sec, let's have 2-3-5-10 sec"; "add a
