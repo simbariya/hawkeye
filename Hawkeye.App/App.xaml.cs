@@ -82,6 +82,7 @@ namespace Hawkeye.App
                     services.AddSingleton<CompareState>();
                     services.AddSingleton<MeterSource>();
                     services.AddSingleton<UpdateService>();
+                    services.AddSingleton<SoundService>();
                     services.AddSingleton<Hawkeye.App.Services.Streaming.StreamServer>();
                     services.AddSingleton<OverlayManager>();
                     services.AddSingleton<MainWindow>();
@@ -126,6 +127,13 @@ namespace Hawkeye.App
             you.CurrentUserNamed += checklist.AddKnown;
             // Nightmare tickets read at every login or switch (v0.2.47).
             services.GetRequiredService<Hawkeye.Engine.Services.Odyle.OdyleTracker>().NightmareRead += checklist.OnGameNightmare;
+            // Sound alerts (v0.2.51), each off until switched on in Settings > Sounds.
+            var sounds = services.GetRequiredService<SoundService>();
+            services.GetRequiredService<Hawkeye.Engine.Services.Arena.ArenaTracker>().DefianceUsed +=
+                (_, _) => sounds.Play(Hawkeye.Engine.Services.Sounds.SoundEvent.EnemyDefiance);
+            services.GetRequiredService<Hawkeye.Engine.Services.Theostone.TheostoneAlerts>().Procced += (_, yours) =>
+                sounds.Play(yours ? Hawkeye.Engine.Services.Sounds.SoundEvent.TheostoneYours : Hawkeye.Engine.Services.Sounds.SoundEvent.TheostoneOnYou);
+            Hawkeye.App.Views.TrackerIconWindow.Ready += _ => sounds.Play(Hawkeye.Engine.Services.Sounds.SoundEvent.SkillReady);
             if (!TryStartCapture(services.GetRequiredService<IPacketService>()))
             {
                 Shutdown();

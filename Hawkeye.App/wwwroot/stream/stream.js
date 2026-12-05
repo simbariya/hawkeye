@@ -61,7 +61,10 @@
     // Arena view (v0.2.26): score, the enemies' names and ratings (no Defiance on stream, v0.2.45), wins and losses.
     function renderArena(box, a) {
         var html = '';
-        if (a.score) {
+        if (a.battlefield) {   // v0.2.51: your kills and deaths in a battlefield
+            html += '<div class="arena-score"><span>' + esc(a.battlefield.label) + '</span></div><div class="pvp-kda is-two"><div><b>' +
+                a.battlefield.kills + '</b><span>Kills</span></div><div><b>' + a.battlefield.deaths + '</b><span>Deaths</span></div></div>';
+        } else if (a.score) {
             var cls = a.result === 'Won' ? ' is-won' : a.result === 'Lost' ? ' is-lost' : '';
             html += '<div class="arena-score' + cls + '"><b>' + esc(a.score) + '</b>' + (a.result ? '<span>' + esc(a.result) + '</span>' : '') + '</div>';
             a.foes.forEach(function (f) {

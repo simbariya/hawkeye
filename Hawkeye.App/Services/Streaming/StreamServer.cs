@@ -64,6 +64,10 @@ namespace Hawkeye.App.Services.Streaming
                 change = (arena.RatingChange > 0 ? "+" : "") + arena.RatingChange.ToString("N0", ci),
                 rating = arena.Rating?.ToString("N0", ci) ?? "-",
                 time = (DateTime.Now - (m is { Won: null } ? m.At : arena.StartedAt)).ToString(@"mm\:ss"),
+                // A battlefield (v0.2.51): your kills and deaths there instead of the score and the roster's two players.
+                battlefield = m is { IsBattlefield: true }
+                    ? new { label = m.Over ? "Battlefield over" : "Battlefield", kills = m.YouKilled, deaths = m.YouDied }
+                    : null,
                 // Names and ratings only: enemy Defiance timers stay off the stream (v0.2.45; owner: "move out the
                 // defiance arena feature out of the streamer overlay as it is a grey area and do not want trouble").
                 foes = m is null ? [] : m.Enemies.Select(e => new

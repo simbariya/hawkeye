@@ -406,6 +406,30 @@ html, body {
     .hs-button:hover { background: var(--accent); color: #111; }
 
 .hs-hint { color: var(--dim); font-size: 11px; }
+
+/* ---------- sounds (v0.2.51): each alert's on/off row, then its sound choice and a play button ---------- */
+.hs-sound { border-bottom: 1px solid var(--line); padding-bottom: 7px; }
+    .hs-sound .setting-row { border-bottom: none; padding-bottom: 4px; }
+    .hs-sound.is-off .hs-sound-pick,
+    .hs-sound.is-off .hs-sound-file { opacity: 0.45; }
+.hs-sound-pick { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .hs-sound-pick .hs-mode button { padding: 2px 7px; font-size: 11px; }
+.hs-play {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--accent);
+    font-size: 10px;
+    cursor: pointer;
+}
+    .hs-play:hover { border-color: var(--accent); }
+.hs-sound-file { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 11px; color: var(--dim); min-width: 0; }
+    .hs-sound-file span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hs-link-btn { flex: 0 0 auto; padding: 0; border: none; background: transparent; color: var(--accent); font: inherit; cursor: pointer; }
+    .hs-link-btn:hover { text-decoration: underline; }
 /* ---------- streamer mode ---------- */
 .hs-stream { padding: 8px 0 4px; border-bottom: 1px solid var(--line); }
 .hs-stream-link { display: flex; align-items: center; gap: 8px; }

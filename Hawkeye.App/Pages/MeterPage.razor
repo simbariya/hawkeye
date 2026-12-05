@@ -120,7 +120,16 @@
                     <button type="button" @onclick="() => vm.ShowArena(false)">World</button>
                     <button type="button" class="is-on">Arena</button>
                 </div>
-                @if (vm.HasArenaMatch)
+                @if (vm.IsBattlefield)
+                {
+                    <div class="arena-score" title="A battlefield: your own kills and deaths here. Not counted in your arena wins and losses">
+                        <span>@(vm.BattlefieldOver ? "Battlefield over" : "Battlefield")</span></div>
+                    <div class="pvp-kda is-two">
+                        <div title="Players you killed in this battlefield"><b>@vm.BattlefieldKills</b><span>Kills</span></div>
+                        <div title="Times you died in this battlefield"><b>@vm.BattlefieldDeaths</b><span>Deaths</span></div>
+                    </div>
+                }
+                else if (vm.HasArenaMatch)
                 {
                     <div class="arena-score @(vm.ArenaResult == "Won" ? "is-won" : vm.ArenaResult == "Lost" ? "is-lost" : "")"
                          title="Kills this match: your team, then theirs"><b>@vm.ArenaScore</b>@if (vm.ArenaResult != "") {<span>@vm.ArenaResult</span>}</div>

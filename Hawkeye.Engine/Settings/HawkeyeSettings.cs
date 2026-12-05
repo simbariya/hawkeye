@@ -57,13 +57,27 @@ namespace Hawkeye.Engine.Settings
         /// <summary>
         /// Pop up (v0.2.38; owner, 2026-11-26: "it only appears when x seconds left until buff expires or cd almost
         /// ready"): 0 = always on screen; otherwise the icon shows only from this many seconds before the cooldown ends
-        /// or the buff runs out, and a moment after.
+        /// or the buff runs out, and a moment after. Steps since v0.2.51: 2, 3, 5, 10 (owner, 2026-12-05); the old 15
+        /// step loads as 10.
         /// </summary>
-        public int PopUpSeconds { get; set; }
+        public int PopUpSeconds { get => popUpSeconds; set => popUpSeconds = value > 10 ? 10 : value; }
+        private int popUpSeconds;
+
+        /// <summary>Play the "skill ready" sound for this skill (v0.2.51), when that sound is switched on.</summary>
+        public bool Sound { get; set; } = true;
 
         /// <summary>Screen position of the icon (null = not placed yet).</summary>
         public double? Left { get; set; }
         public double? Top { get; set; }
+    }
+
+    /// <summary>One sound alert (v0.2.51): off by default; a built-in sound's id, or "file" for <see cref="File"/>.</summary>
+    public sealed class SoundAlert
+    {
+        public bool On { get; set; }
+        public string Sound { get; set; } = "chime";
+        /// <summary>Your own sound file (wav, mp3, wma), used when <see cref="Sound"/> is "file".</summary>
+        public string File { get; set; } = "";
     }
 
     /// <summary>
@@ -131,6 +145,16 @@ namespace Hawkeye.Engine.Settings
 
         /// <summary>Defiance box size: 0.85, 1, 1.25 or 1.5.</summary>
         public double DefianceScale { get; set; } = 1.0;
+
+        // ---- sounds (v0.2.51; owner, 2026-12-05: "a sound feature ... enemy uses defiance, your godstone or their
+        // godstone procs, buff or cooldown is ready ... a small library of sounds ... preview ... our own sound") ----
+
+        /// <summary>Sound volume, 0 to 1.</summary>
+        public double SoundVolume { get; set; } = 0.7;
+        public SoundAlert SoundDefiance { get; set; } = new() { Sound = "alert" };
+        public SoundAlert SoundTheostoneYours { get; set; } = new() { Sound = "ping" };
+        public SoundAlert SoundTheostoneOnYou { get; set; } = new() { Sound = "drop" };
+        public SoundAlert SoundSkillReady { get; set; } = new() { Sound = "chime" };
 
         // ---- window sizes (v0.2.34) ----
 

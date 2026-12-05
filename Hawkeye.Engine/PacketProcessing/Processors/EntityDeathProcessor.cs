@@ -11,7 +11,8 @@ namespace Hawkeye.Engine.PacketProcessing.Processors
     /// layout in <see cref="PvpParser"/>).
     /// </summary>
     [PacketOpcode(PacketOpcodes.EntityDeath)]
-    public class EntityDeathProcessor(EntityTracker entityTracker, CombatSessionManager sessionManager, PvpTracker pvp) : IOpcodeProcessor
+    public class EntityDeathProcessor(EntityTracker entityTracker, CombatSessionManager sessionManager, PvpTracker pvp,
+        Hawkeye.Engine.Services.Arena.ArenaTracker arena) : IOpcodeProcessor
     {
         public void Process(Packet packet)
         {
@@ -23,7 +24,11 @@ namespace Hawkeye.Engine.PacketProcessing.Processors
 
             if (entityTracker.IsIdentifiedPlayer(entityId)) sessionManager.RegisterPlayerDeath(entityId);
 
-            if (PvpParser.ParseDeath(packet.Data) is { } death) pvp.OnDeath(death);
+            if (PvpParser.ParseDeath(packet.Data) is { } death)
+            {
+                pvp.OnDeath(death);
+                arena.OnDeath(death);   // your kills and deaths in a battlefield (v0.2.51)
+            }
         }
     }
 }

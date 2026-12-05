@@ -3,6 +3,33 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.51 (2026-12-05)
+
+Added and changed (owner: "on the buff display cooldown, instead of 3-5-10-15 sec, let's have 2-3-5-10 sec"; "add a
+sound feature ... when enemy uses defiance, when your godstone or their godstone procs, when buff or cooldown is
+ready ... a small library of sounds ... preview them ... our own sound by pointing to a file"; "fix that Arena mode only
+triggers for solo arena, and doesnt switch to it when I am doing battlefield"):
+- **Pop-up steps are 2, 3, 5 and 10 s** (were 3, 5, 10, 15). A skill set to 15 s becomes 10 s.
+- **Sounds (Settings > Sounds).** Four alerts, each off until you switch it on: Enemy Defiance (arena matches only,
+  like the box), Theostone yours, Theostone on you, Skill ready (a tracked cooldown ends or a buff runs out; each
+  skill has its own Sound button on the Skill tracker tab, on by default). Five built-in sounds (Chime, Ping, Bell,
+  Alert, Drop), made by Hawkeye from plain tones, so no sound files are shipped; clicking one plays it. "Your file"
+  picks any wav, mp3 or wma on your PC and plays it from there. One volume for all. A multi-hit Theostone plays once
+  (1.5 s, as its tile), several skills ready together play once. Theostone sounds work even with the tiles off.
+- **Battlefield keeps the arena view.** Until now the view a battlefield switched on went off again once Hawkeye saw
+  it was a battlefield (more than 20 players casting, about 45 s in). It now stays, titled Battlefield, with your
+  kills and deaths there (the roster's two "opponents" and the 0 - 0 score are not shown: a battlefield's roster is
+  not the other side). Still no Defiance timers and no arena wins, losses or history for it. When it ends it reads
+  "Battlefield over" until you leave. Its result message and the standings change are now logged ([ARENA]
+  battlefield ...), so a later version can show the win or loss. Stream page the same.
+Looked into, not added: enemy rank titles (General, Officer...) in kills and deaths. 20,067 player announcements
+(0x3645) in the owner's recordings were lined up against 4,500 ranked players from 10 ranking tables: no field
+follows rank, and a rank 1 player's messages differ from one another, so a blind search will not settle it. Needs
+ground truth: a recording with a few enemies whose title is known.
+Checked: unit tests; Settings > Sounds and Skill tracker rendered off-screen from a copy of the owner's settings.
+Not checked live: sounds playing in the real window, a battlefield with the new view.
+215 tests (6 new, 1 changed: a battlefield keeps the view on). UpdateInstallerTests failed once in a full run and
+passed alone (timing under load): watch it.
 ## v0.2.50 (2026-12-01)
 
 Added (owner: "the tracker that we have - could you make it have a history also, and like % wise day completions so I

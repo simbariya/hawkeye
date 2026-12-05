@@ -144,7 +144,9 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   full length and only the time left moves (cuts make the sweep jump forward). An update within
   1.5 s of the start sets the full length (the real cooldown; the cast only knows the base one).
 - **Pop up (v0.2.38):** `TrackedSkill.PopUpSeconds` (0 = always; Settings > Skill tracker has a "Show" line under each
-  skill since v0.2.42: Always, 3, 5, 10, 15 s, with "only N s before it is ready" / "before the buff runs out").
+  skill since v0.2.42: Always, 2, 3, 5, 10 s since v0.2.51 (was 3, 5, 10, 15; the setter turns a saved 15 into 10), with
+  "only N s before it is ready" / "before the buff runs out"). The same line has the skill's Sound button (v0.2.51,
+  `TrackedSkill.Sound`, section 6j).
   `Engine/Services/Timed/PopUp.Visible`: shown from N s before the timer ends until `PopUp.Linger` (3 s) after.
   `PopUp.OnScreen` (v0.2.42): Settings open = all up; a pop-up icon follows only its own timing, fight or not (until
   v0.2.42 it also needed a boss fight, so in PvP it never came); other icons keep the boss-fight / Always show rule.
@@ -367,8 +369,15 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
 - **Defiance in arena matches only (v0.2.42; v0.2.36 needed PvP mode on):** `ArenaTracker.DefianceTracked` = a
   running match that is not a battlefield. A battlefield sends the arena roster too; it is told apart by casters:
   more than `BattlefieldCasters` (20) different players casting skills in the match (`ArenaMatch.Casters`; the
-  owner's 17 recorded 1v1s saw 3 to 8) sets `IsBattlefield`: Defiance timers dropped, the view it switched on goes off,
-  its result is not counted or saved. Only enemies on the roster get a Defiance timer (strangers were added before).
+  owner's 17 recorded 1v1s saw 3 to 8) sets `IsBattlefield`: Defiance timers dropped, its result is not counted or
+  saved. Only enemies on the roster get a Defiance timer (strangers were added before).
+- **Battlefield view (v0.2.51; owner: "doesn't switch to it when I am doing battlefield"):** until v0.2.51 the view
+  went off when `IsBattlefield` was set (~45 s in; the owner's logs 2026-12-03/04: 21 casters each time). Now it stays:
+  the arena tab shows "Battlefield" and your kills and deaths there (`ArenaTracker.OnDeath` from
+  `EntityDeathProcessor`, the PvP kill rule: you killed an announced player; `ArenaMatch.YouKilled/YouDied`) instead of
+  the score and foes (a battlefield's roster has 2 "enemies", you never in it: not the other side). A result message
+  sets `ArenaMatch.Over` ("Battlefield over" until the zone change). Logged to learn the result later: `[ARENA]
+  battlefield over (rating N ...)` and `[ARENA] battlefield won/lost (standings mode M ...)`. Stream: `/state.meter.arena.battlefield`.
 - **Defiance box (v0.2.27):** `Views/DefianceAlertWindow.cs`, Theostone style with the Defiance icon (all classes'
   Defiance share ICON_CO_SKILL_002, loaded through `SkillIconCache`); shown during a running match. Settings:
   `DefianceAlert`, `DefianceLeft/Top`, `DefianceScale`. NOT on the stream page since v0.2.45 (owner: "move out the
@@ -429,11 +438,32 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   rows (0 daily done). Shown in Extras > History (`Pages/Components/ChecklistHistoryView.razor` + `.razor.css`).
   An older Hawkeye (0.2.49 or before) saving checklist.json drops the History it does not know.
 
+## 6j. Sounds (v0.2.51)
+
+Owner, 2026-12-05: "a sound feature, and allow users to enable it on or off for: when enemy uses defiance, when your
+godstone or their godstone procs, when buff or cooldown is ready. Add a small library of sounds (like 3-5) and allow
+players to preview them ... can we add our own sound by pointing to a file on the PC?"
+- **Events** (`Engine/Services/Sounds/SoundEvent`): `EnemyDefiance` (`ArenaTracker.DefianceUsed`, raised where the
+  Defiance timer starts: arena matches only), `TheostoneYours` / `TheostoneOnYou` (`TheostoneAlerts.Procced`, raised at
+  the top of `OnHit` for any hit that is yours or on you, before the tile switch is checked), `SkillReady`
+  (`TrackerIconWindow.Ready`, static, when an icon's timer goes from running to not running in the same mode: cooldown
+  ready or buff ran out; skipped for a skill whose `TrackedSkill.Sound` is off). Wired in `App.OnStartup`.
+- **Player:** `Hawkeye.App/Services/SoundService` (singleton). `Play(event)`: off unless `SoundAlert.On`; the same event
+  again within a gap plays once (Theostone 1.5 s = `TheostoneAlerts.MergeWithin`, Defiance 0.5 s, skill ready 0.4 s).
+  WPF `MediaPlayer` on the UI thread (wav, mp3, wma), volume `SoundVolume`; players kept in a list until MediaEnded.
+  Errors and a missing own file are logged `[SOUND]` (a missing file falls back to Chime).
+- **Library:** `SoundLibrary` makes 16-bit mono 44.1 kHz WAVs from tones (Chime, Ping, Bell, Alert, Drop), written to
+  `%LocalAppData%\Hawkeye\sounds\<id>.wav` on first use (rewritten if the size differs). No sound files in the repo.
+- **Settings:** `SoundVolume` (0.7), `SoundDefiance` (alert), `SoundTheostoneYours` (ping), `SoundTheostoneOnYou`
+  (drop), `SoundSkillReady` (chime): each a `SoundAlert` {On (false), Sound (id or "file"), File (path)}.
+  Settings > Sounds: toggle, sound buttons (a click selects and plays), "Your file" (`SoundService.PickFile`, WPF
+  OpenFileDialog owned by the active window), play button, file name with Choose.
+
 ## 7. Settings window
 
-- **Does:** four tabs (v0.2.42; owner: "the settings menu is now very long, so split it into tabs"): General (LOOK,
+- **Does:** five tabs (v0.2.42; owner: "the settings menu is now very long, so split it into tabs"): General (LOOK,
   WINDOW: auto-update and opacity, METER, TRAINING DUMMY, STATUS LINE), PvP (PROFILE LINKS: enemy server, ALERTS:
-  Theostones and debuffs on you, ARENA: Defiance), Skill tracker, Streaming. The tab is kept while Hawkeye runs
+  Theostones and debuffs on you, ARENA: Defiance), Skill tracker, Sounds (v0.2.51, section 6j), Streaming. The tab is kept while Hawkeye runs
   (static field). Footer with the Twitch and Ko-fi links. Opens beside the meter, square, drag by its header.
 - **Files:** `Hawkeye.App/Pages/SettingsPage.razor`, `Pages/Components/`, styles in
   `wwwroot/css/hawkeye.css`, window in `Services/Windowing/BlazorWindow.xaml(.cs)`.

@@ -207,7 +207,12 @@ namespace Hawkeye.Engine.Services.Arena
                     if (!old.TryGetValue(s.Mode, out var was)) continue;
                     // A match whose result message was missed: the counts tell how it went.
                     if (Match is { Won: null } m && (s.Wins > was.Wins || s.Losses > was.Losses))
+                    {
+                        if (m.IsBattlefield)
+                            logger?.LogInformation("[ARENA] battlefield {Result} (standings mode {Mode}, rating {Rating})",
+                                s.Wins > was.Wins ? "won" : "lost", s.Mode, s.Rating);
                         Settle(m, s.Wins > was.Wins, s.Rating);
+                    }
                     else if (s.Rating != was.Rating) Rating = s.Rating;
                 }
                 Rating ??= list.Count > 0 ? list[0].Rating : null;
@@ -225,8 +230,16 @@ namespace Hawkeye.Engine.Services.Arena
 
         private void Settle(ArenaMatch m, bool won, int newRating)
         {
-            // A battlefield is not an arena match: not counted in wins, losses or the arena history.
-            if (m.IsBattlefield) { Match = null; return; }
+            // A battlefield is not an arena match: not counted in wins, losses or the arena history. It stays on the view
+            // until you leave, marked over; the rating it reports is logged so its result can be read later.
+            if (m.IsBattlefield)
+            {
+                if (!m.Over)
+                    logger?.LogInformation("[ARENA] battlefield over (rating {Rating}; you: {Kills} kills, {Deaths} deaths)",
+                        newRating, m.YouKilled, m.YouDied);
+                m.Over = true;
+                return;
+            }
             // Their class, for the Wins / Losses list (the game announced them as players when the match loaded).
             foreach (var e in m.Enemies)
             {
@@ -250,7 +263,7 @@ namespace Hawkeye.Engine.Services.Arena
         public void OnSkillCast(int entityId, string skillName, TimeSpan cooldown)
         {
             if (entities.IsCurrentPlayer(entityId)) return;
-            bool changed = false;
+            bool changed = false, used = false;
             lock (gate)
             {
                 // Only during a match: in the open Abyss other players' Defiance is cast too (seen in the recording).
@@ -259,7 +272,7 @@ namespace Hawkeye.Engine.Services.Arena
                 {
                     m.IsBattlefield = changed = true;
                     foreach (var e in m.Enemies) e.DefianceAt = null;
-                    if (shownByMatch) { showing = false; shownByMatch = false; }
+                    // The arena view stays on (v0.2.51; until then it went off here): it shows the battlefield.
                     logger?.LogInformation("[ARENA] {Count} players cast skills: a battlefield, not an arena match (no Defiance)", m.Casters.Count);
                 }
                 if (skillName != DefianceName || m.IsBattlefield) goto done;
@@ -277,10 +290,33 @@ namespace Hawkeye.Engine.Services.Arena
                 foe.DefianceAt = now();
                 foe.DefianceCooldown = cd;
                 logger?.LogInformation("[ARENA] {Name} used Defiance (cooldown {Cd:0.0} s)", foe.Name, cd.TotalSeconds);
-                changed = true;
+                changed = used = true;
             }
             done:
+            if (used) DefianceUsed?.Invoke(this, EventArgs.Empty);
             if (changed) Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>An enemy used Defiance in an arena match (v0.2.51, for the sound alert).</summary>
+        public event EventHandler? DefianceUsed;
+
+        /// <summary>
+        /// Someone died (0x8D04), for your kills and deaths in a battlefield (v0.2.51; owner, 2026-12-05: "Arena mode only
+        /// triggers for solo arena, and doesn't switch to it when I am doing battlefield"). A kill is yours if you are the
+        /// killer and the victim was announced as a player; the same rule as PvP mode.
+        /// </summary>
+        public void OnDeath(Pvp.PvpParser.Death death)
+        {
+            lock (gate)
+            {
+                if (Match is not { Won: null, Over: false } m) return;
+                if (entities.IsCurrentPlayer(death.Victim)) m.YouDied++;
+                else if (death.Killer != 0 && entities.IsIdentifiedPlayer(death.Victim)
+                         && (entities.IsCurrentPlayer(death.Killer)
+                             || (death.KillerName.Length > 0 && death.KillerName == entities.CurrentUserName))) m.YouKilled++;
+                else return;
+            }
+            Changed?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>How long until this enemy's Defiance is back; zero when it is ready (or never used).</summary>
@@ -310,6 +346,11 @@ namespace Hawkeye.Engine.Services.Arena
         internal HashSet<int> Casters { get; } = new();
         /// <summary>Too many casters for an arena (<see cref="ArenaTracker.BattlefieldCasters"/>): not kept as a match.</summary>
         public bool IsBattlefield { get; set; }
+        /// <summary>A battlefield that sent its result: shown as over until you leave (v0.2.51).</summary>
+        public bool Over { get; set; }
+        /// <summary>Your kills and deaths in this match (0x8D04), shown for a battlefield (v0.2.51).</summary>
+        public int YouKilled { get; set; }
+        public int YouDied { get; set; }
     }
 
     public sealed class ArenaFoe(ulong key, string name, int server, int rating)

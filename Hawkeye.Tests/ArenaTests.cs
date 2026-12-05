@@ -137,14 +137,48 @@ public sealed class ArenaTests : IDisposable
         for (int id = 5000; id < 5000 + ArenaTracker.BattlefieldCasters; id++) arena.OnSkillCast(id, "Some Skill", TimeSpan.FromSeconds(5));
         Assert.True(arena.Match!.IsBattlefield);
         Assert.False(arena.DefianceTracked);
-        Assert.False(arena.Showing);                       // the arena view it switched on goes off again
+        // v0.2.51 (owner, 2026-12-05: "doesn't switch to it when I am doing battlefield"): the view stays on.
+        Assert.True(arena.Showing);
         Assert.Null(arena.Match.Enemies[0].DefianceAt);    // the Defiance seen before is dropped
         arena.OnSkillCast(Opponent, ArenaTracker.DefianceName, TimeSpan.FromSeconds(37));
         Assert.Null(arena.Match.Enemies[0].DefianceAt);
 
         arena.OnResult(1525);
         Assert.Equal((0, 0), (arena.Wins, arena.Losses));  // not an arena result
-        Assert.Null(arena.Match);
+        Assert.True(arena.Match!.Over);                    // shown as over until you leave
+        Assert.True(arena.Showing);
+
+        // Leaving (the standings come with the zone change): the view it switched on goes off.
+        arena.OnStandings(ArenaParser.ParseStandings(Hex(StandingsBefore))!);
+        arena.OnStandings(ArenaParser.ParseStandings(Hex(StandingsBefore))!);
+        Assert.False(arena.Showing);
+    }
+
+    [Fact]
+    public void ABattlefield_CountsYourKillsAndDeaths()
+    {
+        const int Enemy = 4401, Stranger = 4402;
+        entities.SetSessionPlayerName(Enemy, "FoeOne", 0);
+        arena.OnRoster(ArenaParser.ParseRoster(Hex(Roster))!);
+        for (int id = 5000; id <= 5000 + ArenaTracker.BattlefieldCasters; id++) arena.OnSkillCast(id, "Some Skill", TimeSpan.FromSeconds(5));
+
+        arena.OnDeath(new Hawkeye.Engine.Services.Pvp.PvpParser.Death(Enemy, 1, "OwnerName", "", 1304));   // you kill a player
+        arena.OnDeath(new Hawkeye.Engine.Services.Pvp.PvpParser.Death(Stranger, 1, "OwnerName", "", 1304)); // not a player: a mob
+        arena.OnDeath(new Hawkeye.Engine.Services.Pvp.PvpParser.Death(1, Enemy, "FoeOne", "", 2303));       // you die
+        arena.OnDeath(new Hawkeye.Engine.Services.Pvp.PvpParser.Death(Enemy, 77, "Someone", "", 1304));     // someone else's kill
+        Assert.Equal((1, 1), (arena.Match!.YouKilled, arena.Match.YouDied));
+    }
+
+    [Fact]
+    public void EnemyDefiance_RaisesTheSoundEvent()
+    {
+        int heard = 0;
+        arena.DefianceUsed += (_, _) => heard++;
+        arena.OnSkillCast(Opponent, ArenaTracker.DefianceName, TimeSpan.FromSeconds(37));   // no match: nothing
+        arena.OnRoster(ArenaParser.ParseRoster(Hex(Roster))!);
+        arena.OnSkillCast(Opponent, ArenaTracker.DefianceName, TimeSpan.FromSeconds(37));
+        arena.OnSkillCast(Opponent, "Some Skill", TimeSpan.FromSeconds(5));
+        Assert.Equal(1, heard);
     }
 
     [Fact]

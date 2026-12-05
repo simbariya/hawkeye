@@ -4,8 +4,11 @@
 @using Hawkeye.Core.GameData.Services
 @using Hawkeye.Core.Models
 @using Hawkeye.Engine.Settings
+@using Hawkeye.Engine.Services.Sounds
+@using Hawkeye.App.Services
 @inject ISettingsService Settings
 @inject OverlayManager Overlays
+@inject SoundService Sounds
 @inject Hawkeye.App.Services.Streaming.StreamServer Stream
 @implements IDisposable
 
@@ -228,6 +231,11 @@
                                 }
                             </div>
                             <span class="hs-when-text">@PopUpText(t.Mode, t.PopUpSeconds)</span>
+                            <div class="hs-mode">
+                                <button type="button" class="@(t.Sound ? "is-on" : "")"
+                                        title="@(t.Sound ? "Plays the Skill ready sound for this skill (switch that sound on in the Sounds tab). Click to leave this skill out" : "No sound for this skill. Click to play the Skill ready sound for it")"
+                                        @onclick="() => SetSkillSound(t.SkillId, !t.Sound)">Sound</button>
+                            </div>
                         </div>
                     </div>
                 }
@@ -261,6 +269,50 @@
             <div class="hs-actions">
                 <button type="button" class="hs-button" @onclick="Overlays.PreviewTimers">Test timers</button>
                 <span class="hs-hint">Runs a fake timer on every icon so you can check the look and placement.</span>
+            </div>
+        }
+        else if (tab == SettingsTab.Sounds)
+        {
+            <div class="hs-section">SOUNDS</div>
+            <SettingRow Title="Volume" Description="How loud every Hawkeye sound is">
+                <ValueSlot>
+                    <div class="hs-slider">
+                        <input type="range" min="0" max="100" step="1" value="@VolumePercent" @oninput="OnVolume" />
+                        <span>@VolumePercent%</span>
+                    </div>
+                </ValueSlot>
+            </SettingRow>
+            @foreach (var (ev, title, description) in SoundRows)
+            {
+                var a = SoundService.AlertFor(S, ev);
+                <div class="hs-sound @(a.On ? "" : "is-off")">
+                    <SettingRow Title="@title" Description="@description">
+                        <ValueSlot><ToggleSwitch Checked="a.On" CheckedChanged="v => SetSoundOn(ev, v)" /></ValueSlot>
+                    </SettingRow>
+                    <div class="hs-sound-pick">
+                        <div class="hs-mode">
+                            @foreach (var snd in SoundLibrary.All)
+                            {
+                                <button type="button" class="@(a.Sound == snd.Id ? "is-on" : "")" title="Use @snd.Name (plays it)"
+                                        @onclick="() => PickSound(ev, snd.Id)">@snd.Name</button>
+                            }
+                            <button type="button" class="@(a.Sound == SoundLibrary.FileId ? "is-on" : "")"
+                                    title="@(string.IsNullOrWhiteSpace(a.File) ? "Choose a sound file on your PC (wav, mp3, wma)" : $"Your file: {a.File}")"
+                                    @onclick="() => UseFile(ev)">Your file</button>
+                        </div>
+                        <button type="button" class="hs-play" title="Play this sound" @onclick="() => PlayAlert(ev)">&#9654;</button>
+                    </div>
+                    @if (a.Sound == SoundLibrary.FileId)
+                    {
+                        <div class="hs-sound-file">
+                            <span title="@a.File">@(string.IsNullOrWhiteSpace(a.File) ? "No file chosen" : System.IO.Path.GetFileName(a.File))</span>
+                            <button type="button" class="hs-link-btn" @onclick="() => PickFile(ev)">Choose…</button>
+                        </div>
+                    }
+                </div>
+            }
+            <div class="hs-actions">
+                <span class="hs-hint">Click a sound to hear it. Your own file can be a wav, mp3 or wma anywhere on your PC; Hawkeye plays it from where it is, so keep it there.</span>
             </div>
         }
         else
@@ -381,12 +433,68 @@
 
     // Tabs (v0.2.42; owner, 2026-11-27: "the settings menu is now very long, so split it into tabs"). The tab you
     // were on is kept while Hawkeye runs.
-    private enum SettingsTab { General, Pvp, Tracker, Stream }
+    private enum SettingsTab { General, Pvp, Tracker, Sounds, Stream }
     private static readonly (SettingsTab, string)[] Tabs =
-        [(SettingsTab.General, "General"), (SettingsTab.Pvp, "PvP"), (SettingsTab.Tracker, "Skill tracker"), (SettingsTab.Stream, "Streaming")];
+        [(SettingsTab.General, "General"), (SettingsTab.Pvp, "PvP"), (SettingsTab.Tracker, "Skill tracker"), (SettingsTab.Sounds, "Sounds"), (SettingsTab.Stream, "Streaming")];
+
+    // ---- Sounds (v0.2.51; owner, 2026-12-05) ----
+    private static readonly (SoundEvent Event, string Title, string Description)[] SoundRows =
+    [
+        (SoundEvent.EnemyDefiance, "Enemy Defiance", "An enemy uses Defiance in an arena match (not in a battlefield)"),
+        (SoundEvent.TheostoneYours, "Theostone: yours", "Your Theostone procs"),
+        (SoundEvent.TheostoneOnYou, "Theostone: on you", "Someone's Theostone hits you"),
+        (SoundEvent.SkillReady, "Skill ready", "A tracked skill's cooldown ends, or its buff runs out. Each skill can be left out on the Skill tracker tab"),
+    ];
+
+    private int VolumePercent => (int)Math.Round(S.SoundVolume * 100);
+
+    private void OnVolume(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var pct))
+            Settings.Update(s => s.SoundVolume = Math.Clamp(pct, 0, 100) / 100.0);
+    }
+
+    private void SetSoundOn(SoundEvent e, bool on) => Settings.Update(s => SoundService.AlertFor(s, e).On = on);
+
+    // Picking a sound plays it, so you hear what you chose.
+    private void PickSound(SoundEvent e, string id)
+    {
+        Settings.Update(s => SoundService.AlertFor(s, e).Sound = id);
+        var a = SoundService.AlertFor(S, e);
+        Sounds.Preview(a.Sound, a.File);
+    }
+
+    private void PickFile(SoundEvent e)
+    {
+        var a = SoundService.AlertFor(S, e);
+        if (SoundService.PickFile(a.File) is not { } path) return;
+        Settings.Update(s => { var x = SoundService.AlertFor(s, e); x.File = path; x.Sound = SoundLibrary.FileId; });
+        Sounds.Preview(SoundLibrary.FileId, path);
+    }
+
+    // Own file: picks one the first time, then just switches to it.
+    private void UseFile(SoundEvent e)
+    {
+        var a = SoundService.AlertFor(S, e);
+        if (string.IsNullOrWhiteSpace(a.File)) PickFile(e);
+        else PickSound(e, SoundLibrary.FileId);
+    }
+
+    private void PlayAlert(SoundEvent e)
+    {
+        var a = SoundService.AlertFor(S, e);
+        Sounds.Preview(a.Sound, a.File);
+    }
+
+    private void SetSkillSound(int skillId, bool on) => Settings.Update(s =>
+    {
+        var t = s.TrackedSkills.FirstOrDefault(x => x.SkillId == skillId);
+        if (t is not null) t.Sound = on;
+    });
     private static SettingsTab tab = SettingsTab.General;
 
-    private static readonly int[] PopUpSteps = [0, 3, 5, 10, 15];
+    // Owner, 2026-12-05: "instead of 3-5-10-15 sec, let's have 2-3-5-10 sec" (a saved 15 loads as 10).
+    private static readonly int[] PopUpSteps = [0, 2, 3, 5, 10];
 
     private void SetPopUp(int skillId, int seconds) => Settings.Update(s =>
     {

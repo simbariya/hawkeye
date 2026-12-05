@@ -80,7 +80,11 @@ namespace Hawkeye.App.Views
         public double IconSize => iconSize;
         private bool isEditMode;
         private bool wasActive;
+        private TrackMode lastMode;
         private DateTime flashUntilUtc = DateTime.MinValue;
+
+        /// <summary>A tracked skill's cooldown ended or its buff ran out (skill id; UI thread). For the sound alert.</summary>
+        public static event Action<int>? Ready;
 
         public TrackerIconWindow(int skillId, int defaultSlot, ISettingsService settings,
             ITimedEventTracker cooldowns, ITimedEventTracker buffs)
@@ -248,7 +252,12 @@ namespace Hawkeye.App.Views
             if (mode == TrackMode.Cooldown) RefreshCooldown(state, active, now);
             else RefreshBuff(state, active, now);
 
+            // The cooldown just ended or the buff just ran out: the "skill ready" sound (v0.2.51), if this skill has it on.
+            if (wasActive && !active && mode == lastMode
+                && settings.Current.TrackedSkills.FirstOrDefault(t => t.SkillId == skillId)?.Sound != false)
+                Ready?.Invoke(skillId);
             wasActive = active;
+            lastMode = mode;
         }
 
         private void RefreshCooldown(TimedItemState? state, bool onCooldown, DateTime now)

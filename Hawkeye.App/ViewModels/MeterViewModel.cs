@@ -161,6 +161,13 @@ namespace Hawkeye.App.ViewModels
         public string ArenaChange => Signed(arena.RatingChange);
         public IReadOnlyList<ArenaFoeView> ArenaFoes { get; private set; } = [];
 
+        // A battlefield (v0.2.51) keeps the arena view on: your kills and deaths there instead of the score and the
+        // roster's opponents (a battlefield's roster lists two players who are not the other side).
+        public bool IsBattlefield => arena.Match?.IsBattlefield == true;
+        public int BattlefieldKills => arena.Match?.YouKilled ?? 0;
+        public int BattlefieldDeaths => arena.Match?.YouDied ?? 0;
+        public bool BattlefieldOver => arena.Match?.Over == true;
+
         /// <summary>Opens the list of who this session's arena wins or losses were against (Kill = wins, Death = losses).</summary>
         public void OpenArenaList(PvpEventKind kind)
         {
@@ -190,6 +197,7 @@ namespace Hawkeye.App.ViewModels
             }).ToList();
             // Redraw every tenth of a second while a countdown runs.
             return $"{arena.Wins}|{arena.Losses}|{arena.Rating}|{arena.RatingChange}|{ArenaScore}|{ArenaResult}|" +
+                   $"{IsBattlefield}|{BattlefieldKills}|{BattlefieldDeaths}|{BattlefieldOver}|" +
                    string.Join(",", ArenaFoes.Select(f => f.Name + f.DefianceText + (int)(f.DefianceBar * 10)));
         }
 

@@ -60,6 +60,12 @@ namespace Hawkeye.Engine.Services.Theostone
 
         public event EventHandler? Changed;
 
+        /// <summary>
+        /// A Theostone procced: true yours, false someone's on you (v0.2.51, for the sound alerts). Raised for every
+        /// hit, whether or not its tile is switched on; the sound player keeps a multi-hit to one sound.
+        /// </summary>
+        public event EventHandler<bool>? Procced;
+
         /// <summary>The time source; tests set their own.</summary>
         public Func<DateTime> Clock { get; init; } = () => DateTime.Now;
 
@@ -112,6 +118,7 @@ namespace Hawkeye.Engine.Services.Theostone
         {
             bool yours = entities.IsCurrentPlayer(actorId);
             bool onYou = !yours && entities.IsCurrentPlayer(targetId);
+            if (yours || onYou) Procced?.Invoke(this, yours);
             if (yours ? !settings.Current.TheostoneAlertsYours : !(onYou && settings.Current.TheostoneAlertsOnYou)) return;
 
             string name = Short(skillName);

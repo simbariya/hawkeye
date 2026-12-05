@@ -432,3 +432,23 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   tab ignores the new order. Counts themselves are safe either way.
 - NOT verified live: dragging and hiding on the Odyle tab in the real window; the History tab clicking a week open.
 - Open (unchanged): checklist mismatch highlight (next asked feature), reset times 07:00 UTC / Wednesday unconfirmed.
+
+## CHECKPOINT (2026-12-05, v0.2.51) - supersedes the ones above
+
+- 0.2.51, four asks: (1) pop-up steps 2/3/5/10 (saved 15 loads as 10); (2) sounds, SYSTEMS 6j (SoundService,
+  SoundLibrary, Settings > Sounds, per-skill Sound button); (3) a battlefield keeps the arena view, with your kills and
+  deaths (SYSTEMS 6h); (4) enemy rank titles: NOT found (below). 215 tests. Settings rendered off-screen from a copy of
+  the owner's settings: scratchpad `setshot/` (harness + shoot.py; pin `.hs` to 420 px, headless Edge has a minimum
+  window width wider than that). NOT verified live: sounds actually playing (MediaPlayer in the real app), the
+  battlefield view in a real battlefield, the file picker dialog.
+- Owner's logs 2026-12-03/04: every battlefield logged "2 enemies (you not found)" then "21 players cast skills" about
+  45 s in; no result line (Settle returned silently for battlefields). Now logged, so the next battlefield shows what
+  the result message and standings carry for it.
+- Rank titles (owner: "can we see their rank in the kills/deaths ... general, officer etc"): scratchpad `rankscan/`
+  (C# replay of the raw recordings through TcpStreamBuffer + PacketProcessor via reflection, then stable.py,
+  anchor.py, field.ps1). 20,067 0x3645 announcements, 10 ranking tables (4,500 rows), 955 ranked players announced.
+  The u16 right before `0x17 [len][name]` (hi byte 1/3/5/7) looked promising but the same player shows 1 and 5 at
+  different times: a state, not a rank. Fixed offsets after the name drift (varints), and the two ~3.3M varints before
+  the legion block are the same for rank 1 and rank 450 players. Next: ground truth (record a few enemies whose title
+  the owner can read in game), or check the name card 0x4106 (flag 12 carries more bytes).
+- UpdateInstallerTests.WaitsForTheAppToExit failed once in a full run, passed alone: timing, watch it.
