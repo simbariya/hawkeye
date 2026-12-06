@@ -455,9 +455,29 @@ players to preview them ... can we add our own sound by pointing to a file on th
 - **Library:** `SoundLibrary` makes 16-bit mono 44.1 kHz WAVs from tones (Chime, Ping, Bell, Alert, Drop), written to
   `%LocalAppData%\Hawkeye\sounds\<id>.wav` on first use (rewritten if the size differs). No sound files in the repo.
 - **Settings:** `SoundVolume` (0.7), `SoundDefiance` (alert), `SoundTheostoneYours` (ping), `SoundTheostoneOnYou`
-  (drop), `SoundSkillReady` (chime): each a `SoundAlert` {On (false), Sound (id or "file"), File (path)}.
+  (drop), `SoundSkillReady` (chime), `SoundPetShop` (bell, v0.2.53, section 6k): each a `SoundAlert` {On (false),
+  Sound (id or "file"), File (path)}.
   Settings > Sounds: toggle, sound buttons (a click selects and plays), "Your file" (`SoundService.PickFile`, WPF
   OpenFileDialog owned by the active window), play button, file name with Choose.
+
+## 6k. Pets and Black Cloud Merchant (v0.2.53)
+
+Owner, 2026-12-06: "a pet feature in extras, with an option to turn notifications on if the BCM shows a pet ... you
+don't have". Pets level 1 to 3 with souls (level 2 needs 25, level 3 needs 75, a shop purchase gives 5); the
+collection is shared by every character; each character has its own shop, refreshed on the hour.
+- **Reading:** `Engine/Services/Pets/PetParser` (layouts in its summary and the protocol skill), processors in
+  `PacketProcessing/Processors/PetProcessors.cs`: collection 0x9000 (login and zone change), souls gained 0x900D,
+  souls now 0x900E, level 0x9010, shop tab 0x5691 (only when a tab is opened), purchase 0x5695.
+  `PetParser.PetFor(item)` = item - 534,758,999 when that is 1000 to 1999.
+- **State:** `PetTracker` (singleton) in `%AppData%\Hawkeye\pets.json`: pets {Level, Souls}, when read, shops per
+  character (the one you are on, "?" until named) with only their pet items, and names you typed. A tab from a new
+  hour clears that character's old list; a purchase marks the offer Bought. `KnownNames` holds names checked on the
+  owner's screen. `NeededPetOffered` fires once per (character, hour, listing) for a pet not owned or below level 3.
+- **Alert:** `SoundEvent.PetInShop`, setting `SoundPetShop` (bell, off), gap 2 s; wired in `App.OnStartup`. Toggle on
+  the Pets tab and in Settings > Sounds.
+- **View:** Extras > Pets (`Pages/Components/PetsView.razor`): shops in the Odyle tab's order (hidden characters left
+  out), then pets below level 3 sorted by souls missing; click a name to type it (Enter saves, Escape cancels).
+- **Not done:** skins (the Skins tab is read but ignored; owner: later), the odd extra byte before some shop items (skipped).
 
 ## 7. Settings window
 

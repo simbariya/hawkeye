@@ -9,8 +9,9 @@
 @inject Hawkeye.Engine.Settings.ISettingsService Settings
 
 @*
-    Extras: things beyond the fight. Two tabs (v0.2.44): the weekly checklist (Components/ChecklistTable) and every
-    character's Odyle as last read from the game. Odyle values are as of each character's last login or switch with
+    Extras: things beyond the fight. Tabs: the weekly checklist (Components/ChecklistTable, v0.2.44), its history, every
+    character's Odyle as last read from the game, and pets with each character's Black Cloud Merchant
+    (Components/PetsView, v0.2.53). Odyle values are as of each character's last login or switch with
     Hawkeye running ("verified ... ago").
 *@
 <div class="hx @Hawkeye.App.Services.Looks.ClassFor(Settings.Current.Look)">
@@ -19,6 +20,7 @@
         <button type="button" class="hx-tab @(tab == Tab.Checklist ? "is-on" : "")" @onclick="() => tab = Tab.Checklist" @onmousedown:stopPropagation="true">Weekly checklist</button>
         <button type="button" class="hx-tab @(tab == Tab.History ? "is-on" : "")" @onclick="() => tab = Tab.History" @onmousedown:stopPropagation="true">History</button>
         <button type="button" class="hx-tab @(tab == Tab.Odyle ? "is-on" : "")" @onclick="() => tab = Tab.Odyle" @onmousedown:stopPropagation="true">Odyle</button>
+        <button type="button" class="hx-tab @(tab == Tab.Pets ? "is-on" : "")" @onclick="() => tab = Tab.Pets" @onmousedown:stopPropagation="true">Pets</button>
         <span class="hx-spacer"></span>
         <button type="button" class="hx-close" title="Close" @onclick="() => Overlays.ClosePage(typeof(ExtrasPage))" @onmousedown:stopPropagation="true">✕</button>
     </header>
@@ -31,6 +33,10 @@
         else if (tab == Tab.History)
         {
             <ChecklistHistoryView />
+        }
+        else if (tab == Tab.Pets)
+        {
+            <PetsView />
         }
         else
         {
@@ -77,7 +83,7 @@
 </div>
 
 @code {
-    private enum Tab { Checklist, History, Odyle }
+    private enum Tab { Checklist, History, Odyle, Pets }
     /// <summary>Kept while Hawkeye runs (static), like the Settings tab.</summary>
     private static Tab tab = Tab.Checklist;
 

@@ -3,6 +3,27 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.53 (2026-12-06)
+
+Added (owner: "build a pet feature in extras, with an option to turn notifications on if the BCM shows a pet or a skin
+you don't have"; skins left for later at his word):
+- **Extras > Pets.** Every character's Black Cloud Merchant as last opened with Hawkeye running (the shop is different
+  on each character and refreshes on the hour): the pets in it you still need (not owned, or below level 3) with your
+  level and souls, price and discount, "one buy to max" when a purchase of 5 souls finishes it, and "bought" after you
+  buy. A shop from an earlier hour shows "new list, not checked". Below that, every pet under level 3 with a souls bar
+  and the purchases still needed, closest first. The collection is read at every login and zone change.
+- **Alert.** "Alert on" on the Pets tab (and "Pet in the shop" in Settings > Sounds, sound Bell by default) plays a
+  sound when a shop tab you open has a pet you still need, once per pet per shop round.
+- **Pet names.** The game sends numbers, not names: click a name ("Pet 1161") and type it; it is kept. Two are known
+  from the owner's screens (Phantasmal Lakshmi, Pretor Veil Administrator).
+- Found in the owner's recording 2026-12-06 with his screenshots and two purchases (protocol skill, pets section):
+  collection 0x9000, souls gained 0x900D, souls now 0x900E, level 0x9010, shop tab 0x5691, purchase 0x5695; a shop
+  item is its pet number plus 534,758,999.
+Checked: unit tests (221; real shop tab and purchase messages), the whole recording replayed through the new code (203
+pets, 118 at level 3, Lakshmi to level 3 after the buy, every tab 10 items), the tab rendered off-screen.
+Not checked: "not owned" pets (four shop pets are missing from the collection; read as not owned, not yet confirmed
+on the owner's screen), the sound in game.
+
 ## v0.2.52 (2026-12-05)
 
 Fixed (owner: "the buff second tracker broke - marking shot not showing ... 2 or 3 seconds before the buff expires"):

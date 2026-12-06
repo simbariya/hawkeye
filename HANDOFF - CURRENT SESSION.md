@@ -465,3 +465,21 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   2.2 s. EchoWindow now 3 s (scratchpad echolag.py over 1-4 Dec logs: median 0.9 s, 20% over 2 s, 12% over 3 s).
   Quick fix for the owner in any version: change zone or teleport. Possible next step if it recurs: remember your
   entity id across a Hawkeye restart within the same game session.
+
+## CHECKPOINT (2026-12-06, v0.2.53) - supersedes the ones above
+
+- 0.2.53: Extras > Pets with the Black Cloud Merchant alert (SYSTEMS 6k, protocol skill "Pets and the Black Cloud
+  Merchant"). Skins skipped at the owner's word ("lets skip skins for now cuz its not as important").
+- Ground truth: recording `PacketLogs\packets_20261206_143605.txt` (RecordPackets turned ON for it by me at 14:33 with
+  Hawkeye closed; settings backed up in the scratchpad as settings-backup-petrec.json). TURN IT OFF when the owner next
+  closes Hawkeye. Owner's screenshots: the shop's Pets tab (owner's main, refresh 00:24:46) and the Pets window (Pretor Veil
+  Administrator Lv. 2 35/75). Purchases: 15:45:56 pet 1082 (70,000), 15:49:21 Phantasmal Lakshmi = pet 1093 on the
+  Chanter (90,000), which took it to level 3 (owner confirmed "that also upgraded him to max").
+- Scratchpad tools: `shopscan/` (timeline + hex of every non-combat message), `souls.py` (finds a set of numbers at any
+  stride), `petreplay/` (the recording through PetParser + PetTracker), `petshot/` (Extras > Pets rendered off-screen
+  from the replay, made-up character names).
+- Names: none in the traffic; the wiki pet list was rate-limited (429) and games.gg only lists examples. Owner agreed to
+  name pets in Hawkeye as they turn up; fold his names into `PetTracker.KnownNames` in a later release.
+- Unconfirmed: pets missing from the collection (1024, 1150, 1151, 1224 seen in shops) shown as "not owned"; the stray
+  byte before three shop items; 0x9014 / 0x9011 not decoded.
+- 221 tests. The owner now runs the public `release\0.2.52-github\full\Hawkeye` (auto-update on), not a dev build.

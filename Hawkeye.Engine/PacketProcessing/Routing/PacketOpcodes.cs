@@ -34,4 +34,10 @@ public static class PacketOpcodes
     public const ushort SkillList = 0x5100;           // 00 51  (your skills with their levels, at login / zone change; v0.2.34)
     public const ushort CharacterList = 0x3626;       // 26 36  (your characters on this server, at login / switch; v0.2.44)
     public const ushort OwnCombatPower = 0x3656;     // 56 36  (your combat power: u64 current at 3, u64 highest at 11; v0.2.35)
+    public const ushort PetCollection = 0x9000;      // 00 90  (every pet: level and souls, at login / zone change; v0.2.53)
+    public const ushort PetSoulsGained = 0x900D;     // 0D 90  (souls added to a pet, e.g. +5 from a purchase)
+    public const ushort PetSoulsNow = 0x900E;        // 0E 90  (a pet's souls now)
+    public const ushort PetLevel = 0x9010;           // 10 90  (a pet's level now)
+    public const ushort ShopTab = 0x5691;            // 91 56  (a Black Cloud Merchant tab: its items and refresh time)
+    public const ushort ShopBought = 0x5695;         // 95 56  (an item bought from that shop)
 }

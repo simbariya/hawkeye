@@ -232,6 +232,25 @@ chosen specialisations (14012450 = Deadshot with 2, 4, 5); entries below 10,000,
 lists in the owner's recordings parse to the last byte (scratchpad harness `skillreplay`). Not yet seen: whether
 changing gear with a skill-level bonus re-sends the list without a teleport.
 
+### Pets and the Black Cloud Merchant (found 2026-12-06)
+
+Owner's recording with screenshots of the shop's Pets tab and the Pets window, and two purchases. Read since v0.2.53
+(`Services/Pets/PetParser`).
+- **Collection 0x9000** (5,841 bytes, at login and every zone change, identical on every character): after the opcode
+  4 bytes (`E5 04 00 00`), `[varint n]` then n x `[u32 pet][u32 pet][u32 level 1..3]` (203 pets, numbers 1002 to 1299),
+  `[varint m]` then m x `[u32 pet][u32 souls toward the next level]` (level 3 pets: 0), then ~1.4 KB not decoded.
+  Matched the screenshot: "Lv. 2 (35/75)" = 35; the level-2 counts 65, 45 x3, 35 x2 all present.
+- **Souls gained 0x900D** `[u8 count] (u32 pet, u32 added)`: +5 per shop purchase. **Souls now 0x900E** same layout;
+  **level now 0x9010** `[u16 0][u8 count] (u32 pet, u32 level)`. A buy that finished a pet (73 + 5 at level 2) sent
+  900D +5, 9014, 900E 75, 9010 level 3, 9011, 900E 3.
+- **Shop tab 0x5691** (361 bytes, only when a tab is opened; tabs 0x65 Special, 0x68 Pets, 0x67 Skins):
+  `[u8 tab][u8 count]` then per item `[u32 listing][u32 item][u64 quantity][u8 discount tier 0..3 = 10/20/30/50%]
+  [u8 0x5D][u64 list price][u64 price]`, one stray byte (0x55, 0x75 or 0x05) before three of the ten items (not
+  understood), then `[u64 refresh time, ms since 1970][u32 0]`. Opening a tab also sends 0x5693 `[u16][u8 tab]`.
+- **Purchase 0x5695** `[u16 0][u8 tab][u32 listing]`, plus 0x561B item counts. A pet item = pet number + 534,758,999
+  (534,760,092 gave pet 1093, 534,760,081 pet 1082). No names anywhere: the client has them.
+- Four shop pets (1024, 1150, 1151, 1224) are not in the collection: probably not owned (not confirmed on screen).
+
 ## 5. Record a fight, replay it, test a decoder
 
 1. Set `"RecordPackets": true` in `%AppData%\Hawkeye\settings.json`, start Hawkeye, fight.
@@ -253,3 +272,4 @@ changing gear with a skill-level bonus re-sends the list without a teleport.
 - 2026-11-25: skill list 0x5100 (levels) added.
 - 2026-11-26: group members' CP in 0x9702; 0x3656 read.
 - 2026-11-26: buff message layout corrected (caster, 0x382B), no-damage Theostone procs, potions.
+- 2026-12-06: pets and the Black Cloud Merchant (0x9000, 0x900D/E, 0x9010, 0x5691, 0x5695).

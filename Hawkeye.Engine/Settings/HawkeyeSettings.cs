@@ -155,6 +155,8 @@ namespace Hawkeye.Engine.Settings
         public SoundAlert SoundTheostoneYours { get; set; } = new() { Sound = "ping" };
         public SoundAlert SoundTheostoneOnYou { get; set; } = new() { Sound = "drop" };
         public SoundAlert SoundSkillReady { get; set; } = new() { Sound = "chime" };
+        /// <summary>Black Cloud Merchant has a pet you still need (v0.2.53; owner, 2026-12-06).</summary>
+        public SoundAlert SoundPetShop { get; set; } = new() { Sound = "bell" };
 
         // ---- window sizes (v0.2.34) ----
 

@@ -11,6 +11,8 @@ namespace Hawkeye.Engine.Services.Sounds
         TheostoneOnYou,
         /// <summary>A tracked skill's cooldown ended, or its buff ran out.</summary>
         SkillReady,
+        /// <summary>A Black Cloud Merchant tab you opened has a pet you still need (v0.2.53).</summary>
+        PetInShop,
     }
 
     /// <summary>

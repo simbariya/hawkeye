@@ -62,6 +62,7 @@ namespace Hawkeye.App
                     services.AddSingleton<IEncounterHistory, EncounterHistory>();
                     services.AddSingleton<CombatSessionManager>();
                     services.AddSingleton<Hawkeye.Engine.Services.Odyle.OdyleTracker>();
+                    services.AddSingleton<Hawkeye.Engine.Services.Pets.PetTracker>();
                     services.AddSingleton<Hawkeye.Engine.Services.Pvp.PvpTracker>();
                     services.AddSingleton<Hawkeye.Engine.Services.Arena.ArenaTracker>();
                     services.AddSingleton(sp => new Hawkeye.Engine.Services.Skills.SkillLevels(
@@ -134,6 +135,8 @@ namespace Hawkeye.App
             services.GetRequiredService<Hawkeye.Engine.Services.Theostone.TheostoneAlerts>().Procced += (_, yours) =>
                 sounds.Play(yours ? Hawkeye.Engine.Services.Sounds.SoundEvent.TheostoneYours : Hawkeye.Engine.Services.Sounds.SoundEvent.TheostoneOnYou);
             Hawkeye.App.Views.TrackerIconWindow.Ready += _ => sounds.Play(Hawkeye.Engine.Services.Sounds.SoundEvent.SkillReady);
+            services.GetRequiredService<Hawkeye.Engine.Services.Pets.PetTracker>().NeededPetOffered +=
+                (_, _) => sounds.Play(Hawkeye.Engine.Services.Sounds.SoundEvent.PetInShop);
             if (!TryStartCapture(services.GetRequiredService<IPacketService>()))
             {
                 Shutdown();
@@ -185,6 +188,7 @@ namespace Hawkeye.App
                     services.GetRequiredService<Hawkeye.Engine.Services.Arena.ArenaHistory>().FlushAsync(),
                     services.GetRequiredService<Hawkeye.Engine.Services.Checklist.WeeklyChecklist>().FlushAsync(),
                     services.GetRequiredService<Hawkeye.Engine.Services.Pvp.PvpTotalsStore>().FlushAsync(),
+                    services.GetRequiredService<Hawkeye.Engine.Services.Pets.PetTracker>().FlushAsync(),
                 ], TimeSpan.FromSeconds(3));
                 services.GetRequiredService<IPacketService>().Stop();
                 services.GetRequiredService<SystemStatsService>().Dispose();

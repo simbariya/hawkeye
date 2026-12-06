@@ -24,6 +24,7 @@ namespace Hawkeye.App.Services
             [SoundEvent.TheostoneYours] = Hawkeye.Engine.Services.Theostone.TheostoneAlerts.MergeWithin,
             [SoundEvent.TheostoneOnYou] = Hawkeye.Engine.Services.Theostone.TheostoneAlerts.MergeWithin,
             [SoundEvent.SkillReady] = TimeSpan.FromSeconds(0.4),
+            [SoundEvent.PetInShop] = TimeSpan.FromSeconds(2),
         };
 
         private readonly Dictionary<SoundEvent, DateTime> lastPlayed = new();
@@ -36,6 +37,7 @@ namespace Hawkeye.App.Services
             SoundEvent.EnemyDefiance => s.SoundDefiance,
             SoundEvent.TheostoneYours => s.SoundTheostoneYours,
             SoundEvent.TheostoneOnYou => s.SoundTheostoneOnYou,
+            SoundEvent.PetInShop => s.SoundPetShop,
             _ => s.SoundSkillReady,
         };
 

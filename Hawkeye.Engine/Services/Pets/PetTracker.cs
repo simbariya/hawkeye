@@ -1,0 +1,269 @@
+using System.Text.Json;
+using Hawkeye.Engine.Services.Entity;
+using Hawkeye.Engine.Settings;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Hawkeye.Engine.Services.Pets
+{
+    /// <summary>A pet on sale in a character's Black Cloud Merchant.</summary>
+    public sealed class PetOffer
+    {
+        public int Listing { get; set; }
+        public int ItemId { get; set; }
+        public int Pet { get; set; }
+        public int Tab { get; set; }
+        /// <summary>Discount tier as the game sends it: 0 = 10%, 1 = 20%, 2 = 30%, 3 = 50%.</summary>
+        public int Tier { get; set; }
+        public long ListPrice { get; set; }
+        public long Price { get; set; }
+        /// <summary>Bought on this character this round (the game shows "Sold Out").</summary>
+        public bool Bought { get; set; }
+    }
+
+    /// <summary>The pets in one character's Black Cloud Merchant, as last seen (the shop is different on every character).</summary>
+    public sealed class CharacterShop
+    {
+        public string Name { get; set; } = string.Empty;
+        /// <summary>When the shop was last opened with Hawkeye running (local time).</summary>
+        public DateTime SeenAt { get; set; }
+        /// <summary>When that list is replaced by a new one (UTC, on the hour).</summary>
+        public DateTime RefreshUtc { get; set; }
+        public List<PetOffer> Pets { get; set; } = new();
+    }
+
+    /// <summary>What is saved in %AppData%\Hawkeye\pets.json.</summary>
+    public sealed class PetData
+    {
+        public Dictionary<int, PetState> Pets { get; set; } = new();
+        /// <summary>When the collection was last read from the game (local time).</summary>
+        public DateTime PetsAt { get; set; }
+        public List<CharacterShop> Shops { get; set; } = new();
+        /// <summary>Names you gave pets (the game sends only numbers).</summary>
+        public Dictionary<int, string> Names { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Pet collection and Black Cloud Merchant (v0.2.53; owner, 2026-12-06: "a pet feature in extras, with an option to turn
+    /// notifications on if the BCM shows a pet ... you don't have"). The collection (shared by every character) comes at
+    /// each login and zone change; a character's shop only when its tabs are opened. Raises <see cref="NeededPetOffered"/>
+    /// when an opened tab has a pet below level 3 that this character has not bought, once per pet per shop round.
+    /// </summary>
+    public sealed class PetTracker
+    {
+        private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+
+        /// <summary>Pet names known from the game (pet number: name), checked on the owner's screen.</summary>
+        public static readonly IReadOnlyDictionary<int, string> KnownNames = new Dictionary<int, string>
+        {
+            [1093] = "Phantasmal Lakshmi",
+            [1103] = "Pretor Veil Administrator",
+        };
+
+        private readonly EntityTracker entities;
+        private readonly ILogger logger;
+        private readonly string path;
+        private readonly Func<DateTime> now;
+        private readonly Lock gate = new();
+        private readonly HashSet<string> alerted = new();
+        private PetData data;
+
+        public event EventHandler? Changed;
+
+        /// <summary>A tab just opened shows pets you still need: character name and those pets. Off the packet thread.</summary>
+        public event Action<string, IReadOnlyList<PetOffer>>? NeededPetOffered;
+
+        public PetTracker(EntityTracker entities, ILogger<PetTracker> logger)
+            : this(entities, Path.Combine(SettingsService.DataDirectory, "pets.json"), logger, null) { }
+
+        public PetTracker(EntityTracker entities, string path, ILogger? logger = null, Func<DateTime>? clock = null)
+        {
+            this.entities = entities;
+            this.path = path;
+            this.logger = logger ?? NullLogger.Instance;
+            now = clock ?? (() => DateTime.Now);
+            data = Load();
+        }
+
+        public IReadOnlyDictionary<int, PetState> Pets { get { lock (gate) return new Dictionary<int, PetState>(data.Pets); } }
+        public DateTime PetsAt { get { lock (gate) return data.PetsAt; } }
+
+        public IReadOnlyList<CharacterShop> Shops
+        {
+            get
+            {
+                lock (gate) return data.Shops.Select(s => new CharacterShop
+                {
+                    Name = s.Name, SeenAt = s.SeenAt, RefreshUtc = s.RefreshUtc,
+                    Pets = s.Pets.Select(Copy).ToList(),
+                }).ToList();
+            }
+        }
+
+        /// <summary>The pet's name: yours, else a known one, else null.</summary>
+        public string? NameOf(int pet)
+        {
+            lock (gate) if (data.Names.TryGetValue(pet, out var n)) return n;
+            return KnownNames.TryGetValue(pet, out var k) ? k : null;
+        }
+
+        public void SetName(int pet, string? name)
+        {
+            name = name?.Trim();
+            lock (gate)
+            {
+                if (string.IsNullOrEmpty(name)) data.Names.Remove(pet);
+                else data.Names[pet] = name.Length > 40 ? name[..40] : name;
+            }
+            Saved();
+        }
+
+        /// <summary>A pet you still need: not owned, or below level 3.</summary>
+        public bool Needs(int pet)
+        {
+            lock (gate) return !data.Pets.TryGetValue(pet, out var s) || s.Level < 3;
+        }
+
+        public PetState StateOf(int pet)
+        {
+            lock (gate) return data.Pets.TryGetValue(pet, out var s) ? s : default;
+        }
+
+        public void OnCollection(Dictionary<int, PetState> pets)
+        {
+            lock (gate)
+            {
+                data.Pets = pets;
+                data.PetsAt = now();
+            }
+            logger.LogInformation("[PETS] collection: {Count} pets, {Max} at level 3", pets.Count, pets.Values.Count(p => p.Level >= 3));
+            Saved();
+        }
+
+        public void OnSoulsAdded(IEnumerable<(int Pet, int Value)> pairs) => Apply(pairs, (s, v) => s with { Souls = s.Souls + v }, "+{0} souls");
+        public void OnSoulsNow(IEnumerable<(int Pet, int Value)> pairs) => Apply(pairs, (s, v) => s with { Souls = v }, "{0} souls now");
+        public void OnLevels(IEnumerable<(int Pet, int Value)> pairs) => Apply(pairs, (s, v) => s with { Level = Math.Clamp(v, 0, 3) }, "level {0} now");
+
+        private void Apply(IEnumerable<(int Pet, int Value)> pairs, Func<PetState, int, PetState> change, string what)
+        {
+            bool any = false;
+            lock (gate)
+                foreach (var (pet, value) in pairs)
+                {
+                    var s = data.Pets.TryGetValue(pet, out var old) ? old : new PetState(1, 0);
+                    data.Pets[pet] = change(s, value);
+                    logger.LogInformation("[PETS] pet {Pet}: " + what.Replace("{0}", "{Value}"), pet, value);
+                    any = true;
+                }
+            if (any) Saved();
+        }
+
+        /// <summary>The character the shop belongs to: the one you are on ("?" until the game names it).</summary>
+        private string ShopOwner()
+        {
+            var name = entities.CurrentUserName;
+            return string.IsNullOrEmpty(name) || name.StartsWith("Player_") ? "?" : name;
+        }
+
+        public void OnShopTab(ShopTab tab)
+        {
+            var name = ShopOwner();
+            var needed = new List<PetOffer>();
+            lock (gate)
+            {
+                var shop = data.Shops.FirstOrDefault(s => s.Name == name);
+                if (shop is null) data.Shops.Add(shop = new CharacterShop { Name = name });
+                if (shop.RefreshUtc != tab.RefreshUtc) shop.Pets.Clear();
+                shop.RefreshUtc = tab.RefreshUtc;
+                shop.SeenAt = now();
+                var bought = shop.Pets.Where(o => o.Bought).Select(o => o.Listing).ToHashSet();
+                shop.Pets.RemoveAll(o => o.Tab == tab.Tab);
+                foreach (var item in tab.Items)
+                {
+                    if (PetParser.PetFor(item.ItemId) is not int pet) continue;
+                    var offer = new PetOffer
+                    {
+                        Listing = item.Listing, ItemId = item.ItemId, Pet = pet, Tab = tab.Tab, Tier = item.Tier,
+                        ListPrice = item.ListPrice, Price = item.Price, Bought = bought.Contains(item.Listing),
+                    };
+                    shop.Pets.Add(offer);
+                    bool need = !data.Pets.TryGetValue(pet, out var s) || s.Level < 3;
+                    if (need && !offer.Bought && alerted.Add($"{name}|{tab.RefreshUtc:O}|{item.Listing}")) needed.Add(Copy(offer));
+                }
+            }
+            logger.LogInformation("[PETS] {Name}: shop tab {Tab:X2}, {Count} items, {Needed} pets you need", name, tab.Tab, tab.Items.Count, needed.Count);
+            Saved();
+            if (needed.Count > 0) ThreadPool.QueueUserWorkItem(_ => NeededPetOffered?.Invoke(name, needed));
+        }
+
+        public void OnPurchase(int tab, int listing)
+        {
+            var name = ShopOwner();
+            lock (gate)
+            {
+                var offer = data.Shops.FirstOrDefault(s => s.Name == name)?.Pets.FirstOrDefault(o => o.Listing == listing && o.Tab == tab);
+                if (offer is null) return;
+                offer.Bought = true;
+            }
+            logger.LogInformation("[PETS] {Name}: bought shop item {Listing}", name, listing);
+            Saved();
+        }
+
+        private void Saved()
+        {
+            QueueSave();
+            ThreadPool.QueueUserWorkItem(_ => Changed?.Invoke(this, EventArgs.Empty));
+        }
+
+        private PetData Load()
+        {
+            try
+            {
+                return File.Exists(path) ? JsonSerializer.Deserialize<PetData>(File.ReadAllText(path), Json) ?? new() : new();
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Could not read {Path}; starting with no pets", path);
+                return new();
+            }
+        }
+
+        private readonly Lock saveGate = new();
+        private Task lastSave = Task.CompletedTask;
+
+        private void QueueSave()
+        {
+            lock (saveGate) lastSave = lastSave.ContinueWith(_ => Save(), TaskScheduler.Default);
+        }
+
+        /// <summary>Waits until the latest save has been written (call before the app exits).</summary>
+        public Task FlushAsync()
+        {
+            lock (saveGate) return lastSave;
+        }
+
+        // Writes the LATEST data, one save at a time (same scheme as OdyleTracker.Save).
+        private void Save()
+        {
+            try
+            {
+                string text;
+                lock (gate) text = JsonSerializer.Serialize(data, Json);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                var tmp = path + ".tmp";
+                File.WriteAllText(tmp, text);
+                File.Move(tmp, path, overwrite: true);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Could not save {Path}", path);
+            }
+        }
+
+        private static PetOffer Copy(PetOffer o) => new()
+        {
+            Listing = o.Listing, ItemId = o.ItemId, Pet = o.Pet, Tab = o.Tab, Tier = o.Tier,
+            ListPrice = o.ListPrice, Price = o.Price, Bought = o.Bought,
+        };
+    }
+}

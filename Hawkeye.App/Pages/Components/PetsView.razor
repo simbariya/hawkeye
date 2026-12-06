@@ -1,0 +1,237 @@
+@using System.Globalization
+@using Hawkeye.Engine.Services.Pets
+@implements IDisposable
+@inject PetTracker Pets
+@inject Hawkeye.Engine.Services.Odyle.OdyleTracker Odyle
+@inject Hawkeye.Engine.Services.Entity.EntityTracker Entities
+@inject Hawkeye.Engine.Settings.ISettingsService Settings
+
+@*
+    Extras > Pets (v0.2.53; owner, 2026-12-06). Top: every character's Black Cloud Merchant as last opened with Hawkeye
+    running, with the pets in it you still need (not owned, or below level 3). Bottom: your pets below level 3 (the
+    collection is shared by all characters and read at every login and zone change). The game sends pet numbers, not
+    names: click a name to type one; it is kept for next time.
+*@
+<div class="pv-section">
+    BLACK CLOUD MERCHANT
+    <span class="pv-next">new lists in @Until(NextRefresh())</span>
+    <button type="button" class="pv-toggle @(AlertOn ? "is-on" : "")" title="Play a sound when a shop tab you open has a pet you still need. Choose the sound in Settings > Sounds"
+            @onclick="ToggleAlert">Alert @(AlertOn ? "on" : "off")</button>
+</div>
+@if (shops.Count == 0)
+{
+    <div class="pv-empty">
+        No shops yet. Open the Black Cloud Merchant on a character while Hawkeye is running and its pets appear here.
+        Every character has its own shop, so open it on each one.
+    </div>
+}
+@foreach (var shop in shops)
+{
+    bool current = shop.RefreshUtc > DateTime.UtcNow;
+    var needed = shop.Pets.Where(o => Pets.Needs(o.Pet)).OrderBy(o => o.Bought).ThenBy(o => Missing(o.Pet)).ToList();
+    <div class="pv-shop @(current ? "" : "is-old")">
+        <div class="pv-shop-head">
+            <span class="pv-class" style="@ClassIcon(shop.Name)"></span>
+            <span class="pv-char">@(shop.Name == "?" ? "Unknown character" : shop.Name)@(shop.Name == Entities.CurrentUserName ? " (now)" : "")</span>
+            <span class="pv-when">
+                @if (current)
+                {
+                    @($"checked {shop.SeenAt:HH:mm}")
+                }
+                else
+                {
+                    <b>new list, not checked</b>
+                }
+            </span>
+        </div>
+        @if (current)
+        {
+            @if (needed.Count == 0)
+            {
+                <div class="pv-none">Nothing you need in the tabs you opened.</div>
+            }
+            @foreach (var o in needed)
+            {
+                var st = Pets.StateOf(o.Pet);
+                <div class="pv-offer @(o.Bought ? "is-bought" : "") @(Maxes(o.Pet) ? "is-max" : "")">
+                    <span class="pv-pet">@Label(o.Pet)</span>
+                    <span class="pv-lv">@LevelText(o.Pet)</span>
+                    <span class="pv-price">@o.Price.ToString("N0", CultureInfo.InvariantCulture) <small>-@Pct(o)%</small></span>
+                    <span class="pv-tag">@(o.Bought ? "bought" : Maxes(o.Pet) ? "one buy to max" : o.Tab == PetParser.TabSpecial ? "Special tab" : "")</span>
+                </div>
+            }
+        }
+    </div>
+}
+
+<div class="pv-section">
+    PETS
+    <span class="pv-next">@(petCount == 0 ? "not read yet" : $"level 3: {maxed} of {petCount}, read {Ago(Pets.PetsAt)}")</span>
+</div>
+@if (petCount == 0)
+{
+    <div class="pv-empty">Log in, switch character or change zone with Hawkeye running and your pets are read.</div>
+}
+else
+{
+    <div class="pv-list">
+        @foreach (var (pet, st) in below)
+        {
+            int need = PetParser.SoulsToNext(st.Level);
+            <div class="pv-row">
+                @if (editing == pet)
+                {
+                    <input class="pv-input" value="@draft" placeholder="Pet name" maxlength="40"
+                           @oninput="e => draft = e.Value?.ToString() ?? string.Empty"
+                           @onkeydown="e => NameKey(e, pet)" @onblur="() => SaveName(pet)" @ref="input" />
+                }
+                else
+                {
+                    <span class="pv-name @(Pets.NameOf(pet) is null ? "is-unnamed" : "")" title="Click to name this pet" @onclick="() => StartEdit(pet)">@Label(pet)</span>
+                }
+                <span class="pv-lvl">Lv @st.Level</span>
+                <span class="pv-bar"><i style="width:@BarPct(st.Souls, need)%"></i></span>
+                <span class="pv-souls">@st.Souls/@need</span>
+                <span class="pv-buys" title="Purchases of @PetParser.SoulsPerPurchase souls to the next level">@Buys(st.Souls, need) @(Buys(st.Souls, need) == 1 ? "buy" : "buys")</span>
+            </div>
+        }
+    </div>
+    <div class="pv-note">
+        The game sends pet numbers, not names: click a name to type it, it is kept for next time. Shops show only the
+        tabs you opened, and Hawkeye only sees a shop when you open it on that character.
+    </div>
+}
+
+@code {
+    private List<CharacterShop> shops = new();
+    private List<(int Pet, PetState State)> below = new();
+    private int petCount, maxed;
+    private int? editing;
+    private string draft = string.Empty;
+    private ElementReference input;
+    private bool focus;
+    private CancellationTokenSource cts = new();
+
+    private bool AlertOn => Settings.Current.SoundPetShop.On;
+
+    protected override void OnInitialized()
+    {
+        Load();
+        Pets.Changed += OnChanged;
+        Settings.Changed += OnChanged;
+        _ = Tick();
+    }
+
+    private void OnChanged(object? sender, EventArgs e) => InvokeAsync(() => { Load(); StateHasChanged(); });
+
+    private void Load()
+    {
+        var order = Odyle.Characters.Select((c, i) => (c.Name, i, c.Hidden)).ToDictionary(x => x.Name, x => (x.i, x.Hidden));
+        shops = Pets.Shops
+            .Where(s => !(order.TryGetValue(s.Name, out var o) && o.Hidden))
+            .OrderBy(s => order.TryGetValue(s.Name, out var o) ? o.i : int.MaxValue).ThenBy(s => s.Name)
+            .ToList();
+        var all = Pets.Pets;
+        petCount = all.Count;
+        maxed = all.Values.Count(p => p.Level >= 3);
+        below = all.Where(p => p.Value.Level < 3)
+            .Select(p => (p.Key, p.Value))
+            .OrderBy(p => PetParser.SoulsToNext(p.Value.Level) - p.Value.Souls)
+            .ThenBy(p => p.Key)
+            .ToList();
+    }
+
+    private async Task Tick()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        try { while (await timer.WaitForNextTickAsync(cts.Token)) await InvokeAsync(StateHasChanged); }
+        catch (Exception) { /* closed */ }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!focus) return;
+        focus = false;
+        try { await input.FocusAsync(); } catch (Exception) { /* gone */ }
+    }
+
+    private void ToggleAlert() => Settings.Update(s => s.SoundPetShop.On = !s.SoundPetShop.On);
+
+    private void StartEdit(int pet)
+    {
+        editing = pet;
+        draft = Pets.NameOf(pet) ?? string.Empty;
+        focus = true;
+    }
+
+    private void NameKey(KeyboardEventArgs e, int pet)
+    {
+        if (e.Key == "Enter") SaveName(pet);
+        else if (e.Key == "Escape") editing = null;
+    }
+
+    private void SaveName(int pet)
+    {
+        if (editing != pet) return;
+        editing = null;
+        Pets.SetName(pet, draft);
+    }
+
+    private string Label(int pet) => Pets.NameOf(pet) ?? $"Pet {pet}";
+
+    private string LevelText(int pet)
+    {
+        var st = Pets.StateOf(pet);
+        return st.Level == 0 ? "not owned" : $"Lv {st.Level}, {st.Souls}/{PetParser.SoulsToNext(st.Level)}";
+    }
+
+    private int Missing(int pet)
+    {
+        var st = Pets.StateOf(pet);
+        return st.Level == 0 ? -1 : PetParser.SoulsToNext(st.Level) - st.Souls;
+    }
+
+    /// <summary>One purchase takes it to level 3.</summary>
+    private bool Maxes(int pet)
+    {
+        var st = Pets.StateOf(pet);
+        return st.Level == 2 && st.Souls + PetParser.SoulsPerPurchase >= PetParser.SoulsToNext(2);
+    }
+
+    private static int Buys(int souls, int need) => Math.Max(0, (need - souls + PetParser.SoulsPerPurchase - 1) / PetParser.SoulsPerPurchase);
+
+    private static int Pct(PetOffer o) => o.ListPrice > 0 ? (int)Math.Round(100.0 - 100.0 * o.Price / o.ListPrice) : 0;
+
+    private static string BarPct(int part, int whole) => whole > 0 ? Math.Min(100.0, 100.0 * part / whole).ToString("0.#", CultureInfo.InvariantCulture) : "0";
+
+    private string ClassIcon(string name) =>
+        Odyle.Characters.FirstOrDefault(c => c.Name == name) is { ClassId: > 0 } c ? $"background-image:url('images/classes/{c.ClassId}.png')" : "";
+
+    private DateTime NextRefresh()
+    {
+        var utc = DateTime.UtcNow;
+        return new DateTime(utc.Year, utc.Month, utc.Day, utc.Hour, 0, 0, DateTimeKind.Utc).AddHours(1);
+    }
+
+    private static string Until(DateTime utc)
+    {
+        var d = utc - DateTime.UtcNow;
+        return d.TotalMinutes < 1 ? "under 1m" : $"{(int)d.TotalMinutes}m";
+    }
+
+    private static string Ago(DateTime at)
+    {
+        var d = DateTime.Now - at;
+        if (d.TotalMinutes < 1) return "just now";
+        if (d.TotalHours < 1) return $"{(int)d.TotalMinutes} min ago";
+        if (d.TotalDays < 1) return $"{(int)d.TotalHours}h ago";
+        return $"{(int)d.TotalDays}d ago";
+    }
+
+    public void Dispose()
+    {
+        cts.Cancel();
+        Pets.Changed -= OnChanged;
+        Settings.Changed -= OnChanged;
+    }
+}
