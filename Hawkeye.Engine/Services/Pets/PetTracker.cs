@@ -111,6 +111,12 @@ namespace Hawkeye.Engine.Services.Pets
             }
         }
 
+        /// <summary>
+        /// The shop tab opened last: whose shop, which tab, when (UTC). Also refreshed by a purchase (the shop is still open).
+        /// The game sends nothing when the shop closes, so the card labels (v0.2.56) time out from this.
+        /// </summary>
+        public (string Shop, int Tab, DateTime AtUtc)? LastTab { get; private set; }
+
         public IReadOnlyDictionary<int, PetState> Pets { get { lock (gate) return new Dictionary<int, PetState>(data.Pets); } }
         public DateTime PetsAt { get { lock (gate) return data.PetsAt; } }
 
@@ -262,6 +268,7 @@ namespace Hawkeye.Engine.Services.Pets
                     if (need && !offer.Bought && alerted.Add($"{name}|{tab.RefreshUtc:O}|{item.Listing}")) needed.Add(Copy(offer));
                 }
             }
+            LastTab = (name, tab.Tab, now().ToUniversalTime());
             logger.LogInformation("[PETS] {Name}: shop tab {Tab:X2}, {Count} items, {Needed} pets you need", name, tab.Tab, tab.Items.Count, needed.Count);
             Saved();
             if (needed.Count > 0) ThreadPool.QueueUserWorkItem(_ => NeededPetOffered?.Invoke(name, needed));
@@ -276,6 +283,7 @@ namespace Hawkeye.Engine.Services.Pets
                 if (offer is null) return;
                 offer.Bought = true;
                 lastBuy = (offer.ItemId, now());
+                if (LastTab is { } open && open.Shop == name) LastTab = open with { AtUtc = now().ToUniversalTime() };
             }
             logger.LogInformation("[PETS] {Name}: bought shop item {Listing}", name, listing);
             Saved();

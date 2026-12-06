@@ -3,6 +3,22 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.56 (2026-12-06)
+
+Added (owner: "can we make an overlay on the screen, since you can tell positions top/bottom 1-6 etc so when on that
+page it displays over each one?"):
+- **Card labels over the Black Cloud Merchant.** While a tab is open, each pet card gets a label: the pet's name and
+  "NEED: Lv 2, 24/75" (green), "ONE BUY TO MAX" (orange), "MAX" (grey), "NEW: not owned", "bought", or "Unknown pet,
+  pick it in Extras". Special and Pets tabs share one layout (owner's screenshots at 16:56: ten cards in an arc, six
+  on top, four below, in listing order; both tabs matched 10 of 10). The game sends nothing when the shop closes, so
+  the labels go 15 s / 30 s (default) / 1 m / 2 m after the last tab opened or purchase (Extras > Pets). Click-through;
+  fitted to the main screen by default, moved and sized while Settings is open (dashed card outlines, corner grip).
+- Four more checked links from the same screenshots: Superior Earth Spirit, Duduka Worker, Eternal Coradon, Faded
+  Predator; the rule for the older pets held on all eight others in them.
+Checked: unit tests (225); the overlay drawn off-screen over the owner's two screenshots with the shop Hawkeye recorded
+at that moment: every label sits on its card and names the pet on it. Not checked: in game (screen sizes other than
+the owner's 16:9, edit mode by hand).
+
 ## v0.2.55 (2026-12-06)
 
 Fixed (owner: "i cant distinguish which is which when they cost the same. Also selecting wrong you cannot fix anymore

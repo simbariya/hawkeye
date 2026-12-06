@@ -499,3 +499,6 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   picks changeable (`Picked`), four more checked links (Congealed Drana, Elite Dratona, Faded Mutant). Owner's unverified
   picks still in his pets.json: items 534760115 (Zelophi), 534760152 (Young Slink), 534760197 (Brax). Listing numbers
   are fixed per item across shops (Pets tab 120000 + n: n = the pet's rank by number up to Drana Swarm, then not).
+- 0.2.56 (same day): card labels over the shop (`ShopOverlayWindow`, SYSTEMS 6k). Checked off-screen over the owner's
+  16:56 screenshots (scratchpad `overlayshot/`: renders the window's content with RenderTargetBitmap, never shown, and
+  compose.py lays it on the screenshot). Four more links from those screenshots. NOT checked in game.

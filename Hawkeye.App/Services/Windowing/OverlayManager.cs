@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Threading;
 using Hawkeye.App.Pages;
 using Hawkeye.App.Views;
@@ -39,6 +39,8 @@ namespace Hawkeye.App.Services.Windowing
         /// <summary>The Theostone alert window (v0.2.19), for streamer mode. UI thread only.</summary>
         public TheostoneAlertWindow? TheostoneWindow { get; private set; }
         public DefianceAlertWindow? DefianceWindow { get; private set; }
+        /// <summary>Labels over the Black Cloud Merchant's cards (v0.2.56).</summary>
+        public ShopOverlayWindow? ShopWindow { get; private set; }
 
         public OverlayManager(
             IServiceProvider services,
@@ -63,6 +65,8 @@ namespace Hawkeye.App.Services.Windowing
             TheostoneWindow.Show();
             DefianceWindow = new DefianceAlertWindow(settings, services.GetRequiredService<Hawkeye.Engine.Services.Arena.ArenaTracker>());
             DefianceWindow.Show();
+            // Hidden until a shop tab opens (it shows and hides itself).
+            ShopWindow = new ShopOverlayWindow(settings, services.GetRequiredService<Hawkeye.Engine.Services.Pets.PetTracker>());
             SyncIcons();
             visibilityTimer.Start();
         }
@@ -109,6 +113,7 @@ namespace Hawkeye.App.Services.Windowing
                 foreach (var icon in icons.Values) icon.BringToFront();
                 TheostoneWindow?.BringToFront();
                 DefianceWindow?.BringToFront();
+                ShopWindow?.BringToFront();
             };
             settingsWindow.Closed += (_, _) =>
             {
@@ -289,6 +294,7 @@ namespace Hawkeye.App.Services.Windowing
             foreach (var icon in icons.Values) icon.SetEditMode(editMode);
             TheostoneWindow?.SetEditMode(editMode);
             DefianceWindow?.SetEditMode(editMode);
+            ShopWindow?.SetEditMode(editMode);
         }
 
         // ------------------------------------------------------------------ helpers

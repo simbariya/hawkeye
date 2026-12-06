@@ -488,6 +488,12 @@ collection is shared by every character; each character has its own shop, refres
   number in its tab = the game's layout, left to right, top row first; Pets tab six on top, four below). Then every
   pet below level 3 (missing ones as level 0, "none") sorted by souls missing. Buying a maxed pet sends no 0x900D, so
   only purchases of pets still gaining souls teach a link.
+- **Card labels (v0.2.56):** `Hawkeye.App/Views/ShopOverlayWindow` (made by `OverlayManager.Start`, edit mode with
+  Settings like the Defiance box). Ten card rectangles measured on the owner's 2000 x 1125 screenshots, relative to
+  the frame at (270, 250), 1460 x 650; default place fitted to the main screen by height (the game's UI scales with
+  height, centred). Shows the offers of `PetTracker.LastTab` (set by every 0x5691 and by a purchase) while it is
+  younger than `ShopOverlaySeconds`; settings `ShopOverlay`, `ShopOverlaySeconds`, `ShopOverlayLeft/Top/Width`.
+  Opening the shop also sends 0xE262/0xE261, and a tab click 0x5693 then 0x5691; closing sends nothing.
 - **Not done:** skins (the Skins tab is read but ignored; owner: later), the odd extra byte before some shop items (skipped).
 
 ## 7. Settings window

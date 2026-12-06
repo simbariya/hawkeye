@@ -159,6 +159,22 @@ public sealed class PetTests : IDisposable
     }
 
     [Fact]
+    public void TheTabOpenedLast_IsKnownForTheCardLabels_AndAPurchaseKeepsItOpen()
+    {
+        var clock = new DateTime(2026, 12, 6, 16, 56, 40, DateTimeKind.Local);
+        var t = new PetTracker(new EntityTracker(), path, clock: () => clock);
+        Assert.Null(t.LastTab);
+
+        var tab = PetParser.ParseShop(Hex(PetsTab))!;
+        t.OnShopTab(tab);
+        Assert.Equal(("?", PetParser.TabPets, clock.ToUniversalTime()), t.LastTab);
+
+        clock = clock.AddSeconds(25);                             // a purchase 25 s later: the shop is still open
+        t.OnPurchase(tab.Tab, tab.Items[0].Listing);
+        Assert.Equal(clock.ToUniversalTime(), t.LastTab!.Value.AtUtc);
+    }
+
+    [Fact]
     public void APick_CanBeChangedOrCleared_AndACheckedLinkReplacesAnOldPick()
     {
         var t = new PetTracker(new EntityTracker(), path);

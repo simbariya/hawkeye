@@ -158,6 +158,18 @@ namespace Hawkeye.Engine.Settings
         /// <summary>Black Cloud Merchant has a pet you still need (v0.2.53; owner, 2026-12-06).</summary>
         public SoundAlert SoundPetShop { get; set; } = new() { Sound = "bell" };
 
+        // ---- Black Cloud Merchant card labels (v0.2.56; owner, 2026-12-06: "can we make an overlay on the screen ... so
+        // when on that page it displays over each one?") ----
+
+        /// <summary>Labels over the shop's pet cards while a tab is open.</summary>
+        public bool ShopOverlay { get; set; } = true;
+        /// <summary>The game sends nothing when the shop closes: the labels go this many seconds after the last tab opened.</summary>
+        public int ShopOverlaySeconds { get; set; } = 30;
+        /// <summary>Where the card frame sits and how wide it is (moved and sized while Settings is open); null = fitted to the main screen.</summary>
+        public double? ShopOverlayLeft { get; set; }
+        public double? ShopOverlayTop { get; set; }
+        public double? ShopOverlayWidth { get; set; }
+
         // ---- window sizes (v0.2.34) ----
 
         /// <summary>Size of each resizable window (combat analysis, compare, history), by page name: [width, height].</summary>

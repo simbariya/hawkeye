@@ -33,9 +33,13 @@ namespace Hawkeye.Engine.Services.Pets
             [534_760_114] = 1179,   // Drana Mutant
             [534_760_143] = 1170,   // Kerubian
             [534_760_144] = 1178,   // Spirit King's Bodyguard Warrior
+            [534_760_125] = 1166,   // Superior Earth Spirit (owner's screenshot 16:56, Pets bottom 3)
+            [534_760_137] = 1172,   // Duduka Worker (screenshot 16:56, Special card 10)
             [534_760_160] = 1129,   // Drana Swarm
+            [534_760_165] = 1134,   // Eternal Coradon (screenshot 16:56, Pets bottom 1)
             [534_760_187] = 1217,   // Congealed Drana (owner, correcting his pick of Ashen Dionae)
             [534_760_190] = 1196,   // Elite Dratona (bought 16:29: +5 souls to 1196)
+            [534_760_200] = 1175,   // Faded Predator (screenshot 16:56, Pets bottom 4)
             [534_760_201] = 1180,   // Faded Mutant (owner's pick, then bought: +5 souls to 1180)
             [534_760_207] = 1206,   // Elite Guardite
         };
