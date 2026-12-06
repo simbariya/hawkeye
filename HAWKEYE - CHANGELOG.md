@@ -3,6 +3,20 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.55 (2026-12-06)
+
+Fixed (owner: "i cant distinguish which is which when they cost the same. Also selecting wrong you cannot fix anymore
+like I picked Ashen Dionae when it should be Congealed Drana"):
+- **Each shop row says where its card is** ("Pets, top 3", "Pets, bottom 2", "Special, card 4"). The game lays the
+  cards out in the order of the listing number in the shop message: the owner's Pets tab screenshot matched it 10 of 10
+  (six on top, four below). A saved Pets tab is numbered on load; Special tab rows get their place when next opened.
+- **A pick can be changed or cleared**: picked rows keep their pick list (marked "your pick"), also when the pet is
+  maxed, with "Not sure (clear)" at the top. A link checked since replaces an old pick of the same item on load.
+- Four more links checked: Congealed Drana (owner), Elite Dratona and Faded Mutant (purchases). Buying a maxed pet sends
+  no souls message, so it teaches nothing (the owner's purchases at 16:28 and 16:35).
+Checked: unit tests (224), the owner's pets file rendered off-screen. The "Unhandled UI error" lines at 16:32 are the
+old window-closing error (ObjectDisposedException in WebView2; 21 on 4 December), not the pets tab.
+
 ## v0.2.54 (2026-12-06)
 
 Fixed (owner: "got a message pet 1111 not owned", "i own both pets why it says not owned?", "tells me to buy pet 1144 at

@@ -20,6 +20,12 @@ namespace Hawkeye.Engine.Services.Pets
         public long Price { get; set; }
         /// <summary>Bought on this character this round (the game shows "Sold Out").</summary>
         public bool Bought { get; set; }
+        /// <summary>
+        /// Its card in the tab, from 1, and the tab's item count (v0.2.55): the game lays the cards out in listing order, left
+        /// to right, top row first (the owner's Pets tab screenshot: 10 of 10 in that order, six on top and four below).
+        /// </summary>
+        public int Slot { get; set; }
+        public int Count { get; set; }
     }
 
     /// <summary>The pets in one character's Black Cloud Merchant, as last seen (the shop is different on every character).</summary>
@@ -42,6 +48,8 @@ namespace Hawkeye.Engine.Services.Pets
         public List<CharacterShop> Shops { get; set; } = new();
         /// <summary>Shop item: pet, learned from your purchases and your picks (v0.2.54; <see cref="PetItems"/>).</summary>
         public Dictionary<int, int> ItemPets { get; set; } = new();
+        /// <summary>Items in <see cref="ItemPets"/> that are your picks, so they can be changed (v0.2.55; null in older files).</summary>
+        public List<int>? Picked { get; set; }
     }
 
     /// <summary>
@@ -83,8 +91,24 @@ namespace Hawkeye.Engine.Services.Pets
             this.logger = logger ?? NullLogger.Instance;
             now = clock ?? (() => DateTime.Now);
             data = Load();
+            // 0.2.54 learned links only from picks or purchases and kept no record of which: all count as picks (changeable).
+            data.Picked ??= data.ItemPets.Keys.ToList();
+            // A link checked since (PetItems.Checked) replaces an old pick of the same item.
+            foreach (int item in data.Picked.Where(PetItems.Checked.ContainsKey).ToList())
+            {
+                data.Picked.Remove(item);
+                data.ItemPets.Remove(item);
+            }
             // Offers saved by an older version (0.2.53 linked items by a formula that is wrong above pet 1103) relinked now.
             foreach (var item in data.Shops.SelectMany(s => s.Pets).Select(o => o.ItemId).Distinct().ToList()) Relink(item);
+            // Saved before cards were numbered (0.2.54): a whole Pets tab (all ten cards are pets) can be numbered now.
+            foreach (var shop in data.Shops)
+            {
+                var tab = shop.Pets.Where(o => o.Tab == PetParser.TabPets).ToList();
+                if (tab.Count != 10 || tab.Any(o => o.Slot != 0)) continue;
+                int i = 0;
+                foreach (var o in tab.OrderBy(o => (uint)o.Listing)) { o.Slot = ++i; o.Count = 10; }
+            }
         }
 
         public IReadOnlyDictionary<int, PetState> Pets { get { lock (gate) return new Dictionary<int, PetState>(data.Pets); } }
@@ -112,13 +136,19 @@ namespace Hawkeye.Engine.Services.Pets
             return PetItems.Known(item) ?? 0;
         }
 
-        /// <summary>The user says which pet a shop item gives (Extras > Pets). Pet 0 forgets it.</summary>
+        /// <summary>The user says which pet a shop item gives (Extras > Pets). Pet 0 forgets the pick.</summary>
         public void Teach(int item, int pet)
         {
             lock (gate)
             {
+                data.Picked ??= new();
+                data.Picked.Remove(item);
                 if (pet == 0) data.ItemPets.Remove(item);
-                else data.ItemPets[item] = pet;
+                else
+                {
+                    data.ItemPets[item] = pet;
+                    data.Picked.Add(item);
+                }
                 Relink(item);
             }
             logger.LogInformation("[PETS] item {Item} is pet {Pet} (picked)", item, pet);
@@ -130,6 +160,12 @@ namespace Hawkeye.Engine.Services.Pets
         {
             int pet = data.ItemPets.TryGetValue(item, out int p) ? p : PetItems.Known(item) ?? 0;
             foreach (var o in data.Shops.SelectMany(s => s.Pets).Where(o => o.ItemId == item)) o.Pet = pet;
+        }
+
+        /// <summary>This item's pet is your pick (changeable), not from the table or a purchase.</summary>
+        public bool IsPicked(int item)
+        {
+            lock (gate) return data.Picked?.Contains(item) == true;
         }
 
         /// <summary>A pet you still need: not owned, or below level 3. False for an unknown pet (0).</summary>
@@ -163,6 +199,7 @@ namespace Hawkeye.Engine.Services.Pets
                     if (lastBuy is { } buy && now() - buy.At <= BuyWindow && PetItems.IsPetItem(buy.Item))
                     {
                         lastBuy = null;
+                        data.Picked?.Remove(buy.Item);   // the game's word beats a pick
                         if (!data.ItemPets.TryGetValue(buy.Item, out int old) || old != pairs[0].Pet)
                         {
                             data.ItemPets[buy.Item] = pairs[0].Pet;
@@ -218,6 +255,7 @@ namespace Hawkeye.Engine.Services.Pets
                     {
                         Listing = item.Listing, ItemId = item.ItemId, Pet = pet, Tab = tab.Tab, Tier = item.Tier,
                         ListPrice = item.ListPrice, Price = item.Price, Bought = bought.Contains(item.Listing),
+                        Slot = 1 + tab.Items.Count(x => (uint)x.Listing < (uint)item.Listing), Count = tab.Items.Count,
                     };
                     shop.Pets.Add(offer);
                     bool need = pet != 0 && (!data.Pets.TryGetValue(pet, out var s) || s.Level < 3);
@@ -297,7 +335,7 @@ namespace Hawkeye.Engine.Services.Pets
         private static PetOffer Copy(PetOffer o) => new()
         {
             Listing = o.Listing, ItemId = o.ItemId, Pet = o.Pet, Tab = o.Tab, Tier = o.Tier,
-            ListPrice = o.ListPrice, Price = o.Price, Bought = o.Bought,
+            ListPrice = o.ListPrice, Price = o.Price, Bought = o.Bought, Slot = o.Slot, Count = o.Count,
         };
     }
 }

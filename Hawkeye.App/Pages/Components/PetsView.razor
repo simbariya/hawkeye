@@ -28,8 +28,10 @@
 @foreach (var shop in shops)
 {
     bool current = shop.RefreshUtc > DateTime.UtcNow;
-    var shown = shop.Pets.Where(o => o.Pet == 0 || Pets.Needs(o.Pet))
-        .OrderBy(o => o.Pet == 0).ThenBy(o => o.Bought).ThenBy(o => Missing(o.Pet)).ToList();
+    // Pets you need, unknown ones and your picks (a wrong pick stays fixable even when it names a maxed pet), in the
+    // game's card order: Pets tab first, then Special.
+    var shown = shop.Pets.Where(o => o.Pet == 0 || Pets.Needs(o.Pet) || Pets.IsPicked(o.ItemId))
+        .OrderBy(o => o.Tab == PetParser.TabPets ? 0 : 1).ThenBy(o => o.Slot).ThenBy(o => o.Listing).ToList();
     <div class="pv-shop @(current ? "" : "is-old")">
         <div class="pv-shop-head">
             <span class="pv-class" style="@ClassIcon(shop.Name)"></span>
@@ -53,18 +55,22 @@
             }
             @foreach (var o in shown)
             {
-                <div class="pv-offer @(o.Bought ? "is-bought" : "") @(o.Pet != 0 && Maxes(o.Pet) ? "is-max" : "") @(o.Pet == 0 ? "is-unknown" : "")">
-                    @if (o.Pet == 0)
+                bool picked = Pets.IsPicked(o.ItemId);
+                bool done = o.Pet != 0 && !Pets.Needs(o.Pet);
+                <div class="pv-offer @(o.Bought || done ? "is-bought" : "") @(o.Pet != 0 && Maxes(o.Pet) ? "is-max" : "") @(o.Pet == 0 ? "is-unknown" : "")">
+                    <span class="pv-slot" title="Where the card is in the game: count left to right, top row first">@Position(o)</span>
+                    @if (o.Pet == 0 || picked)
                     {
-                        <select class="pv-pick" title="Hawkeye does not know this shop item yet. Pick the pet the game shows for it: Hawkeye keeps it"
+                        <select class="pv-pick @(picked ? "is-picked" : "")" value="@o.Pet"
+                                title="@(picked ? "Your pick. Change it if it is wrong, or choose Not sure to clear it" : "Hawkeye does not know this shop item yet. Pick the pet on that card: Hawkeye keeps it")"
                                 @onchange="e => Pick(o.ItemId, e.Value)">
-                            <option value="0" selected>Unknown pet: which is it?</option>
+                            <option value="0" selected="@(o.Pet == 0)">@(picked ? "Not sure (clear)" : "Which pet?")</option>
                             @foreach (var (id, name) in catalog)
                             {
-                                <option value="@id">@name</option>
+                                <option value="@id" selected="@(id == o.Pet)">@name</option>
                             }
                         </select>
-                        <span class="pv-lv"></span>
+                        <span class="pv-lv">@(o.Pet == 0 ? "" : LevelText(o.Pet))</span>
                     }
                     else
                     {
@@ -104,7 +110,9 @@ else
     </div>
     <div class="pv-note">
         Shops show only the tabs you opened, and Hawkeye only sees a shop when you open it on that character. A shop pet
-        Hawkeye does not know yet shows as "Unknown pet": pick it once, or buy it, and Hawkeye remembers it.
+        Hawkeye does not know yet shows "Which pet?": find its card (the place is on the left), pick the name once, and
+        Hawkeye remembers it. A wrong pick can be changed the same way. Buying a pet that still gains souls also teaches
+        Hawkeye; buying a maxed one does not (the game sends nothing about it).
     </div>
 }
 
@@ -159,7 +167,16 @@ else
 
     private void Pick(int item, object? value)
     {
-        if (int.TryParse(value?.ToString(), out int pet) && pet != 0) Pets.Teach(item, pet);
+        if (int.TryParse(value?.ToString(), out int pet) && (pet != 0 || Pets.IsPicked(item))) Pets.Teach(item, pet);
+    }
+
+    /// <summary>The card's place: the Pets tab has six cards on top and four below (owner's screenshot).</summary>
+    private static string Position(PetOffer o)
+    {
+        string tab = o.Tab == PetParser.TabPets ? "Pets" : "Special";
+        if (o.Slot == 0) return tab;
+        if (o.Tab == PetParser.TabPets && o.Count == 10) return o.Slot <= 6 ? $"{tab}, top {o.Slot}" : $"{tab}, bottom {o.Slot - 6}";
+        return $"{tab}, card {o.Slot}";
     }
 
     private string LevelText(int pet)
@@ -171,8 +188,9 @@ else
     private string Tag(PetOffer o)
     {
         if (o.Bought) return "bought";
+        if (o.Pet != 0 && !Pets.Needs(o.Pet)) return "maxed";
         if (o.Pet != 0 && Maxes(o.Pet)) return "one buy to max";
-        return o.Tab == PetParser.TabSpecial ? "Special tab" : "";
+        return Pets.IsPicked(o.ItemId) ? "your pick" : "";
     }
 
     private int Missing(int pet)

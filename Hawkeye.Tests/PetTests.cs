@@ -146,6 +146,38 @@ public sealed class PetTests : IDisposable
     }
 
     [Fact]
+    public void CardsAreNumberedInTheGamesOrder_AsTheScreenshotShowed()
+    {
+        // Screenshot, top row: Varg Berserker, Elite Ursus, Starturtle, Pino Worker, Lesser Wind Spirit, Pretor Veil;
+        // bottom row: Drana Swarm, Drana Mutant, Spirit King's Bodyguard Warrior, Elite Guardite (listing order).
+        var t = new PetTracker(new EntityTracker(), path);
+        t.OnShopTab(PetParser.ParseShop(Hex(PetsTab))!);
+        var bySlot = t.Shops.Single().Pets.OrderBy(o => o.Slot).Select(o => o.Pet).ToList();
+
+        Assert.Equal([1018, 1043, 1060, 1088, 1092, 1103, 1129, 1179, 1178, 1206], bySlot);
+        Assert.All(t.Shops.Single().Pets, o => Assert.Equal(10, o.Count));
+    }
+
+    [Fact]
+    public void APick_CanBeChangedOrCleared_AndACheckedLinkReplacesAnOldPick()
+    {
+        var t = new PetTracker(new EntityTracker(), path);
+        t.Teach(534_760_150, 1135);
+        Assert.True(t.IsPicked(534_760_150));
+        t.Teach(534_760_150, 1217);                              // changed
+        Assert.Equal(1217, t.PetForItem(534_760_150));
+        t.Teach(534_760_150, 0);                                 // cleared
+        Assert.False(t.IsPicked(534_760_150));
+        Assert.Equal(0, t.PetForItem(534_760_150));
+
+        t.Teach(534_760_187, 1135);                              // the owner's wrong pick (Ashen Dionae)...
+        t.FlushAsync().Wait(2000);
+        var again = new PetTracker(new EntityTracker(), path);   // ...gives way to the checked link on the next start
+        Assert.Equal(1217, again.PetForItem(534_760_187));       // Congealed Drana
+        Assert.False(again.IsPicked(534_760_187));
+    }
+
+    [Fact]
     public void AnUnknownShopPet_IsListedButNeverAlerted_UntilPicked()
     {
         var t = new PetTracker(new EntityTracker(), path);

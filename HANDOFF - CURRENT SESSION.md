@@ -495,3 +495,7 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 - RecordPackets is ON again (turned on 16:17 for the owner's alt-switch test; recording packets_20261206_161801.txt
   holds that alt's shop tabs at 16:23 to 16:25, no purchases). Turn it OFF when the owner closes Hawkeye.
 - Next: fold the owner's picks (`ItemPets` in his pets.json) into `PetItems.Checked` in a later release.
+- 0.2.55 (same day): card places in the shop rows (listing order = the game's layout, proven 10/10 on the screenshot),
+  picks changeable (`Picked`), four more checked links (Congealed Drana, Elite Dratona, Faded Mutant). Owner's unverified
+  picks still in his pets.json: items 534760115 (Zelophi), 534760152 (Young Slink), 534760197 (Brax). Listing numbers
+  are fixed per item across shops (Pets tab 120000 + n: n = the pet's rank by number up to Drana Swarm, then not).

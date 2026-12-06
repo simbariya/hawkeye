@@ -483,8 +483,11 @@ collection is shared by every character; each character has its own shop, refres
 - **Alert:** `SoundEvent.PetInShop`, setting `SoundPetShop` (bell, off), gap 2 s; wired in `App.OnStartup`. Toggle on
   the Pets tab and in Settings > Sounds.
 - **View:** Extras > Pets (`Pages/Components/PetsView.razor`): shops in the Odyle tab's order (hidden characters left
-  out): known pets you need, plus "Unknown pet" rows with a pick list of the 200 names; then every pet below level 3
-  (missing ones as level 0, "none") sorted by souls missing.
+  out): known pets you need, "Which pet?" rows with a pick list of the 200 names, and your picks (`PetData.Picked`,
+  changeable, "Not sure (clear)"), in card order with the card's place (`PetOffer.Slot`/`Count`: rank of the listing
+  number in its tab = the game's layout, left to right, top row first; Pets tab six on top, four below). Then every
+  pet below level 3 (missing ones as level 0, "none") sorted by souls missing. Buying a maxed pet sends no 0x900D, so
+  only purchases of pets still gaining souls teach a link.
 - **Not done:** skins (the Skins tab is read but ignored; owner: later), the odd extra byte before some shop items (skipped).
 
 ## 7. Settings window

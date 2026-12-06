@@ -28,10 +28,10 @@
 
 .pv-offer {
     display: grid;
-    grid-template-columns: minmax(90px, 1fr) 96px 92px 92px;
+    grid-template-columns: 92px minmax(90px, 1fr) 92px 84px 84px;
     align-items: center;
     gap: 6px;
-    margin: 2px 0 0 24px;
+    margin: 2px 0 0 8px;
     padding: 2px 6px;
     background: var(--w-panel-2, #191B24);
     border-left: 2px solid var(--w-accent-2, #7FA6FF);
@@ -40,6 +40,8 @@
 }
     .pv-offer.is-max { border-left-color: var(--w-accent, #DE893A); }
     .pv-offer.is-bought { opacity: 0.5; border-left-color: var(--w-line, #2E3140); }
+.pv-slot { font-size: 11px; color: var(--w-dim, #8A8F9C); white-space: nowrap; }
+.pv-pick.is-picked { color: var(--w-text, #E6E8EC); border-color: var(--w-accent-2, #7FA6FF); }
 .pv-pet { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .pv-lv { color: var(--w-dim, #8A8F9C); white-space: nowrap; }
 .pv-price { text-align: right; white-space: nowrap; }
