@@ -300,7 +300,7 @@ namespace Hawkeye.App.ViewModels
 
             int fitRows = Math.Clamp(Math.Max(current.Count, sessions.PartySize), 1, MaxFitRows);
 
-            var key = string.Join("|", status) + $"|{duration}|{target}|{fitRows}|{AutoHeight}|{ShowTotals}|{ShowDeaths}|{ShowCombatPower}|{ShowDummyButton}|{sessions.DummyRun}|{ShowingHistory}|{settings.Current.Look}|{pvp.Active}|{pvp.Kills}|{pvp.Deaths}|{pvp.Assists}|{pvp.ApGained}|{pvp.RankGained}|{(pvp.Active ? RankKey() : "")}|{TheostoneKey()}|{arena.Showing}|{ArenaKey()}";
+            var key = string.Join("|", status) + $"|{duration}|{target}|{fitRows}|{AutoHeight}|{ShowTotals}|{ShowDeaths}|{ShowCombatPower}|{ShowDummyButton}|{sessions.DummyRun}|{ShowingHistory}|{settings.Current.Look}|{pvp.Active}|{pvp.Kills}|{pvp.Deaths}|{pvp.Assists}|{pvp.ApGained}|{pvp.RankGained}|{(pvp.Active ? RankKey() : "")}|{TheostoneKey()}|{arena.Showing}|{ArenaKey()}|{Locked}|{LockTip}";
             if (key != stateKey)
             {
                 Duration = duration;
@@ -497,8 +497,25 @@ namespace Hawkeye.App.ViewModels
             stateKey = string.Empty;
         }
 
-        public void BeginDrag() => OverlayManager.TryDragMove(Application.Current.MainWindow);
-        public void BeginResize(string edge) => OverlayManager.TryResize(Application.Current.MainWindow, edge);
+        // ---- the lock (v0.2.58, MeterLock): locked, the meter stays put and clicks go through to the game ----
+        public bool Locked => settings.Current.MeterLocked;
+
+        /// <summary>Locked and Alt held: the meter shows how to unlock.</summary>
+        public bool LockTip => Locked && MeterLock.AltHeld;
+
+        /// <summary>
+        /// The lock button, on mouse down (a press is enough; Alt may be let go before the button comes up). Unlocked:
+        /// locks. Locked: unlocks, but only with Alt held (the window only takes clicks then anyway).
+        /// </summary>
+        public void LockPressed()
+        {
+            if (!Locked) settings.Update(s => s.MeterLocked = true);
+            else if (MeterLock.AltHeld || MeterLock.AltDown()) settings.Update(s => s.MeterLocked = false);
+            stateKey = string.Empty;
+        }
+
+        public void BeginDrag() { if (!Locked) OverlayManager.TryDragMove(Application.Current.MainWindow); }
+        public void BeginResize(string edge) { if (!Locked) OverlayManager.TryResize(Application.Current.MainWindow, edge); }
         public void OpenSettings() => overlays.OpenSettings();
         /// <summary>Quit after the current click has finished drawing (same reason as OverlayManager.CloseSettings).</summary>
         /// <summary>

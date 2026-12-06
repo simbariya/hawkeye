@@ -506,3 +506,6 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   page, "?" shop moved to you when named (`PetTracker.OnNamed`), four more links. LESSON from the 0.2.56 smoke run:
   restoring pets.json while the owner's Hawkeye runs is pointless (it rewrites the whole file from memory) and could
   briefly drop his picks; back it up but only restore if his Hawkeye is closed.
+- 0.2.58 (same day): lock button on the meter (owner's request; SYSTEMS 4 "Lock"). Locked = click-through, Alt held =
+  clickable with the tip, Alt + click on the lock unlocks. Checked: a locked test copy was click-through (WindowFromPoint
+  under its middle found the owner's meter beneath). NOT checked by hand: Alt + click and the tip.

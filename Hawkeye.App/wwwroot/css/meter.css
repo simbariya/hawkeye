@@ -77,6 +77,29 @@
     .meter-btn:hover { background: rgba(255, 255, 255, 0.08); }
     .meter-btn svg { width: 14px; height: 14px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.6; }
 
+/* The lock (v0.2.58): locked, nothing on the meter takes the mouse but the lock itself, which only gets clicks while
+   Alt is held (the window is click-through otherwise). The tip shows while Alt is held. */
+.shell.is-locked, .shell.is-locked * { pointer-events: none; cursor: default; }
+.shell.is-locked .meter-btn--lock { pointer-events: auto; cursor: pointer; }
+.shell.is-locked .resize { display: none; }
+.meter-btn--lock.is-on { color: #fff; }
+.lock-tip {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 34px;
+    z-index: 4;
+    padding: 4px 8px;
+    background: rgba(0, 0, 0, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #fff;
+    font-size: 11px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .meter-side {
     position: absolute;
     left: calc(var(--logo-overhang) + 5px);

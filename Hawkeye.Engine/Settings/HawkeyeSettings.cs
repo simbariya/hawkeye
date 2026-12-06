@@ -92,6 +92,11 @@ namespace Hawkeye.Engine.Settings
         public double? WindowTop { get; set; }
         public double? WindowWidth { get; set; }
         public double? WindowHeight { get; set; }
+        /// <summary>
+        /// The lock button (v0.2.58): the meter stays put and clicks go through it to the game. Alt + click on the lock
+        /// unlocks it.
+        /// </summary>
+        public bool MeterLocked { get; set; }
 
         // ---- status line under the header ----
         public bool ShowPing { get; set; } = true;

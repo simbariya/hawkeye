@@ -1,6 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Threading;
 using Hawkeye.App.Pages;
+using Hawkeye.App.Services.Windowing;
 using Hawkeye.Engine.Settings;
 using Microsoft.AspNetCore.Components.WebView.Wpf;
 
@@ -33,6 +34,27 @@ namespace Hawkeye.App.Views
             saveBoundsTimer.Tick += (_, _) => { saveBoundsTimer.Stop(); SaveBounds(); };
             LocationChanged += (_, _) => RestartSaveTimer();
             SizeChanged += (_, _) => RestartSaveTimer();
+
+            lockTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+            lockTimer.Tick += (_, _) => ApplyLock();
+            SourceInitialized += (_, _) => ApplyLock();
+            settings.Changed += (_, _) => Dispatcher.BeginInvoke(ApplyLock);
+        }
+
+        private readonly DispatcherTimer lockTimer;
+
+        /// <summary>
+        /// The lock (<see cref="MeterLock"/>): locked, the window is click-through, except while Alt is held so the
+        /// lock can be clicked. Alt is checked every 50 ms, only while locked.
+        /// </summary>
+        private void ApplyLock()
+        {
+            bool locked = settings.Current.MeterLocked;
+            bool alt = locked && MeterLock.AltDown();
+            MeterLock.AltHeld = alt;
+            ClickThrough.Set(this, locked && !alt);
+            if (locked && !lockTimer.IsEnabled) lockTimer.Start();
+            else if (!locked && lockTimer.IsEnabled) lockTimer.Stop();
         }
 
         private void RestartSaveTimer()
@@ -73,6 +95,7 @@ namespace Hawkeye.App.Views
         protected override void OnClosed(EventArgs e)
         {
             saveBoundsTimer.Stop();
+            lockTimer.Stop();
             SaveBounds();
             base.OnClosed(e);
         }

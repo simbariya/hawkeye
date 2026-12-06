@@ -3,6 +3,17 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.58 (2026-12-06)
+
+Added (owner: "the lock button - the one that locks onto aion 2 and becomes click through transparent so cant
+accidentally press on it ... To unlock it a user should hold alt + click on the lock again, and that message should
+appear as a tip if user is holding alt only"):
+- **Lock button** on the meter's header, left of Settings (and a "Lock the meter" switch in Settings > Window).
+  Locked, the meter stays put and every click goes through it to the game. Hold Alt and the tip "Alt + click the lock
+  to unlock" shows; Alt + click on the lock unlocks. Remembered across restarts (`MeterLocked`). See SYSTEMS 4.
+Checked: unit tests; a locked test copy was click-through (the window under its middle was the one beneath it) and
+showed the closed padlock. Not checked by hand: Alt + click and the tip.
+
 ## v0.2.57 (2026-12-06)
 
 Changed and fixed (owner: "can cards stay while the page open and close when i close it? Also make it part of the

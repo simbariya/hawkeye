@@ -88,10 +88,19 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
 - **Combat power (v0.2.35):** "113k" in green after the name (v0.2.37) (`.meter-cp`, empty when unknown). Others' CP comes only from
   the group list `0x9702` (`PartyProcessor` -> `EntityTracker.RegisterOrUpdateGlobalPlayer`, linked to the damage
   row by name); yours also from `0x3633` and `0x3656` (`OwnCombatPowerProcessor`). `MeterRowData.CombatPower`.
+- **Lock (v0.2.58):** a padlock left of Settings in the header (also Settings > Window > "Lock the meter",
+  `MeterLocked`). Locked, the window is click-through (`ClickThrough.Set`, WS_EX_TRANSPARENT | WS_EX_NOACTIVATE), so
+  clicks land in the game, and no drag or resize. `MainWindow.ApplyLock` polls Alt every 50 ms while locked
+  (`MeterLock.AltDown`, GetAsyncKeyState: the game has the keyboard, so the page's own Alt flag would be false); while
+  Alt is held the window takes clicks, CSS `.shell.is-locked` lets only the lock answer (`pointer-events`), and the
+  tip "Alt + click the lock to unlock" shows under the header (`.lock-tip`). The lock acts on mouse down
+  (`MeterViewModel.LockPressed`), so letting Alt go before the button comes up still unlocks. If Alt is not seen while
+  the game is in front, clicking the desktop first and then Alt + click works. Checked: a locked test copy was
+  click-through (WindowFromPoint found the window beneath). Not checked by hand: Alt + click and the tip.
 - **Settings:** `Opacity`, `AutoHeight` (on), `ShowTotalDamage` (off), `ShowDeaths` (on), `ShowCombatPower` (on),
-  `WindowLeft/Top/Width/Height` (saved 1 s after you stop moving it).
+  `MeterLocked` (off), `WindowLeft/Top/Width/Height` (saved 1 s after you stop moving it).
 - **Files:** `Hawkeye.App/Views/MainWindow.xaml(.cs)`, `Pages/MeterPage.razor` + `.razor.css`
-  (all colours at the top of the css), `ViewModels/MeterViewModel.cs`.
+  (all colours at the top of the css), `ViewModels/MeterViewModel.cs`, `Services/Windowing/MeterLock.cs`.
 
 ## 4b. Looks (v0.2.0)
 

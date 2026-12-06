@@ -55,6 +55,10 @@
                 </ValueSlot>
             </SettingRow>
 
+            <SettingRow Title="Lock the meter" Description="It stays put and clicks go through it to the game. The lock button on the meter does the same: hold Alt and click it to unlock">
+                <ValueSlot><ToggleSwitch Checked="S.MeterLocked" CheckedChanged="v => Settings.Update(s => s.MeterLocked = v)" /></ValueSlot>
+            </SettingRow>
+
             <div class="hs-section">METER</div>
             <SettingRow Title="Fit height to group" Description="The meter makes room for everyone in your group, up to 5 rows. Off: drag its bottom edge yourself">
                 <ValueSlot><ToggleSwitch Checked="S.AutoHeight" CheckedChanged="v => Settings.Update(s => s.AutoHeight = v)" /></ValueSlot>

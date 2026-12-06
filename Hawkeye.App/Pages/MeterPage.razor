@@ -26,7 +26,7 @@
     The logo sits on the panel's top-left corner, half outside the frame (owner's reference look).
     The window is resized from invisible strips on the right and bottom edges; there is no grip.
 *@
-<div class="shell @vm!.LookClass @(vm.AutoHeight ? "is-auto" : "") @(vm.SideExpanded ? "side-open" : "")">
+<div class="shell @vm!.LookClass @(vm.AutoHeight ? "is-auto" : "") @(vm.SideExpanded ? "side-open" : "") @(vm.Locked ? "is-locked" : "")">
     <img class="meter-logo" src="images/hawkeye-emblem.png" alt="" draggable="false" @onmousedown="() => vm!.BeginDrag()" />
 
     @* History and Extras: a slim vertical strip down the left side, so the header stays uncluttered. *@
@@ -78,6 +78,12 @@
                         @onclick="() => vm.ToggleDummyRun()" @onmousedown:stopPropagation="true">@(vm.DummyRunning ? "STOP" : "START")</button>
             }
             <span class="meter-timer @(vm.ShowingHistory ? "is-last" : "")" title="@(vm.ShowingHistory ? "Your last fight (from history)" : "Fight time")">@(vm.DummyWaiting ? "ready" : vm.Duration)</span>
+            @* The lock (v0.2.58): locked, clicks go through the meter to the game; hold Alt and click it to unlock. *@
+            <button type="button" class="meter-btn meter-btn--lock @(vm.Locked ? "is-on" : "")"
+                    title="@(vm.Locked ? "Locked. Hold Alt and click to unlock" : "Lock the meter: it stays put and clicks go through it to the game. To unlock, hold Alt and click the lock")"
+                    @onmousedown="e => { if (e.Button == 0) vm.LockPressed(); }" @onmousedown:stopPropagation="true">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7.5" width="9" height="6.5" /><path d="@(vm.Locked ? "M5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5" : "M5.5 7.5V4.5a2.5 2.5 0 0 1 5 0")" /></svg>
+            </button>
             <button type="button" class="meter-btn meter-btn--settings" title="Settings"
                     @onclick="() => vm.OpenSettings()" @onmousedown:stopPropagation="true">⚙</button>
             <button type="button" class="meter-btn meter-btn--min" title="Minimise (click Hawkeye on the taskbar to bring it back)"
@@ -87,6 +93,11 @@
             <button type="button" class="meter-btn meter-btn--close" title="Close Hawkeye"
                     @onclick="() => vm.Close()" @onmousedown:stopPropagation="true">✕</button>
         </div>
+
+        @if (vm.LockTip)
+        {
+            <div class="lock-tip">Alt + click the lock to unlock</div>
+        }
 
         @* Theostone procs (v0.2.17; "Scope" style since v0.2.23): over the top of the meter for a few seconds. *@
         @if (vm.Theostones.Count > 0)
