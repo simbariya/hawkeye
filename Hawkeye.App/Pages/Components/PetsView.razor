@@ -22,13 +22,12 @@
     <button type="button" class="pv-toggle @(Settings.Current.ShopOverlay ? "is-on" : "")"
             title="Labels over the shop's pet cards in the game: name, level and souls, NEED or MAX. Move and size them while Settings is open"
             @onclick="() => Settings.Update(s => s.ShopOverlay = !s.ShopOverlay)">Card labels @(Settings.Current.ShopOverlay ? "on" : "off")</button>
-    <span class="pv-labels-text">stay up for</span>
+    <span class="pv-labels-text" title="The labels follow the shop on screen. Only if Windows cannot show Hawkeye the game's picture do they use this timer instead">fallback timer</span>
     @foreach (var secs in LabelSeconds)
     {
         <button type="button" class="pv-step @(Settings.Current.ShopOverlaySeconds == secs ? "is-on" : "")"
                 @onclick="() => Settings.Update(s => s.ShopOverlaySeconds = secs)">@(secs < 60 ? $"{secs}s" : $"{secs / 60}m")</button>
     }
-    <span class="pv-labels-text" title="The game sends nothing when the shop closes, so the labels go this long after you last open a tab">after a tab opens</span>
 </div>
 @if (shops.Count == 0)
 {

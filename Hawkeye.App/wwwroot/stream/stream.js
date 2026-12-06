@@ -302,6 +302,25 @@
 
     // The enemy Defiance box (v0.2.27 to v0.2.44) is no longer on the stream (v0.2.45): it shows only on your screen.
 
+    // ------------------------------------------------------------------ Black Cloud Merchant card labels (v0.2.57)
+    // Drawn from /state.shop: one label per pet card, at the same spot and in the same style as on screen.
+
+    var shopEl = null;
+
+    function renderShop(sh) {
+        if (!sh || !sh.cards || !sh.cards.length) {
+            if (shopEl) { shopEl.remove(); shopEl = null; }
+            return;
+        }
+        if (!shopEl) shopEl = el('div', 'shop-cards', stage);
+        var html = sh.cards.map(function (c) {
+            return '<div class="shop-card is-' + esc(c.kind) + '" style="left:' + c.left + 'px;top:' + c.top + 'px;width:' + c.width +
+                'px;font-size:' + (15.6 * sh.scale).toFixed(1) + 'px">' +
+                '<b>' + esc(c.name) + '</b><span>' + esc(c.line) + '</span></div>';
+        }).join('');
+        if (shopEl._html !== html) { shopEl.innerHTML = html; shopEl._html = html; }
+    }
+
     // ------------------------------------------------------------------ frame
 
     function frame() {
@@ -314,8 +333,10 @@
             renderWindows(state.windows || []);
             renderIcons(state.icons || [], performance.now() - receivedAt);
             renderTheo(state.theo);
+            renderShop(state.shop);
         } else {
             renderTheo(null);
+            renderShop(null);
             renderMeter(null);
             renderWindows([]);
             renderIcons([], 0);

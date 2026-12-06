@@ -34,14 +34,18 @@ namespace Hawkeye.Engine.Services.Pets
             [534_760_143] = 1170,   // Kerubian
             [534_760_144] = 1178,   // Spirit King's Bodyguard Warrior
             [534_760_125] = 1166,   // Superior Earth Spirit (owner's screenshot 16:56, Pets bottom 3)
+            [534_760_130] = 1167,   // Flame Stone Guardian Statue (owner's pick, then bought 17:02: +5 souls to 1167)
+            [534_760_131] = 1191,   // Furious Feruk (pick, then bought 17:02: +5 souls to 1191)
             [534_760_137] = 1172,   // Duduka Worker (screenshot 16:56, Special card 10)
             [534_760_160] = 1129,   // Drana Swarm
             [534_760_165] = 1134,   // Eternal Coradon (screenshot 16:56, Pets bottom 1)
             [534_760_187] = 1217,   // Congealed Drana (owner, correcting his pick of Ashen Dionae)
+            [534_760_189] = 1190,   // Elite Poisonous Spore Fungen (pick, then bought 17:02: +5 souls to 1190)
             [534_760_190] = 1196,   // Elite Dratona (bought 16:29: +5 souls to 1196)
             [534_760_200] = 1175,   // Faded Predator (screenshot 16:56, Pets bottom 4)
             [534_760_201] = 1180,   // Faded Mutant (owner's pick, then bought: +5 souls to 1180)
             [534_760_207] = 1206,   // Elite Guardite
+            [534_760_214] = 1208,   // Ashen Agrint (pick, then bought 17:02: +5 souls to 1208)
         };
 
         /// <summary>A pet item (whether or not its pet is known).</summary>

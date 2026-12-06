@@ -3,6 +3,25 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.57 (2026-12-06)
+
+Changed and fixed (owner: "can cards stay while the page open and close when i close it? Also make it part of the
+stream overlay. Also it got bugged, im on ranger and it says new list not checked"):
+- **Card labels follow the shop on screen.** The game sends nothing when the shop closes (13 shop visits in today's
+  recordings: no message follows every visit). As a tab opens, Hawkeye keeps a 48 x 8 brightness grid of the static
+  "Product list will refresh in" text above the cards (`ScreenSample`, a screen read like a screenshot, never touching
+  the game, nothing saved); while the screen there still matches, the labels stay; two misses in a row (1 s) and they
+  go, and they come back if it matches again (a pop-up over it). On the owner's screenshots: Special vs Pets tab differ
+  by 0.4, shop vs no shop by 32 (cut 18). If Windows cannot show the game's picture (flat grid), the timer decides
+  as before ("fallback timer" in Extras > Pets). Screen read checked on the owner's PC: not black.
+- **Card labels on the stream page** (`/state.shop`, same look).
+- **A shop opened before Hawkeye knew your character** (started mid-game, e.g. after an update) went to "Unknown
+  character" and your own row kept the old list ("new list, not checked"). It now moves to you when the game names you
+  (zone change or teleport). The owner's 17:06 shop stays under "Unknown character" until the next hour.
+- Four more checked links from the owner's purchases at 17:01-17:02 (Flame Stone Guardian Statue, Furious Feruk,
+  Elite Poisonous Spore Fungen, Ashen Agrint).
+Checked: unit tests (226); the strip test on the owner's screenshots. Not checked in game.
+
 ## v0.2.56 (2026-12-06)
 
 Added (owner: "can we make an overlay on the screen, since you can tell positions top/bottom 1-6 etc so when on that

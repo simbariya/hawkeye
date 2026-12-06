@@ -72,5 +72,25 @@ html, body {
     50% { box-shadow: 0 0 12px 3px rgba(255, 77, 77, 1); }
 }
 
+/* ================= Black Cloud Merchant card labels (v0.2.57; same look as Views/ShopOverlayWindow.cs) ================= */
+.shop-card {
+    position: absolute;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.15em 0.3em 0.2em;
+    background: rgba(10, 12, 14, 0.88);
+    border: 2px solid #5FD068;
+    text-align: center;
+    line-height: 1.25;
+}
+    .shop-card b { font-weight: 600; color: #E6E8EC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .shop-card span { font-size: 0.88em; font-weight: 700; color: #5FD068; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.shop-card.is-max { border-color: #DE893A; }
+    .shop-card.is-max span { color: #DE893A; }
+.shop-card.is-done, .shop-card.is-unknown { border-color: #8A8F9C; opacity: 0.8; }
+    .shop-card.is-done b, .shop-card.is-done span, .shop-card.is-unknown span { color: #8A8F9C; }
+
 /* ================= Hawkeye's own windows (pictures) ================= */
 .win { position: absolute; display: block; z-index: 2; }

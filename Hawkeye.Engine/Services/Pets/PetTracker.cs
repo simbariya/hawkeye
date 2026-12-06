@@ -91,6 +91,7 @@ namespace Hawkeye.Engine.Services.Pets
             this.logger = logger ?? NullLogger.Instance;
             now = clock ?? (() => DateTime.Now);
             data = Load();
+            entities.CurrentUserNamed += OnNamed;
             // 0.2.54 learned links only from picks or purchases and kept no record of which: all count as picks (changeable).
             data.Picked ??= data.ItemPets.Keys.ToList();
             // A link checked since (PetItems.Checked) replaces an old pick of the same item.
@@ -240,9 +241,47 @@ namespace Hawkeye.Engine.Services.Pets
             return string.IsNullOrEmpty(name) || name.StartsWith("Player_") ? "?" : name;
         }
 
+        /// <summary>A shop was opened this run before the game named you (Hawkeye started mid-game).</summary>
+        private bool unnamedThisRun;
+
+        /// <summary>
+        /// The game names you (v0.2.57; owner: "im on ranger and it says new list not checked": Hawkeye was restarted
+        /// for an update, so the shop he opened went to "Unknown character"): a shop opened this run under "?" is yours.
+        /// </summary>
+        private void OnNamed(string name)
+        {
+            lock (gate)
+            {
+                if (!unnamedThisRun || data.Shops.FirstOrDefault(s => s.Name == "?") is not { } unknown) return;
+                unnamedThisRun = false;
+                var mine = data.Shops.FirstOrDefault(s => s.Name == name);
+                if (mine is null) unknown.Name = name;
+                else
+                {
+                    if (unknown.RefreshUtc > mine.RefreshUtc) mine.Pets = unknown.Pets;
+                    else if (unknown.RefreshUtc == mine.RefreshUtc)
+                    {
+                        var tabs = unknown.Pets.Select(o => o.Tab).ToHashSet();
+                        mine.Pets.RemoveAll(o => tabs.Contains(o.Tab));
+                        mine.Pets.AddRange(unknown.Pets);
+                    }
+                    if (unknown.RefreshUtc >= mine.RefreshUtc)
+                    {
+                        mine.RefreshUtc = unknown.RefreshUtc;
+                        if (unknown.SeenAt > mine.SeenAt) mine.SeenAt = unknown.SeenAt;
+                    }
+                    data.Shops.Remove(unknown);
+                }
+                if (LastTab is { Shop: "?" } open) LastTab = open with { Shop = name };
+            }
+            logger.LogInformation("[PETS] the shop opened before you were named is {Name}'s", name);
+            Saved();
+        }
+
         public void OnShopTab(ShopTab tab)
         {
             var name = ShopOwner();
+            if (name == "?") unnamedThisRun = true;
             var needed = new List<PetOffer>();
             lock (gate)
             {

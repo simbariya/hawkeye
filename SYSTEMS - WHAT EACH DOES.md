@@ -491,8 +491,14 @@ collection is shared by every character; each character has its own shop, refres
 - **Card labels (v0.2.56):** `Hawkeye.App/Views/ShopOverlayWindow` (made by `OverlayManager.Start`, edit mode with
   Settings like the Defiance box). Ten card rectangles measured on the owner's 2000 x 1125 screenshots, relative to
   the frame at (270, 250), 1460 x 650; default place fitted to the main screen by height (the game's UI scales with
-  height, centred). Shows the offers of `PetTracker.LastTab` (set by every 0x5691 and by a purchase) while it is
-  younger than `ShopOverlaySeconds`; settings `ShopOverlay`, `ShopOverlaySeconds`, `ShopOverlayLeft/Top/Width`.
+  height, centred). Shows the offers of `PetTracker.LastTab` (set by every 0x5691 and by a purchase) while the shop
+  is still on screen (v0.2.57): 1.2 s after each new LastTab it keeps a 48 x 8 brightness grid (`Services/Windowing/
+  ScreenSample`, GDI BitBlt of the desktop) of the static "Product list will refresh in" text (frame rect 580, -87,
+  200 x 25) once two readings agree and have contrast; then every 0.5 s it compares (mean difference under 18 =
+  same); two misses hide the labels, a match shows them again; 15 min without a match ends it. No usable reading in
+  about 6 s: `ShopOverlaySeconds` timer instead. Stream page: `ShopOverlayWindow.Shown` as `/state.shop`, drawn by
+  stream.js `renderShop`. A "?" shop opened this run moves to you when the game names you (`PetTracker.OnNamed`).
+  Settings `ShopOverlay`, `ShopOverlaySeconds`, `ShopOverlayLeft/Top/Width`.
   Opening the shop also sends 0xE262/0xE261, and a tab click 0x5693 then 0x5691; closing sends nothing.
 - **Not done:** skins (the Skins tab is read but ignored; owner: later), the odd extra byte before some shop items (skipped).
 

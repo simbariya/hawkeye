@@ -159,6 +159,24 @@ public sealed class PetTests : IDisposable
     }
 
     [Fact]
+    public void AShopOpenedBeforeYouAreNamed_BecomesYoursWhenTheGameNamesYou()
+    {
+        // Owner: "im on ranger and it says new list not checked" (Hawkeye restarted mid-game for an update).
+        var entities = new EntityTracker();
+        var t = new PetTracker(entities, path);
+        var tab = PetParser.ParseShop(Hex(PetsTab))!;
+        t.OnShopTab(tab);
+        Assert.Equal("?", t.Shops.Single().Name);
+
+        entities.SetSessionPlayerName(12526, "Ranger", 0, isUser: true);   // a zone change names you
+
+        var shop = t.Shops.Single();
+        Assert.Equal("Ranger", shop.Name);
+        Assert.Equal(10, shop.Pets.Count);
+        Assert.Equal("Ranger", t.LastTab!.Value.Shop);
+    }
+
+    [Fact]
     public void TheTabOpenedLast_IsKnownForTheCardLabels_AndAPurchaseKeepsItOpen()
     {
         var clock = new DateTime(2026, 12, 6, 16, 56, 40, DateTimeKind.Local);

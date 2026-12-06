@@ -502,3 +502,7 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 - 0.2.56 (same day): card labels over the shop (`ShopOverlayWindow`, SYSTEMS 6k). Checked off-screen over the owner's
   16:56 screenshots (scratchpad `overlayshot/`: renders the window's content with RenderTargetBitmap, never shown, and
   compose.py lays it on the screenshot). Four more links from those screenshots. NOT checked in game.
+- 0.2.57 (same day): card labels follow the shop on screen (`ScreenSample` strip test, SYSTEMS 6k), labels on the stream
+  page, "?" shop moved to you when named (`PetTracker.OnNamed`), four more links. LESSON from the 0.2.56 smoke run:
+  restoring pets.json while the owner's Hawkeye runs is pointless (it rewrites the whole file from memory) and could
+  briefly drop his picks; back it up but only restore if his Hawkeye is closed.

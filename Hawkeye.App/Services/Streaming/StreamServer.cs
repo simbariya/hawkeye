@@ -293,6 +293,7 @@ namespace Hawkeye.App.Services.Streaming
                     },
                     windows = BuildWindows(s),
                     theo = BuildTheostones(s),
+                    shop = BuildShop(),
                     icons = !s.StreamShowIcons || !overlays.IconsVisible ? Array.Empty<object>() : overlays.IconWindows.Where(w => w.IsVisible).Select(object (w) =>   // pop-up icons only while up (v0.2.38)
 
                     {
@@ -383,6 +384,20 @@ namespace Hawkeye.App.Services.Streaming
                         ? Math.Round(100 * alerts.TimeLeft(p).TotalMilliseconds / p.Duration.TotalMilliseconds, 1) : -1,
                     fade = p.IsDebuff ? 1 : Math.Round(Math.Clamp((alerts.ShowFor - (now - p.At)).TotalSeconds / 0.5, 0, 1), 2),
                 }).ToArray(),
+            };
+        }
+
+        /// <summary>
+        /// The Black Cloud Merchant card labels (v0.2.57; owner: "also make it part of the stream overlay"): each label's
+        /// place on the screen and its two lines, drawn by the page in the same style. Null when none is showing.
+        /// </summary>
+        private object? BuildShop()
+        {
+            if (overlays.ShopWindow is not { } w || w.Shown.Count == 0) return null;
+            return new
+            {
+                scale = w.LabelScale,
+                cards = w.Shown.Select(c => new { left = c.Box.Left, top = c.Box.Top, width = c.Box.Width, name = c.Name, line = c.Line, kind = c.Kind }).ToArray(),
             };
         }
 

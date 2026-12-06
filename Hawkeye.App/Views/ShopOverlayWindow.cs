@@ -141,20 +141,93 @@ namespace Hawkeye.App.Views
             if (hwnd != IntPtr.Zero) SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
         }
 
-        /// <summary>What each card shows: the pet offer in that place (null = not a pet, or nothing to show).</summary>
+        /// <summary>The pet offers of the tab opened last, each with its card place.</summary>
         private IReadOnlyList<PetOffer> Open()
         {
-            var s = settings.Current;
-            if (!s.ShopOverlay || pets.LastTab is not { } open) return [];
-            if (DateTime.UtcNow - open.AtUtc > TimeSpan.FromSeconds(Math.Clamp(s.ShopOverlaySeconds, 5, 600))) return [];
+            if (!settings.Current.ShopOverlay || pets.LastTab is not { } open) return [];
             var shop = pets.Shops.FirstOrDefault(x => x.Name == open.Shop);
             return shop is null ? [] : shop.Pets.Where(o => o.Tab == open.Tab && o.Slot is >= 1 and <= 10 && o.Count == 10).ToList();
+        }
+
+        // ---- is the shop still open? (v0.2.57; owner: "can cards stay while the page open and close when i close it?")
+        // The game sends nothing when the shop closes. As a tab opens, Hawkeye keeps a brightness grid of the static
+        // "Product list will refresh in" text above the cards (screenshot 850..1050 x 163..188, so frame 580, -87, 200 x 25;
+        // the timer digits beside it are left out). While the screen there still matches it, the shop is open. If the
+        // screen cannot be read (a black or flat capture), the old timer (ShopOverlaySeconds) decides instead.
+        private static readonly Rect Strip = new(580, -87, 200, 25);
+        private const double SameBelow = 18, TextAbove = 10;
+        private DateTime sessionAt, referenceDue, nextSample, lastMatch;
+        private byte[]? reference, candidate;
+        private int referenceTries, misses;
+        private bool useTimer, matched;
+
+        /// <summary>Labels on screen now, for the stream page (v0.2.57): where (screen units) and what.</summary>
+        public IReadOnlyList<(Rect Box, string Name, string Line, string Kind)> Shown { get; private set; } = [];
+
+        private bool ShopStillOpen()
+        {
+            if (pets.LastTab is not { } open) return false;
+            var now = DateTime.UtcNow;
+            if (open.AtUtc != sessionAt)
+            {
+                // A tab opened (or a purchase): a new look at the strip once the page has drawn.
+                sessionAt = open.AtUtc;
+                reference = candidate = null;
+                referenceDue = now.AddSeconds(1.2);
+                referenceTries = misses = 0;
+                useTimer = false;
+                matched = true;
+                lastMatch = now;
+            }
+            if (useTimer) return now - open.AtUtc <= TimeSpan.FromSeconds(Math.Clamp(settings.Current.ShopOverlaySeconds, 5, 600));
+            if (now - lastMatch > TimeSpan.FromMinutes(15)) return false;
+            if (now < nextSample) return matched;
+            nextSample = now.AddMilliseconds(500);
+
+            if (reference is null)
+            {
+                if (now < referenceDue) return true;
+                var grid = SampleStrip();
+                // Two readings a moment apart that agree, with text in them: the page is drawn and the screen can be read.
+                if (grid is not null && candidate is not null && ScreenSample.Difference(grid, candidate) < SameBelow
+                    && ScreenSample.Contrast(grid) > TextAbove)
+                {
+                    reference = grid;
+                    lastMatch = now;
+                    return matched = true;
+                }
+                candidate = grid;
+                if (++referenceTries > 12) useTimer = true;   // about 6 s without a usable reading
+                return true;
+            }
+
+            var sample = SampleStrip();
+            if (sample is not null && ScreenSample.Difference(sample, reference) < SameBelow)
+            {
+                misses = 0;
+                lastMatch = now;
+                return matched = true;
+            }
+            // Two misses in a row (1 s): closed, or covered (a purchase pop-up); it shows again if the strip comes back.
+            if (++misses >= 2) matched = false;
+            return matched;
+        }
+
+        /// <summary>The strip in device pixels, read from the screen.</summary>
+        private byte[]? SampleStrip()
+        {
+            double k = Scale;
+            var dpi = VisualTreeHelper.GetDpi(this);
+            int x = (int)Math.Round((Left + Strip.X * k) * dpi.DpiScaleX), y = (int)Math.Round((Top + Strip.Y * k) * dpi.DpiScaleY);
+            int w = (int)Math.Round(Strip.Width * k * dpi.DpiScaleX), h = (int)Math.Round(Strip.Height * k * dpi.DpiScaleY);
+            return ScreenSample.Grab(x, y, w, h);
         }
 
         private void Refresh()
         {
             var open = Open();
-            bool show = isEditMode || open.Count > 0;
+            bool show = isEditMode || (open.Count > 0 && ShopStillOpen());
+            Shown = show && !isEditMode ? Labels(open) : [];
             if (!show)
             {
                 if (IsVisible) Hide();
@@ -216,6 +289,30 @@ namespace Hawkeye.App.Views
                 canvas.Children.Add(label);
             }
         }
+
+        /// <summary>The labels as data for the stream page: box in screen units, two lines, and the colour kind.</summary>
+        private List<(Rect, string, string, string)> Labels(IReadOnlyList<PetOffer> open)
+        {
+            double k = Scale;
+            return open.Select(o =>
+            {
+                var r = Cards[o.Slot - 1];
+                var box = new Rect(Left + (r.X + 8) * k, Top + (r.Y + 142) * k, (r.Width - 16) * k, 0);
+                return (box, o.Pet == 0 ? "Unknown pet" : PetTracker.NameOf(o.Pet), Line2(o), Kind(o));
+            }).ToList();
+        }
+
+        /// <summary>need, max (one buy to max), done (maxed or bought), unknown.</summary>
+        private string Kind(PetOffer o)
+        {
+            if (o.Pet == 0) return "unknown";
+            var st = pets.StateOf(o.Pet);
+            if (o.Bought || st.Level >= 3) return "done";
+            return st.Level == 2 && st.Souls + PetParser.SoulsPerPurchase >= PetParser.SoulsToNext(2) ? "max" : "need";
+        }
+
+        /// <summary>Label scale for the stream page.</summary>
+        public double LabelScale => Scale;
 
         private Border Label(PetOffer o, double k)
         {
