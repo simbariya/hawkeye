@@ -45,16 +45,27 @@ public sealed class PetTests : IDisposable
         Assert.Equal(new long[] { 50_000, 70_000, 70_000, 80_000, 80_000, 80_000, 90_000, 90_000, 90_000, 90_000 },
             tab.Items.Select(i => i.Price).Order());
         Assert.Equal(new DateTime(2026, 12, 6, 15, 0, 0, DateTimeKind.Utc), tab.RefreshUtc);
-        Assert.All(tab.Items, i => Assert.NotNull(PetParser.PetFor(i.ItemId)));
-        Assert.Equal(1103, PetParser.PetFor(tab.Items.Single(i => i.ItemId == 534_760_102).ItemId));   // Pretor Veil, 70,000
+        Assert.All(tab.Items, i => Assert.True(PetItems.IsPetItem(i.ItemId)));
+        // The screenshot's names: every item of this tab is now known.
+        Assert.Equal(["Drana Mutant", "Drana Swarm", "Elite Guardite", "Elite Ursus", "Lesser Wind Spirit", "Pino Worker",
+                      "Pretor Veil Administrator", "Spirit King's Bodyguard Warrior", "Starturtle", "Varg Berserker"],
+            tab.Items.Select(i => PetTracker.NameOf(PetItems.Known(i.ItemId)!.Value)).Order());
+        var guardite = tab.Items.Single(i => PetItems.Known(i.ItemId) == 1206);
+        Assert.Equal(50_000, guardite.Price);                    // "Elite Guard..." at 50,000 in the screenshot
     }
 
     [Fact]
-    public void ShopItemNumbers_MapToPetNumbers_AsBothPurchasesShowed()
+    public void ShopItemNumbers_FollowPetNumbersOnlyForTheOlderPets()
     {
-        Assert.Equal(1093, PetParser.PetFor(534_760_092));   // Phantasmal Lakshmi, 90,000: then +5 souls to pet 1093
-        Assert.Equal(1082, PetParser.PetFor(534_760_081));   // 70,000: then +5 souls to pet 1082
-        Assert.Null(PetParser.PetFor(535_810_078));           // a Special tab item that is not a pet
+        Assert.Equal(1093, PetItems.Known(534_760_092));   // Phantasmal Lakshmi: bought, then +5 souls to pet 1093
+        Assert.Equal(1082, PetItems.Known(534_760_081));   // bought, then +5 souls to pet 1082
+        Assert.Equal(1048, PetItems.Known(534_760_047));   // below Pretor Veil (1103): the same number, by rule
+        Assert.Equal(1159, PetItems.Known(534_760_110));   // Parasite Swarm (the owner: "pet 1111 is Parasite Swarmer")
+        Assert.Equal(1170, PetItems.Known(534_760_143));   // Kerubian, maxed: not "1144 at 24/75"
+        Assert.Null(PetItems.Known(534_760_023));          // 1024 is no pet: some other pet, not known yet
+        Assert.Null(PetItems.Known(534_760_150));          // above 1103 and not checked
+        Assert.False(PetItems.IsPetItem(535_810_078));     // a Special tab item that is not a pet
+        Assert.Equal(200, PetCatalog.All.Count);
     }
 
     [Fact]
@@ -113,20 +124,47 @@ public sealed class PetTests : IDisposable
     }
 
     [Fact]
-    public void ABoughtPet_IsMarked_AndNamesAreKept()
+    public void APurchase_TeachesWhichPetTheItemGives_AndItIsKept()
     {
         var t = new PetTracker(new EntityTracker(), path);
         var tab = PetParser.ParseShop(Hex(PetsTab))!;
         t.OnShopTab(tab);
-        var first = tab.Items[0];
-        t.OnPurchase(tab.Tab, first.Listing);
-        t.SetName(1161, "  My pet  ");
+        var first = tab.Items[0];                                // item 534,760,160
+        t.Teach(first.ItemId, 1002);                             // a wrong pick...
+        Assert.Equal(1002, t.Shops.Single().Pets.Single(o => o.Listing == first.Listing).Pet);
+
+        t.OnPurchase(tab.Tab, first.Listing);                    // ...then a purchase: the souls go to Drana Swarm
+        t.OnSoulsAdded([(1129, 5)]);
         t.FlushAsync().Wait(2000);
 
         var again = new PetTracker(new EntityTracker(), path);
-        Assert.True(again.Shops.Single().Pets.Single(o => o.Listing == first.Listing).Bought);
-        Assert.Equal("My pet", again.NameOf(1161));
-        Assert.Equal("Pretor Veil Administrator", again.NameOf(1103));   // known name
-        Assert.Null(again.NameOf(1208));
+        var offer = again.Shops.Single().Pets.Single(o => o.Listing == first.Listing);
+        Assert.True(offer.Bought);
+        Assert.Equal(1129, offer.Pet);
+        Assert.Equal(1129, again.PetForItem(first.ItemId));
+        Assert.Equal("Drana Swarm", PetTracker.NameOf(1129));
+    }
+
+    [Fact]
+    public void AnUnknownShopPet_IsListedButNeverAlerted_UntilPicked()
+    {
+        var t = new PetTracker(new EntityTracker(), path);
+        t.OnCollection(PetParser.ParseCollection(Collection((1103, 2, 35)))!);
+        // The Pets tab with Pretor Veil's item renumbered to 534,760,150: not known.
+        var tab = PetParser.ParseShop(Hex(PetsTab))!;
+        var items = tab.Items.Select(i => i.ItemId == 534_760_102 ? i with { ItemId = 534_760_150 } : i).ToList();
+        var renumbered = tab with { Items = items };
+        var alerts = new List<IReadOnlyList<PetOffer>>();
+        using var got = new ManualResetEventSlim();
+        t.NeededPetOffered += (_, list) => { lock (alerts) alerts.Add(list); got.Set(); };
+
+        t.OnShopTab(renumbered);
+        Assert.True(got.Wait(2000));
+        Assert.DoesNotContain(alerts.Single(), o => o.ItemId == 534_760_150);
+        Assert.Equal(0, t.Shops.Single().Pets.Single(o => o.ItemId == 534_760_150).Pet);
+        Assert.False(t.Needs(0));
+
+        t.Teach(534_760_150, 1103);
+        Assert.Equal(1103, t.Shops.Single().Pets.Single(o => o.ItemId == 534_760_150).Pet);
     }
 }

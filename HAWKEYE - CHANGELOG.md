@@ -3,6 +3,20 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.54 (2026-12-06)
+
+Fixed (owner: "got a message pet 1111 not owned", "i own both pets why it says not owned?", "tells me to buy pet 1144 at
+80k seeing it as 24/75 but only one at 80k is Kerubian which I have maxed"):
+- **Shop pets were matched to the wrong pets.** 0.2.53 took shop item minus 534,758,999 as the pet's number. That holds
+  for the older pets (up to Pretor Veil Administrator, 1103; ten checked), but above that the game numbers its shop
+  items in another order: item 534,760,110 is Parasite Swarm (1159), not "pet 1111" (no such pet), and 534,760,143 is
+  Kerubian (1170, maxed), not "1144 at 24/75". Now a table of links checked on the owner's screenshots and six
+  purchases, the rule only below 1103, and otherwise "Unknown pet" with no alert. Hawkeye learns an item for good when
+  you buy it (the souls message names the pet) or when you pick the pet from the list in that row.
+- **Pet names for all 200 pets** (`PetCatalog`, from the public Global pet data). No more typing names; "not owned" now
+  means really missing from your collection (the owner's 203 entries hold all 200 pets).
+Checked: unit tests (222), the owner's own pets file rendered off-screen. Not checked: a pick in the real window.
+
 ## v0.2.53 (2026-12-06)
 
 Added (owner: "build a pet feature in extras, with an option to turn notifications on if the BCM shows a pet or a skin

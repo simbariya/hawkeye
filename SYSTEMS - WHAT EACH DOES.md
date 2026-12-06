@@ -468,15 +468,23 @@ collection is shared by every character; each character has its own shop, refres
 - **Reading:** `Engine/Services/Pets/PetParser` (layouts in its summary and the protocol skill), processors in
   `PacketProcessing/Processors/PetProcessors.cs`: collection 0x9000 (login and zone change), souls gained 0x900D,
   souls now 0x900E, level 0x9010, shop tab 0x5691 (only when a tab is opened), purchase 0x5695.
-  `PetParser.PetFor(item)` = item - 534,758,999 when that is 1000 to 1999.
+- **Which pet a shop item gives (v0.2.54):** `PetItems`: pet items are 534,760,001 and up (`IsPetItem`); `Known(item)`
+  = the checked table (`Checked`, from the owner's screenshots and purchases), else item - 534,758,999 when that is a
+  real pet up to 1103, else unknown. Above 1103 the game's item order is not the pet order (no formula found; the
+  public pet data has no item numbers). Learned links (`PetData.ItemPets`) win: a purchase (0x5695, then 0x900D
+  within 5 s names the pet) or the user's pick (`PetTracker.Teach`). Fold learned links into `Checked` in releases.
+- **Names:** `PetCatalog` (generated, 200 pets: number, English name, genus) from the public Global pet data
+  (NotMeter-Pet manifest.json, 2026-11-02; scratchpad `notmeter-pet/gen.py`).
 - **State:** `PetTracker` (singleton) in `%AppData%\Hawkeye\pets.json`: pets {Level, Souls}, when read, shops per
-  character (the one you are on, "?" until named) with only their pet items, and names you typed. A tab from a new
-  hour clears that character's old list; a purchase marks the offer Bought. `KnownNames` holds names checked on the
-  owner's screen. `NeededPetOffered` fires once per (character, hour, listing) for a pet not owned or below level 3.
+  character (the one you are on, "?" until named) with their pet items (Pet 0 = unknown), and learned item links. A
+  tab from a new hour clears that character's old list; a purchase marks the offer Bought. On load, saved offers are
+  relinked with the current table. `NeededPetOffered` fires once per (character, hour, listing) for a KNOWN pet not
+  owned or below level 3; unknown ones never alert.
 - **Alert:** `SoundEvent.PetInShop`, setting `SoundPetShop` (bell, off), gap 2 s; wired in `App.OnStartup`. Toggle on
   the Pets tab and in Settings > Sounds.
 - **View:** Extras > Pets (`Pages/Components/PetsView.razor`): shops in the Odyle tab's order (hidden characters left
-  out), then pets below level 3 sorted by souls missing; click a name to type it (Enter saves, Escape cancels).
+  out): known pets you need, plus "Unknown pet" rows with a pick list of the 200 names; then every pet below level 3
+  (missing ones as level 0, "none") sorted by souls missing.
 - **Not done:** skins (the Skins tab is read but ignored; owner: later), the odd extra byte before some shop items (skipped).
 
 ## 7. Settings window

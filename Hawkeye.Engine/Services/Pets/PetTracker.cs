@@ -11,6 +11,7 @@ namespace Hawkeye.Engine.Services.Pets
     {
         public int Listing { get; set; }
         public int ItemId { get; set; }
+        /// <summary>The pet it gives; 0 = not known yet (<see cref="PetItems"/>).</summary>
         public int Pet { get; set; }
         public int Tab { get; set; }
         /// <summary>Discount tier as the game sends it: 0 = 10%, 1 = 20%, 2 = 30%, 3 = 50%.</summary>
@@ -39,8 +40,8 @@ namespace Hawkeye.Engine.Services.Pets
         /// <summary>When the collection was last read from the game (local time).</summary>
         public DateTime PetsAt { get; set; }
         public List<CharacterShop> Shops { get; set; } = new();
-        /// <summary>Names you gave pets (the game sends only numbers).</summary>
-        public Dictionary<int, string> Names { get; set; } = new();
+        /// <summary>Shop item: pet, learned from your purchases and your picks (v0.2.54; <see cref="PetItems"/>).</summary>
+        public Dictionary<int, int> ItemPets { get; set; } = new();
     }
 
     /// <summary>
@@ -48,17 +49,16 @@ namespace Hawkeye.Engine.Services.Pets
     /// notifications on if the BCM shows a pet ... you don't have"). The collection (shared by every character) comes at
     /// each login and zone change; a character's shop only when its tabs are opened. Raises <see cref="NeededPetOffered"/>
     /// when an opened tab has a pet below level 3 that this character has not bought, once per pet per shop round.
+    /// Names come from <see cref="PetCatalog"/> (v0.2.54); which pet a shop item gives from <see cref="PetItems"/>, a
+    /// purchase (the souls message right after it names the pet) or the user's pick.
     /// </summary>
     public sealed class PetTracker
     {
         private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
-        /// <summary>Pet names known from the game (pet number: name), checked on the owner's screen.</summary>
-        public static readonly IReadOnlyDictionary<int, string> KnownNames = new Dictionary<int, string>
-        {
-            [1093] = "Phantasmal Lakshmi",
-            [1103] = "Pretor Veil Administrator",
-        };
+        /// <summary>A purchase's souls message comes within this time of the purchase.</summary>
+        private static readonly TimeSpan BuyWindow = TimeSpan.FromSeconds(5);
+        private (int Item, DateTime At)? lastBuy;
 
         private readonly EntityTracker entities;
         private readonly ILogger logger;
@@ -83,6 +83,8 @@ namespace Hawkeye.Engine.Services.Pets
             this.logger = logger ?? NullLogger.Instance;
             now = clock ?? (() => DateTime.Now);
             data = Load();
+            // Offers saved by an older version (0.2.53 linked items by a formula that is wrong above pet 1103) relinked now.
+            foreach (var item in data.Shops.SelectMany(s => s.Pets).Select(o => o.ItemId).Distinct().ToList()) Relink(item);
         }
 
         public IReadOnlyDictionary<int, PetState> Pets { get { lock (gate) return new Dictionary<int, PetState>(data.Pets); } }
@@ -100,27 +102,40 @@ namespace Hawkeye.Engine.Services.Pets
             }
         }
 
-        /// <summary>The pet's name: yours, else a known one, else null.</summary>
-        public string? NameOf(int pet)
+        /// <summary>The pet's English name (<see cref="PetCatalog"/>), or "Pet n" for one not in it.</summary>
+        public static string NameOf(int pet) => PetCatalog.All.TryGetValue(pet, out var p) ? p.Name : $"Pet {pet}";
+
+        /// <summary>The pet a shop item gives: learned, else <see cref="PetItems.Known"/>; 0 when unknown.</summary>
+        public int PetForItem(int item)
         {
-            lock (gate) if (data.Names.TryGetValue(pet, out var n)) return n;
-            return KnownNames.TryGetValue(pet, out var k) ? k : null;
+            lock (gate) if (data.ItemPets.TryGetValue(item, out int pet)) return pet;
+            return PetItems.Known(item) ?? 0;
         }
 
-        public void SetName(int pet, string? name)
+        /// <summary>The user says which pet a shop item gives (Extras > Pets). Pet 0 forgets it.</summary>
+        public void Teach(int item, int pet)
         {
-            name = name?.Trim();
             lock (gate)
             {
-                if (string.IsNullOrEmpty(name)) data.Names.Remove(pet);
-                else data.Names[pet] = name.Length > 40 ? name[..40] : name;
+                if (pet == 0) data.ItemPets.Remove(item);
+                else data.ItemPets[item] = pet;
+                Relink(item);
             }
+            logger.LogInformation("[PETS] item {Item} is pet {Pet} (picked)", item, pet);
             Saved();
         }
 
-        /// <summary>A pet you still need: not owned, or below level 3.</summary>
+        // Every saved offer of this item takes the item's current pet (call inside the lock).
+        private void Relink(int item)
+        {
+            int pet = data.ItemPets.TryGetValue(item, out int p) ? p : PetItems.Known(item) ?? 0;
+            foreach (var o in data.Shops.SelectMany(s => s.Pets).Where(o => o.ItemId == item)) o.Pet = pet;
+        }
+
+        /// <summary>A pet you still need: not owned, or below level 3. False for an unknown pet (0).</summary>
         public bool Needs(int pet)
         {
+            if (pet == 0) return false;
             lock (gate) return !data.Pets.TryGetValue(pet, out var s) || s.Level < 3;
         }
 
@@ -140,7 +155,24 @@ namespace Hawkeye.Engine.Services.Pets
             Saved();
         }
 
-        public void OnSoulsAdded(IEnumerable<(int Pet, int Value)> pairs) => Apply(pairs, (s, v) => s with { Souls = s.Souls + v }, "+{0} souls");
+        /// <summary>Souls added; right after a shop purchase this also tells which pet that item gives.</summary>
+        public void OnSoulsAdded(IReadOnlyList<(int Pet, int Value)> pairs)
+        {
+            if (pairs.Count == 1)
+                lock (gate)
+                    if (lastBuy is { } buy && now() - buy.At <= BuyWindow && PetItems.IsPetItem(buy.Item))
+                    {
+                        lastBuy = null;
+                        if (!data.ItemPets.TryGetValue(buy.Item, out int old) || old != pairs[0].Pet)
+                        {
+                            data.ItemPets[buy.Item] = pairs[0].Pet;
+                            Relink(buy.Item);
+                            logger.LogInformation("[PETS] item {Item} is pet {Pet} (learned from a purchase)", buy.Item, pairs[0].Pet);
+                        }
+                    }
+            Apply(pairs, (s, v) => s with { Souls = s.Souls + v }, "+{0} souls");
+        }
+
         public void OnSoulsNow(IEnumerable<(int Pet, int Value)> pairs) => Apply(pairs, (s, v) => s with { Souls = v }, "{0} souls now");
         public void OnLevels(IEnumerable<(int Pet, int Value)> pairs) => Apply(pairs, (s, v) => s with { Level = Math.Clamp(v, 0, 3) }, "level {0} now");
 
@@ -180,14 +212,15 @@ namespace Hawkeye.Engine.Services.Pets
                 shop.Pets.RemoveAll(o => o.Tab == tab.Tab);
                 foreach (var item in tab.Items)
                 {
-                    if (PetParser.PetFor(item.ItemId) is not int pet) continue;
+                    if (!PetItems.IsPetItem(item.ItemId)) continue;
+                    int pet = data.ItemPets.TryGetValue(item.ItemId, out int learned) ? learned : PetItems.Known(item.ItemId) ?? 0;
                     var offer = new PetOffer
                     {
                         Listing = item.Listing, ItemId = item.ItemId, Pet = pet, Tab = tab.Tab, Tier = item.Tier,
                         ListPrice = item.ListPrice, Price = item.Price, Bought = bought.Contains(item.Listing),
                     };
                     shop.Pets.Add(offer);
-                    bool need = !data.Pets.TryGetValue(pet, out var s) || s.Level < 3;
+                    bool need = pet != 0 && (!data.Pets.TryGetValue(pet, out var s) || s.Level < 3);
                     if (need && !offer.Bought && alerted.Add($"{name}|{tab.RefreshUtc:O}|{item.Listing}")) needed.Add(Copy(offer));
                 }
             }
@@ -204,6 +237,7 @@ namespace Hawkeye.Engine.Services.Pets
                 var offer = data.Shops.FirstOrDefault(s => s.Name == name)?.Pets.FirstOrDefault(o => o.Listing == listing && o.Tab == tab);
                 if (offer is null) return;
                 offer.Bought = true;
+                lastBuy = (offer.ItemId, now());
             }
             logger.LogInformation("[PETS] {Name}: bought shop item {Listing}", name, listing);
             Saved();

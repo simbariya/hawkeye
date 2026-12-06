@@ -23,7 +23,7 @@ namespace Hawkeye.Engine.Services.Pets
     ///   0x05: not understood, skipped), then <c>[u64 refresh ms since 1970][u32]</c>.</item>
     /// <item><b>0x5695 bought</b> <c>[len][op][u16][u8 tab][u32 listing]</c>.</item>
     /// </list>
-    /// A pet item's number is its pet number plus 534,758,999 (both purchases: 534,760,092 gave pet 1093, 534,760,081 pet 1082).
+    /// Which pet a shop item gives: <see cref="PetItems"/>.
     /// </summary>
     public static class PetParser
     {
@@ -31,21 +31,11 @@ namespace Hawkeye.Engine.Services.Pets
         public const int TabSkins = 0x67;
         public const int TabPets = 0x68;
 
-        /// <summary>Shop item number minus this is the pet's number.</summary>
-        public const int ItemOffset = 534_758_999;
-
-        /// <summary>Souls a pet needs to go from <paramref name="level"/> to the next (owner: level 2 needs 25, level 3 needs 75); 0 at level 3.</summary>
-        public static int SoulsToNext(int level) => level switch { 1 => 25, 2 => 75, _ => 0 };
+        /// <summary>Souls a pet needs to go from <paramref name="level"/> to the next (5 to get it, 25 for level 2, 75 for level 3); 0 at level 3.</summary>
+        public static int SoulsToNext(int level) => level switch { 0 => 5, 1 => 25, 2 => 75, _ => 0 };
 
         /// <summary>Souls one purchase gives.</summary>
         public const int SoulsPerPurchase = 5;
-
-        /// <summary>The pet a shop item gives, or null when it is not a pet.</summary>
-        public static int? PetFor(int itemId)
-        {
-            long pet = (long)itemId - ItemOffset;
-            return pet is >= 1000 and < 2000 ? (int)pet : null;
-        }
 
         private static int Body(byte[] d)
         {

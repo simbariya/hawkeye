@@ -9,8 +9,8 @@
 @*
     Extras > Pets (v0.2.53; owner, 2026-12-06). Top: every character's Black Cloud Merchant as last opened with Hawkeye
     running, with the pets in it you still need (not owned, or below level 3). Bottom: your pets below level 3 (the
-    collection is shared by all characters and read at every login and zone change). The game sends pet numbers, not
-    names: click a name to type one; it is kept for next time.
+    collection is shared by all characters and read at every login and zone change). Names from PetCatalog (v0.2.54).
+    A shop item whose pet is not known yet (PetItems) shows "Unknown pet" with a picker: the pick is kept.
 *@
 <div class="pv-section">
     BLACK CLOUD MERCHANT
@@ -28,7 +28,8 @@
 @foreach (var shop in shops)
 {
     bool current = shop.RefreshUtc > DateTime.UtcNow;
-    var needed = shop.Pets.Where(o => Pets.Needs(o.Pet)).OrderBy(o => o.Bought).ThenBy(o => Missing(o.Pet)).ToList();
+    var shown = shop.Pets.Where(o => o.Pet == 0 || Pets.Needs(o.Pet))
+        .OrderBy(o => o.Pet == 0).ThenBy(o => o.Bought).ThenBy(o => Missing(o.Pet)).ToList();
     <div class="pv-shop @(current ? "" : "is-old")">
         <div class="pv-shop-head">
             <span class="pv-class" style="@ClassIcon(shop.Name)"></span>
@@ -46,18 +47,32 @@
         </div>
         @if (current)
         {
-            @if (needed.Count == 0)
+            @if (shown.Count == 0)
             {
                 <div class="pv-none">Nothing you need in the tabs you opened.</div>
             }
-            @foreach (var o in needed)
+            @foreach (var o in shown)
             {
-                var st = Pets.StateOf(o.Pet);
-                <div class="pv-offer @(o.Bought ? "is-bought" : "") @(Maxes(o.Pet) ? "is-max" : "")">
-                    <span class="pv-pet">@Label(o.Pet)</span>
-                    <span class="pv-lv">@LevelText(o.Pet)</span>
+                <div class="pv-offer @(o.Bought ? "is-bought" : "") @(o.Pet != 0 && Maxes(o.Pet) ? "is-max" : "") @(o.Pet == 0 ? "is-unknown" : "")">
+                    @if (o.Pet == 0)
+                    {
+                        <select class="pv-pick" title="Hawkeye does not know this shop item yet. Pick the pet the game shows for it: Hawkeye keeps it"
+                                @onchange="e => Pick(o.ItemId, e.Value)">
+                            <option value="0" selected>Unknown pet: which is it?</option>
+                            @foreach (var (id, name) in catalog)
+                            {
+                                <option value="@id">@name</option>
+                            }
+                        </select>
+                        <span class="pv-lv"></span>
+                    }
+                    else
+                    {
+                        <span class="pv-pet" title="@PetTracker.NameOf(o.Pet)">@PetTracker.NameOf(o.Pet)</span>
+                        <span class="pv-lv">@LevelText(o.Pet)</span>
+                    }
                     <span class="pv-price">@o.Price.ToString("N0", CultureInfo.InvariantCulture) <small>-@Pct(o)%</small></span>
-                    <span class="pv-tag">@(o.Bought ? "bought" : Maxes(o.Pet) ? "one buy to max" : o.Tab == PetParser.TabSpecial ? "Special tab" : "")</span>
+                    <span class="pv-tag">@Tag(o)</span>
                 </div>
             }
         }
@@ -66,7 +81,7 @@
 
 <div class="pv-section">
     PETS
-    <span class="pv-next">@(petCount == 0 ? "not read yet" : $"level 3: {maxed} of {petCount}, read {Ago(Pets.PetsAt)}")</span>
+    <span class="pv-next">@(petCount == 0 ? "not read yet" : $"level 3: {maxed} of {PetCatalog.All.Count}, read {Ago(Pets.PetsAt)}")</span>
 </div>
 @if (petCount == 0)
 {
@@ -79,17 +94,8 @@ else
         {
             int need = PetParser.SoulsToNext(st.Level);
             <div class="pv-row">
-                @if (editing == pet)
-                {
-                    <input class="pv-input" value="@draft" placeholder="Pet name" maxlength="40"
-                           @oninput="e => draft = e.Value?.ToString() ?? string.Empty"
-                           @onkeydown="e => NameKey(e, pet)" @onblur="() => SaveName(pet)" @ref="input" />
-                }
-                else
-                {
-                    <span class="pv-name @(Pets.NameOf(pet) is null ? "is-unnamed" : "")" title="Click to name this pet" @onclick="() => StartEdit(pet)">@Label(pet)</span>
-                }
-                <span class="pv-lvl">Lv @st.Level</span>
+                <span class="pv-name" title="@PetTracker.NameOf(pet)">@PetTracker.NameOf(pet)</span>
+                <span class="pv-lvl">@(st.Level == 0 ? "none" : $"Lv {st.Level}")</span>
                 <span class="pv-bar"><i style="width:@BarPct(st.Souls, need)%"></i></span>
                 <span class="pv-souls">@st.Souls/@need</span>
                 <span class="pv-buys" title="Purchases of @PetParser.SoulsPerPurchase souls to the next level">@Buys(st.Souls, need) @(Buys(st.Souls, need) == 1 ? "buy" : "buys")</span>
@@ -97,19 +103,18 @@ else
         }
     </div>
     <div class="pv-note">
-        The game sends pet numbers, not names: click a name to type it, it is kept for next time. Shops show only the
-        tabs you opened, and Hawkeye only sees a shop when you open it on that character.
+        Shops show only the tabs you opened, and Hawkeye only sees a shop when you open it on that character. A shop pet
+        Hawkeye does not know yet shows as "Unknown pet": pick it once, or buy it, and Hawkeye remembers it.
     </div>
 }
 
 @code {
+    private static readonly List<(int Id, string Name)> catalog =
+        PetCatalog.All.OrderBy(p => p.Value.Name, StringComparer.OrdinalIgnoreCase).Select(p => (p.Key, p.Value.Name)).ToList();
+
     private List<CharacterShop> shops = new();
     private List<(int Pet, PetState State)> below = new();
     private int petCount, maxed;
-    private int? editing;
-    private string draft = string.Empty;
-    private ElementReference input;
-    private bool focus;
     private CancellationTokenSource cts = new();
 
     private bool AlertOn => Settings.Current.SoundPetShop.On;
@@ -133,11 +138,13 @@ else
             .ToList();
         var all = Pets.Pets;
         petCount = all.Count;
-        maxed = all.Values.Count(p => p.Level >= 3);
-        below = all.Where(p => p.Value.Level < 3)
-            .Select(p => (p.Key, p.Value))
-            .OrderBy(p => PetParser.SoulsToNext(p.Value.Level) - p.Value.Souls)
-            .ThenBy(p => p.Key)
+        maxed = all.Count(p => p.Value.Level >= 3 && PetCatalog.All.ContainsKey(p.Key));
+        // Every pet in the game below level 3: not owned ones (missing from the collection) count as level 0.
+        below = PetCatalog.All.Keys
+            .Select(id => (id, all.TryGetValue(id, out var s) ? s : new PetState(0, 0)))
+            .Where(p => p.Item2.Level < 3)
+            .OrderBy(p => PetParser.SoulsToNext(p.Item2.Level) - p.Item2.Souls)
+            .ThenBy(p => p.id)
             .ToList();
     }
 
@@ -148,36 +155,12 @@ else
         catch (Exception) { /* closed */ }
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!focus) return;
-        focus = false;
-        try { await input.FocusAsync(); } catch (Exception) { /* gone */ }
-    }
-
     private void ToggleAlert() => Settings.Update(s => s.SoundPetShop.On = !s.SoundPetShop.On);
 
-    private void StartEdit(int pet)
+    private void Pick(int item, object? value)
     {
-        editing = pet;
-        draft = Pets.NameOf(pet) ?? string.Empty;
-        focus = true;
+        if (int.TryParse(value?.ToString(), out int pet) && pet != 0) Pets.Teach(item, pet);
     }
-
-    private void NameKey(KeyboardEventArgs e, int pet)
-    {
-        if (e.Key == "Enter") SaveName(pet);
-        else if (e.Key == "Escape") editing = null;
-    }
-
-    private void SaveName(int pet)
-    {
-        if (editing != pet) return;
-        editing = null;
-        Pets.SetName(pet, draft);
-    }
-
-    private string Label(int pet) => Pets.NameOf(pet) ?? $"Pet {pet}";
 
     private string LevelText(int pet)
     {
@@ -185,10 +168,18 @@ else
         return st.Level == 0 ? "not owned" : $"Lv {st.Level}, {st.Souls}/{PetParser.SoulsToNext(st.Level)}";
     }
 
+    private string Tag(PetOffer o)
+    {
+        if (o.Bought) return "bought";
+        if (o.Pet != 0 && Maxes(o.Pet)) return "one buy to max";
+        return o.Tab == PetParser.TabSpecial ? "Special tab" : "";
+    }
+
     private int Missing(int pet)
     {
+        if (pet == 0) return 0;
         var st = Pets.StateOf(pet);
-        return st.Level == 0 ? -1 : PetParser.SoulsToNext(st.Level) - st.Souls;
+        return PetParser.SoulsToNext(st.Level) - st.Souls;
     }
 
     /// <summary>One purchase takes it to level 3.</summary>
@@ -207,7 +198,7 @@ else
     private string ClassIcon(string name) =>
         Odyle.Characters.FirstOrDefault(c => c.Name == name) is { ClassId: > 0 } c ? $"background-image:url('images/classes/{c.ClassId}.png')" : "";
 
-    private DateTime NextRefresh()
+    private static DateTime NextRefresh()
     {
         var utc = DateTime.UtcNow;
         return new DateTime(utc.Year, utc.Month, utc.Day, utc.Hour, 0, 0, DateTimeKind.Utc).AddHours(1);

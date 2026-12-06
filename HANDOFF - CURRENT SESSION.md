@@ -483,3 +483,15 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 - Unconfirmed: pets missing from the collection (1024, 1150, 1151, 1224 seen in shops) shown as "not owned"; the stray
   byte before three shop items; 0x9014 / 0x9011 not decoded.
 - 221 tests. The owner now runs the public `release\0.2.52-github\full\Hawkeye` (auto-update on), not a dev build.
+
+## CHECKPOINT (2026-12-06, v0.2.54) - supersedes the one above
+
+- 0.2.53's item-to-pet formula was wrong above pet 1103 (owner: "pet 1111 not owned ... I own both"; "pet 1144 ... only
+  one at 80k is Kerubian which I have maxed"). Fixed in 0.2.54: `PetItems` table + rule below 1103 + learning from
+  purchases and picks; names for all 200 pets from the public pet data (owner: no credit needed, "it's available data
+  for everyone"). NotMeter checked at the owner's request: its public repos (NotMeter-Pet manifest, NotMeter-Web game
+  data, NotMeter-Cache) hold no shop item numbers; the app is one closed exe, not unpacked.
+- Purchases in the 0.2.53 log (16:07 to 16:14) gave four links; all agreed with the table (two new ones added).
+- RecordPackets is ON again (turned on 16:17 for the owner's alt-switch test; recording packets_20261206_161801.txt
+  holds that alt's shop tabs at 16:23 to 16:25, no purchases). Turn it OFF when the owner closes Hawkeye.
+- Next: fold the owner's picks (`ItemPets` in his pets.json) into `PetItems.Checked` in a later release.

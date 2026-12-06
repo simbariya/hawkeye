@@ -247,9 +247,12 @@ Owner's recording with screenshots of the shop's Pets tab and the Pets window, a
   `[u8 tab][u8 count]` then per item `[u32 listing][u32 item][u64 quantity][u8 discount tier 0..3 = 10/20/30/50%]
   [u8 0x5D][u64 list price][u64 price]`, one stray byte (0x55, 0x75 or 0x05) before three of the ten items (not
   understood), then `[u64 refresh time, ms since 1970][u32 0]`. Opening a tab also sends 0x5693 `[u16][u8 tab]`.
-- **Purchase 0x5695** `[u16 0][u8 tab][u32 listing]`, plus 0x561B item counts. A pet item = pet number + 534,758,999
-  (534,760,092 gave pet 1093, 534,760,081 pet 1082). No names anywhere: the client has them.
-- Four shop pets (1024, 1150, 1151, 1224) are not in the collection: probably not owned (not confirmed on screen).
+- **Purchase 0x5695** `[u16 0][u8 tab][u32 listing]`, plus 0x561B item counts, then 0x900D naming the pet.
+- **Item to pet (corrected 2026-12-06, v0.2.54):** item - 534,758,999 = pet only for the older pets (10 checked, up to
+  1103). Above that the items are in another order: 534,760,110 = Parasite Swarm 1159, 534,760,143 = Kerubian 1170,
+  534,760,207 = Elite Guardite 1206 (all three proven by the owner or a purchase). "Pets" 1024, 1111, 1150, 1151, 1224
+  do not exist: those items are other pets. Table in `Services/Pets/PetItems.cs`. No names in the traffic; the 200
+  names and numbers come from the public Global pet data (NotMeter-Pet manifest.json), which matches 0x9000's numbers.
 
 ## 5. Record a fight, replay it, test a decoder
 

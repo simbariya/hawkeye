@@ -58,19 +58,20 @@
     font-size: 12px;
     font-variant-numeric: tabular-nums;
 }
-.pv-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: text; }
-    .pv-name:hover { color: var(--w-accent, #DE893A); }
-    .pv-name.is-unnamed { color: var(--w-dim, #8A8F9C); font-style: italic; }
-.pv-input {
+.pv-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-offer.is-unknown { border-left-color: var(--w-line, #2E3140); }
+.pv-pick {
     min-width: 0;
-    border: 1px solid var(--w-accent, #DE893A);
-    background: var(--w-panel-2, #191B24);
-    color: var(--w-text, #E6E8EC);
+    border: 1px solid var(--w-line, #2E3140);
+    border-radius: 0;
+    background: var(--w-panel, #21232E);
+    color: var(--w-dim, #8A8F9C);
     font: inherit;
     font-size: 12px;
-    padding: 1px 4px;
-    user-select: text;
+    padding: 1px 2px;
+    cursor: pointer;
 }
+    .pv-pick:hover { border-color: var(--w-accent, #DE893A); color: var(--w-text, #E6E8EC); }
 .pv-lvl, .pv-buys { color: var(--w-dim, #8A8F9C); white-space: nowrap; }
 .pv-souls { text-align: right; }
 .pv-buys { font-size: 11px; text-align: right; }
