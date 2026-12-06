@@ -3,6 +3,18 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.59 (2026-12-06)
+
+Changed (owner: "move the latency/fps/cpu/ram to the right side somehow tastefully? So that we win more space"; "have
+extras as the first icon so it's always visible"):
+- **Ping, FPS, CPU and RAM sit in a small two-line column on the right of the rows** (ping over FPS, CPU over RAM),
+  in all three looks and on the stream page. The line under the rows is gone except for update notices; the version
+  is on the logo's tooltip and in Settings. "FPS: run as admin" is now "FPS: admin" (same click, same tooltip).
+  Saves a line: 7 px on a one-row meter (it keeps room for two side buttons), about 19 px with more rows.
+- **Extras is the first side button** and always shows, even on a one-row meter (with the chevron under it).
+See SYSTEMS 4 and 5.
+Checked: unit tests; screenshots of a locked test copy in Monolith, Aurora and Graphite (column, Extras + chevron).
+
 ## v0.2.58 (2026-12-06)
 
 Added (owner: "the lock button - the one that locks onto aion 2 and becomes click through transparent so cant

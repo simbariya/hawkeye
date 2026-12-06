@@ -23,7 +23,7 @@ html, body {
    The look comes from /css/meter.css (shared with the meter window); here only its placement. */
 .shell { position: absolute; z-index: 1; height: auto; }
 .shell .meter { height: auto; }
-.shell .meter-rows { flex: 0 0 auto; }
+.shell .meter-body { flex: 0 0 auto; }
 
 /* ================= skill icons ================= */
 .ic {

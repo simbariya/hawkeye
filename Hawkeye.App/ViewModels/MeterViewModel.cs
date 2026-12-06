@@ -73,8 +73,14 @@ namespace Hawkeye.App.ViewModels
         public IReadOnlyList<PlayerRow> Players { get; private set; } = [];
         public string TargetName { get; private set; } = string.Empty;
         public string Duration { get; private set; } = "00:00";
-        /// <summary>Ping / FPS / CPU / RAM pieces, whichever are switched on.</summary>
+        /// <summary>
+        /// Ping / FPS / CPU / RAM pieces, whichever are switched on. Since v0.2.59 a small two-line column on the right of
+        /// the rows (owner: "move the latency/fps/cpu/ram to the right side ... so that we win more space").
+        /// </summary>
         public IReadOnlyList<StatusItem> StatusItems { get; private set; } = [];
+
+        /// <summary>"Updated to" / "Update ready": a line under the rows, only while there is one.</summary>
+        public IReadOnlyList<StatusItem> Notices { get; private set; } = [];
         /// <summary>Rows the meter makes room for when it fits its height to the group: 1 to 5.</summary>
         public int FitRows { get; private set; } = 1;
         public bool AutoHeight => settings.Current.AutoHeight;
@@ -275,10 +281,11 @@ namespace Hawkeye.App.ViewModels
             bool changed = false;
 
             var status = BuildStatusItems(settings.Current, stats);
+            var notices = new List<StatusItem>(2);
             if (updates.JustUpdatedTo is { } updatedTo)
-                status.Add(new StatusItem($"Updated to {updatedTo.ToString(3)}", "status-update", "Hawkeye just installed this version"));
+                notices.Add(new StatusItem($"Updated to {updatedTo.ToString(3)}", "status-update", "Hawkeye just installed this version"));
             if (updates.ReadyVersion is { } ready)
-                status.Add(new StatusItem($"Update {ready.ToString(3)} ready", "status-update",
+                notices.Add(new StatusItem($"Update {ready.ToString(3)} ready", "status-update",
                     "Click to restart into the new version now. Or just close Hawkeye: it installs on exit.", Clickable: true));
             var data = source.Read();
             shown = data.Shown;
@@ -300,12 +307,13 @@ namespace Hawkeye.App.ViewModels
 
             int fitRows = Math.Clamp(Math.Max(current.Count, sessions.PartySize), 1, MaxFitRows);
 
-            var key = string.Join("|", status) + $"|{duration}|{target}|{fitRows}|{AutoHeight}|{ShowTotals}|{ShowDeaths}|{ShowCombatPower}|{ShowDummyButton}|{sessions.DummyRun}|{ShowingHistory}|{settings.Current.Look}|{pvp.Active}|{pvp.Kills}|{pvp.Deaths}|{pvp.Assists}|{pvp.ApGained}|{pvp.RankGained}|{(pvp.Active ? RankKey() : "")}|{TheostoneKey()}|{arena.Showing}|{ArenaKey()}|{Locked}|{LockTip}";
+            var key = string.Join("|", status) + "|" + string.Join("|", notices) + $"|{duration}|{target}|{fitRows}|{AutoHeight}|{ShowTotals}|{ShowDeaths}|{ShowCombatPower}|{ShowDummyButton}|{sessions.DummyRun}|{ShowingHistory}|{settings.Current.Look}|{pvp.Active}|{pvp.Kills}|{pvp.Deaths}|{pvp.Assists}|{pvp.ApGained}|{pvp.RankGained}|{(pvp.Active ? RankKey() : "")}|{TheostoneKey()}|{arena.Showing}|{ArenaKey()}|{Locked}|{LockTip}";
             if (key != stateKey)
             {
                 Duration = duration;
                 TargetName = target;
                 StatusItems = status;
+                Notices = notices;
                 FitRows = fitRows;
                 stateKey = key;
                 changed = true;
@@ -416,7 +424,7 @@ namespace Hawkeye.App.ViewModels
                     : new StatusItem("-- ms", "status-ping", "Waiting for the game server"));
             if (s.ShowFps)
                 parts.Add(stats.FpsNeedsAdmin
-                    ? new StatusItem("FPS: run as admin", "status-fps needs-admin",
+                    ? new StatusItem("FPS: admin", "status-fps needs-admin",
                         "Windows only shares the game's frame rate with programs run as administrator. Click to restart Hawkeye as administrator.",
                         Clickable: true)
                     : stats.Fps is double fps

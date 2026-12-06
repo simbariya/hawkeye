@@ -44,15 +44,16 @@
         var head = el('div', 'meter-header', meter);
         shell._target = el('span', 'meter-target', head);
         shell._timer = el('span', 'meter-timer', head);
-        shell._rows = el('div', 'meter-rows', meter);
-        shell._pvp = el('div', 'meter-pvp', meter);
+        var body = el('div', 'meter-body', meter);   // v0.2.59: rows, with ping / FPS / CPU / RAM in a column on their right
+        shell._rows = el('div', 'meter-rows', body);
+        shell._pvp = el('div', 'meter-pvp', body);
         shell._pvp.innerHTML = '<div class="pvp-kda"><div><b class="k"></b><span>Kills</span></div><div><b class="d"></b><span>Deaths</span></div><div><b class="a"></b><span>Assists</span></div></div>' +
             '<div class="pvp-gain"><span>AP</span><b class="ap"></b></div><div class="pvp-gain"><span>Rank points</span><b class="rp"></b></div>' +
             '<div class="pvp-rank"><span class="st"></span><b class="nx"></b></div>';
-        meter.insertBefore(shell._pvp, shell._rows);
-        shell._arena = el('div', 'meter-pvp meter-arena', meter);
-        meter.insertBefore(shell._arena, shell._rows);
-        shell._status = el('div', 'meter-status', meter);
+        body.insertBefore(shell._pvp, shell._rows);
+        shell._arena = el('div', 'meter-pvp meter-arena', body);
+        body.insertBefore(shell._arena, shell._rows);
+        shell._stats = el('div', 'meter-stats', body);
         return shell;
     }
 
@@ -143,10 +144,11 @@
             if (!seen[id]) { rowEls[id].remove(); delete rowEls[id]; }
         });
 
-        var statusHtml = m.status.map(function (s) {
+        var statsHtml = m.status.map(function (s) {
             return '<span class="' + s.css + '">' + s.text.replace(/</g, '&lt;') + '</span>';
-        }).join('') + '<span class="status-version">' + state.version + '</span>';
-        if (meterEl._status.innerHTML !== statusHtml) meterEl._status.innerHTML = statusHtml;
+        }).join('');
+        if (meterEl._stats.innerHTML !== statsHtml) meterEl._stats.innerHTML = statsHtml;
+        meterEl._stats.style.display = statsHtml ? '' : 'none';
     }
 
     // ------------------------------------------------------------------ skill icons

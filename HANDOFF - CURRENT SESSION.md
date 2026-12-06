@@ -509,3 +509,7 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 - 0.2.58 (same day): lock button on the meter (owner's request; SYSTEMS 4 "Lock"). Locked = click-through, Alt held =
   clickable with the tip, Alt + click on the lock unlocks. Checked: a locked test copy was click-through (WindowFromPoint
   under its middle found the owner's meter beneath). NOT checked by hand: Alt + click and the tip.
+- 0.2.59 (same day): ping/FPS/CPU/RAM moved to a two-line column right of the rows (meter + stream page), status line
+  only for update notices, version on the logo tooltip; Extras first in the side strip and always visible (min-height
+  for two slots). Checked on screenshots of a locked test copy in all three looks (scratchpad `looktest.ps1`: sets the
+  look and a clear spot in settings.json, restores it after).

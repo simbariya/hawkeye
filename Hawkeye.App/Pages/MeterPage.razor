@@ -27,22 +27,23 @@
     The window is resized from invisible strips on the right and bottom edges; there is no grip.
 *@
 <div class="shell @vm!.LookClass @(vm.AutoHeight ? "is-auto" : "") @(vm.SideExpanded ? "side-open" : "") @(vm.Locked ? "is-locked" : "")">
-    <img class="meter-logo" src="images/hawkeye-emblem.png" alt="" draggable="false" @onmousedown="() => vm!.BeginDrag()" />
+    <img class="meter-logo" src="images/hawkeye-emblem.png" alt="" draggable="false" title="Hawkeye @Branding.Version" @onmousedown="() => vm!.BeginDrag()" />
 
     @* History and Extras: a slim vertical strip down the left side, so the header stays uncluttered. *@
     <div class="meter-side">
+        @* Extras first (v0.2.59, owner: "have extras as the first icon so it's always visible"). *@
         @if (vm.SideVisible > 0)
         {
-            <button type="button" class="side-btn" title="History: your last 100 fights"
-                    @onclick="() => vm!.OpenHistory()" @onmousedown:stopPropagation="true">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.1" /><path d="M8 4.4v3.9l2.7 1.7" /></svg>
+            <button type="button" class="side-btn" title="Extras: weekly checklist, Odyle and pets on all your characters"
+                    @onclick="() => vm!.OpenExtras()" @onmousedown:stopPropagation="true">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="4.5" height="4.5" /><rect x="9" y="2.5" width="4.5" height="4.5" /><rect x="2.5" y="9" width="4.5" height="4.5" /><rect x="9" y="9" width="4.5" height="4.5" /></svg>
             </button>
         }
         @if (vm.SideVisible > 1)
         {
-            <button type="button" class="side-btn" title="Extras: weekly checklist and Odyle on all your characters"
-                    @onclick="() => vm!.OpenExtras()" @onmousedown:stopPropagation="true">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="4.5" height="4.5" /><rect x="9" y="2.5" width="4.5" height="4.5" /><rect x="2.5" y="9" width="4.5" height="4.5" /><rect x="9" y="9" width="4.5" height="4.5" /></svg>
+            <button type="button" class="side-btn" title="History: your last 100 fights"
+                    @onclick="() => vm!.OpenHistory()" @onmousedown:stopPropagation="true">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.1" /><path d="M8 4.4v3.9l2.7 1.7" /></svg>
             </button>
         }
         @if (vm.SideVisible > 2)
@@ -124,6 +125,8 @@
             </div>
         }
 
+        @* The rows (or PvP / Arena) with ping, FPS, CPU and RAM in a small column on their right (v0.2.59). *@
+        <div class="meter-body">
         @if (vm.ArenaMode)
         {
             <div class="meter-pvp meter-arena" @onmousedown="() => vm.BeginDrag()">
@@ -203,23 +206,27 @@
             }
         </div>
         }
-
-        @* Status line at the bottom, with the version at its end so it always sits inside the frame. *@
-            <div class="meter-status" @onmousedown="() => vm.BeginDrag()">
+        @if (vm.StatusItems.Count > 0)
+        {
+            <div class="meter-stats" @onmousedown="() => vm.BeginDrag()">
                 @foreach (var item in vm.StatusItems)
                 {
-                    @if (item.Clickable)
-                    {
-                        <span class="@item.Css is-clickable" title="@item.Title"
-                              @onclick="() => vm.OnStatusClick(item)" @onmousedown:stopPropagation="true">@item.Text</span>
-                    }
-                    else
-                    {
-                        <span class="@item.Css" title="@item.Title">@item.Text</span>
-                    }
+                    @StatusSpan(item)
                 }
-                <span class="status-version" title="Hawkeye @Branding.Version">@Branding.Version</span>
             </div>
+        }
+        </div>
+
+        @* Update notices only (the version is on the logo's tooltip and in Settings since v0.2.59). *@
+        @if (vm.Notices.Count > 0)
+        {
+            <div class="meter-status" @onmousedown="() => vm.BeginDrag()">
+                @foreach (var item in vm.Notices)
+                {
+                    @StatusSpan(item)
+                }
+            </div>
+        }
     </div>
 
     <div class="resize resize--right" @onmousedown="@(() => vm!.BeginResize("right"))"></div>
@@ -233,6 +240,10 @@
 
 @code {
     private MeterViewModel? vm;
+
+    private RenderFragment StatusSpan(StatusItem item) => item.Clickable
+        ? @<span class="@item.Css is-clickable" title="@item.Title" @onclick="() => vm!.OnStatusClick(item)" @onmousedown:stopPropagation="true">@item.Text</span>
+        : @<span class="@item.Css" title="@item.Title">@item.Text</span>;
 
     protected override void OnInitialized() =>
         vm = new MeterViewModel(Sessions, Stats, Settings, Overlays, Source, Details, Updates, Pvp, PvpHistory, PvpView, Theostones, Arena, () => InvokeAsync(StateHasChanged));
@@ -264,7 +275,7 @@
         if (vm is null) return;
         await MeasureSideAsync();
         if (!vm.AutoHeight) { measuredKey = string.Empty; return; }
-        var key = $"{vm.FitRows}|{vm.StatusItems.Count}|{vm.TargetName}|{vm.ShowDummyButton}|{vm.LookClass}|{vm.PvpMode}|{vm.ArenaMode}|{vm.ArenaFoes.Count}|{vm.HasArenaMatch}|{vm.SideExpanded}";
+        var key = $"{vm.FitRows}|{vm.StatusItems.Count}|{vm.Notices.Count}|{vm.TargetName}|{vm.ShowDummyButton}|{vm.LookClass}|{vm.PvpMode}|{vm.ArenaMode}|{vm.ArenaFoes.Count}|{vm.HasArenaMatch}|{vm.SideExpanded}";
         if (key == measuredKey) return;
         measuredKey = key;
         try

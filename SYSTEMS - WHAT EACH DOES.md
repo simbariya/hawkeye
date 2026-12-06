@@ -72,7 +72,9 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   and bottom edges and the bottom-right corner (no grip). The cut-out logo
   (`wwwroot/images/hawkeye-emblem.png`, cut from `branding/hawkeye-logo.png`) sits over the
   panel's top-left corner, the version at the end of the status line, and a slim strip down the
-  left side: History, Extras, PvP mode, Clear (v0.1.10, v0.2.7, v0.2.9). On a window too short for
+  left side: Extras, History, PvP mode, Clear (v0.1.10, v0.2.7, v0.2.9; Extras first since v0.2.59, owner: "so it's
+  always visible": the strip starts 5px under the logo and `.meter-side ~ .meter` has a min-height for two slots, so
+  Extras and the chevron always fit). On a window too short for
   all four, the ones that do not fit fold behind a small chevron; clicking it grows the window to
   show them (auto height: a CSS min-height the measure pass picks up; manual: `GrowTo`), clicking
   again folds them (v0.2.14; `hawkeyeSideSlots` / `hawkeyeSideNeed` in index.html, `SideSlots`,
@@ -120,11 +122,16 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
 
 ## 5. Status line (ping, FPS, CPU, RAM)
 
+- **Where (v0.2.59):** a small two-line column on the right of the rows (`.meter-body` > `.meter-stats`, CSS grid of
+  two rows filling by column: ping over FPS, then CPU over RAM), so the meter is one line shorter (owner: "move the
+  latency/fps/cpu/ram to the right side ... so that we win more space"). The line under the rows (`.meter-status`)
+  now only shows while there is an update notice (`MeterViewModel.Notices`); the version moved to the logo's tooltip
+  (and Settings). Same on the stream page.
 - **Does:** refreshes once a second.
   - Ping: from the game's server-time message (`0x3603`). Bigger and coloured: green under 30 ms,
     yellow up to 100 ms, red above (`MeterViewModel.PingCss`).
   - FPS: counts the frames `AION2.exe` hands to Windows (DXGI events, the same source PresentMon
-    uses). Shows "FPS: run as admin" unless Hawkeye runs as administrator; clicking it restarts
+    uses). Shows "FPS: admin" (v0.2.59; was "FPS: run as admin") unless Hawkeye runs as administrator; clicking it restarts
     Hawkeye elevated (one Windows prompt). "-- FPS" when the game is closed.
   - CPU and RAM: whole system.
 - **Settings:** `ShowPing`, `ShowFps`, `ShowCpu`, `ShowRam`. Turning FPS off stops the frame counter.
