@@ -181,7 +181,7 @@
         }
         else
         {
-        <div class="meter-rows" style="@(vm.AutoHeight ? $"height:{vm.RowsHeightPx}px" : "")" @onmousedown="() => vm.BeginDrag()">
+        <div class="meter-rows" style="@(vm.AutoHeight ? $"min-height:{vm.RowsHeightPx}px" : "")" @onmousedown="() => vm.BeginDrag()">
             @foreach (var p in vm.Players)
             {
                 <div class="meter-row @(p.IsUser ? "is-me" : "")" title="@p.Detail"
@@ -208,8 +208,8 @@
         }
         @if (vm.StatusItems.Count > 0)
         {
-            <div class="meter-stats" @onmousedown="() => vm.BeginDrag()">
-                @foreach (var item in vm.StatusItems)
+            <div class="meter-stats @(statsAll && vm.StatusItems.Count > 1 ? "is-stacked" : "")" @onmousedown="() => vm.BeginDrag()">
+                @foreach (var item in statsAll ? vm.StatusItems : vm.StatusItems.Take(1))
                 {
                     @StatusSpan(item)
                 }
@@ -287,10 +287,25 @@
     }
 
     /// <summary>Folds the side strip when the window is too short for all its buttons; unfolded, grows the window to fit.</summary>
+    /// <summary>
+    /// v0.2.60: the stats column shows only its first line (the ping) unless the rows beside it are tall enough for every
+    /// line (11.5px each): a taller meter shows FPS, CPU and RAM under it. Checked after each render (at least once a
+    /// second, as CPU and RAM change), so resizing the window by hand shows them within a second.
+    /// </summary>
+    private bool statsAll;
+    private const double StatLine = 11.5;
+
     private async Task MeasureSideAsync()
     {
         try
         {
+            var room = await JS.InvokeAsync<double>("hawkeyeStatRoom");
+            bool all = vm!.StatusItems.Count <= 1 || room + 0.5 >= vm.StatusItems.Count * StatLine;
+            if (all != statsAll)
+            {
+                statsAll = all;
+                StateHasChanged();
+            }
             if (vm!.SideExpanded && !vm.AutoHeight)
             {
                 vm.GrowTo(await JS.InvokeAsync<double>("hawkeyeSideNeed"));

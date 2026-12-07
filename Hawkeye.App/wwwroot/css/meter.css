@@ -34,7 +34,7 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    padding: 2px 10px 9px 10px;
+    padding: 2px 10px 4px 10px;   /* bottom 9px until v0.2.60 (owner: "bottom border to be thinner") */
     overflow: hidden;
 }
 
@@ -100,21 +100,22 @@
     text-overflow: ellipsis;
 }
 
-/* Extras is the strip's first button and always shows (v0.2.59): the strip starts 5px under the logo and the meter is
-   at least tall enough for two slots (Extras + the chevron): shell = 9 + meter + 4 >= logo + 5 + 37 + 8
-   (hawkeyeSideSlots). Not on the stream page, which has no strip. */
-.meter-side ~ .meter { min-height: calc(var(--logo-size) + 38px); }
+/* Extras is the strip's first button and always shows (v0.2.59): the meter is at least tall enough for two slots
+   (Extras + the chevron). v0.2.60 (owner: "bottom border to be thinner"): 15px buttons 4px apart (19px a slot), the
+   strip 2px under the logo, so shell = 9 + meter + 4 >= logo + 2 + 34 + 5 (hawkeyeSideSlots); the rows grow into
+   whatever room that leaves. Not on the stream page, which has no strip. */
+.meter-side ~ .meter { min-height: calc(var(--logo-size) + 28px); }
 .meter-side {
     position: absolute;
     left: calc(var(--logo-overhang) + 5px);
-    top: calc(var(--logo-size) + 5px);
+    top: calc(var(--logo-size) + 2px);
     z-index: 3;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 4px;
 }
 
-.side-btn { width: 16px; height: 16px; padding: 0; border: none; background: transparent; cursor: pointer; }
+.side-btn { width: 15px; height: 15px; padding: 0; border: none; background: transparent; cursor: pointer; }
     .side-btn:hover { background: rgba(255, 255, 255, 0.08); }
     .side-btn svg { display: block; width: 13px; height: 13px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.5; }
 
@@ -147,8 +148,8 @@
 
 .meter-row {
     position: relative;
-    flex: 0 0 var(--row-h);
-    height: var(--row-h);
+    flex: 1 0 var(--row-h);             /* v0.2.60: rows grow into spare height (owner: "the actual dps bar should expand"), */
+    max-height: calc(var(--row-h) * 2); /* up to twice their height */
     display: flex;
     align-items: center;
     gap: 6px;
@@ -190,24 +191,29 @@
    above now only holds update notices. */
 .meter-body { flex: 1 1 auto; display: flex; align-items: stretch; min-height: 0; }
 .shell .meter-body > .meter-rows, .shell .meter-body > .meter-pvp { flex: 1 1 auto; min-width: 0; }
-.shell.is-auto .meter-body { flex: 0 0 auto; }
+.shell.is-auto .meter-body { flex: 1 0 auto; }   /* fills the min-height, so the rows can grow into it */
+/* v0.2.60 (owner: "have just latency ms there, and the others should appear vertically only if the meter is
+   expanded"): one line, the ping, centred beside the rows; FPS, CPU and RAM stack under it only when the rows are tall
+   enough for all of them (MeterPage asks hawkeyeStatRoom). Zero height with the lines centred over it, so the column
+   never makes the meter taller and the room it measures is the rows' own. */
 .meter-stats {
     flex: 0 0 auto;
-    align-self: flex-start;
-    display: grid;
-    grid-template-rows: repeat(2, auto);
-    grid-auto-flow: column;
-    justify-items: end;
-    column-gap: 9px;
+    align-self: center;
+    height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-end;
     margin-left: 8px;
-    padding: 2px 0 1px 8px;
-    border-left: 1px solid rgba(255, 255, 255, 0.09);
     font-size: 10px;
     line-height: 11.5px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     cursor: move;
 }
+.meter-stats .status-ping { font-size: 11px; }
+/* all four lines: from the top, level with the first row, rather than floating in the middle of a tall meter */
+.meter-stats.is-stacked { align-self: flex-start; justify-content: flex-start; padding-top: 6px; }
 
 .status-ping.is-good { color: var(--ping-good); }
 .status-ping.is-ok { color: var(--ping-ok); }
@@ -218,7 +224,7 @@
 .side-btn.is-on { color: var(--accent, #8CCFDF) !important; }
 .side-more svg { stroke-width: 1.8; }
 /* Unfolded: strip top (logo + 10px) + 5 slots of 21px + margin; the auto-height pass then sizes the window. */
-.shell.side-open .meter { min-height: calc(var(--logo-size) + 112px); }
+.shell.side-open .meter { min-height: calc(var(--logo-size) + 88px); }
 .meter-pvp { margin-left: var(--side); padding: 4px 6px 2px; cursor: move; }
 .pvp-kda { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 6px; }
 .pvp-kda div { display: flex; flex-direction: column; align-items: center; padding: 4px 0; background: rgba(0, 0, 0, 0.18); }
@@ -274,7 +280,6 @@
 .is-clickable { cursor: pointer; text-decoration: underline dotted; }
 
 .shell.is-auto, .shell.is-auto .meter { height: auto; }
-.shell.is-auto .meter-rows { flex: 0 0 auto; }
 
 .resize { position: absolute; z-index: 4; }
 .resize--right { top: 0; right: 0; bottom: 10px; width: 6px; cursor: ew-resize; }
@@ -370,7 +375,7 @@
 .theme-aurora .meter-deaths { color: #ff9aa8; }
 .theme-aurora .meter-cp { color: #7EE8A8; }
 .theme-aurora .meter-status { color: #6c8cab; border-top: 1px solid rgba(160, 220, 255, 0.10); }
-.theme-aurora .meter-stats { color: #6c8cab; border-left-color: rgba(160, 220, 255, 0.12); }
+.theme-aurora .meter-stats { color: #6c8cab; }
 
 /* ============================== Graphite & Vermilion ============================== */
 .theme-graphite { --row-h: 27px; --row-gap: 0px; --accent: #E4412B; }
@@ -397,7 +402,7 @@
 .theme-graphite .meter-deaths { color: var(--accent); }
 .theme-graphite .meter-cp { color: #7FC98B; }
 .theme-graphite .meter-status { color: #7a7c82; }
-.theme-graphite .meter-stats { color: #7a7c82; border-left-color: #2b2c30; }
+.theme-graphite .meter-stats { color: #7a7c82; }
 
 /* Theostone alerts (v0.2.17; "Scope" style since v0.2.23, chosen by the owner): no box, the Hawkeye eye in a ring that
    runs down with a debuff, the text trailing off to the right over a fading shade. Over the meter, or in their own box. */

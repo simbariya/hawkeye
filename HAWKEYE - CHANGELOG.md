@@ -3,6 +3,20 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.60 (2026-12-07)
+
+Changed (owner: "not liking that, have just latency ms there, and the others should appear vertically only if the meter
+is expanded. I also want bottom border to be thinner so it doesnt take so much space"; "and the actual dps bar should
+expand as the meter is increased in size"):
+- **Just the ping on the right**, centred beside the rows. FPS, CPU and RAM stack under it, one per line, only when the
+  meter is tall enough for all of them (two rows, or dragged taller). Same on the stream page.
+- **Thinner bottom**: 4px under the rows instead of 9px, and the left strip's buttons are a touch smaller (15px, 4px
+  apart) so Extras and the chevron still fit. A one-row meter is now 81px tall (98 in v0.2.58).
+- **The bars grow with the meter**: spare height goes to the rows, up to twice their normal height.
+- Fixed: since v0.2.59 an old auto-height rule could squeeze the rows to their content width beside the new column.
+Checked: unit tests; screenshots of a locked test copy in all three looks at normal size and two taller sizes. The
+stream page not checked (its port is taken by the owner's running Hawkeye).
+
 ## v0.2.59 (2026-12-06)
 
 Changed (owner: "move the latency/fps/cpu/ram to the right side somehow tastefully? So that we win more space"; "have

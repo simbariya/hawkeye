@@ -513,3 +513,8 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   only for update notices, version on the logo tooltip; Extras first in the side strip and always visible (min-height
   for two slots). Checked on screenshots of a locked test copy in all three looks (scratchpad `looktest.ps1`: sets the
   look and a clear spot in settings.json, restores it after).
+- 0.2.60 (2026-12-07): owner did not like the 2x2 stats. Now ping only beside the rows, FPS/CPU/RAM stacked only when
+  the rows are tall enough for all (zero-height column, `hawkeyeStatRoom`); bottom padding 4px; strip buttons 15px/4px;
+  rows grow up to 2x into spare height. Screenshots of a locked test copy (`looktest.ps1 -Look X -Tall N`). Stream page
+  not checked (port 7777 taken by the owner's Hawkeye).
+  Flaky, pre-existing: UpdateInstallerTests.WaitsForTheAppToExit_ThenCopiesEverythingOver failed 1 run in 5 (timing); not touched by this change.

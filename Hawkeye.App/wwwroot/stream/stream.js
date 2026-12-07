@@ -45,6 +45,7 @@
         shell._target = el('span', 'meter-target', head);
         shell._timer = el('span', 'meter-timer', head);
         var body = el('div', 'meter-body', meter);   // v0.2.59: rows, with ping / FPS / CPU / RAM in a column on their right
+        shell._body = body;
         shell._rows = el('div', 'meter-rows', body);
         shell._pvp = el('div', 'meter-pvp', body);
         shell._pvp.innerHTML = '<div class="pvp-kda"><div><b class="k"></b><span>Kills</span></div><div><b class="d"></b><span>Deaths</span></div><div><b class="a"></b><span>Assists</span></div></div>' +
@@ -144,11 +145,15 @@
             if (!seen[id]) { rowEls[id].remove(); delete rowEls[id]; }
         });
 
-        var statsHtml = m.status.map(function (s) {
+        // v0.2.60, as on the meter: just the ping, unless the rows are tall enough for every line (11.5px each).
+        var room = meterEl._body.clientHeight;
+        var stats = m.status.length <= 1 || room + 0.5 >= m.status.length * 11.5 ? m.status : m.status.slice(0, 1);
+        var statsHtml = stats.map(function (s) {
             return '<span class="' + s.css + '">' + s.text.replace(/</g, '&lt;') + '</span>';
         }).join('');
         if (meterEl._stats.innerHTML !== statsHtml) meterEl._stats.innerHTML = statsHtml;
         meterEl._stats.style.display = statsHtml ? '' : 'none';
+        meterEl._stats.className = 'meter-stats' + (stats.length > 1 ? ' is-stacked' : '');
     }
 
     // ------------------------------------------------------------------ skill icons

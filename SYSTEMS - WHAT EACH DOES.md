@@ -73,8 +73,11 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   (`wwwroot/images/hawkeye-emblem.png`, cut from `branding/hawkeye-logo.png`) sits over the
   panel's top-left corner, the version at the end of the status line, and a slim strip down the
   left side: Extras, History, PvP mode, Clear (v0.1.10, v0.2.7, v0.2.9; Extras first since v0.2.59, owner: "so it's
-  always visible": the strip starts 5px under the logo and `.meter-side ~ .meter` has a min-height for two slots, so
-  Extras and the chevron always fit). On a window too short for
+  always visible": `.meter-side ~ .meter` has a min-height for two slots, so Extras and the chevron always fit; v0.2.60:
+  15px buttons 4px apart, the strip 2px under the logo, so that min-height costs less). Bottom padding 4px (9px until
+  v0.2.60, owner: "bottom border to be thinner"). Rows grow into spare height up to twice their size (v0.2.60, owner:
+  "the actual dps bar should expand as the meter is increased in size": `.meter-row` flex 1 0 row-h, max 2x; auto
+  height sets the rows' min-height, not height). On a window too short for
   all four, the ones that do not fit fold behind a small chevron; clicking it grows the window to
   show them (auto height: a CSS min-height the measure pass picks up; manual: `GrowTo`), clicking
   again folds them (v0.2.14; `hawkeyeSideSlots` / `hawkeyeSideNeed` in index.html, `SideSlots`,
@@ -127,6 +130,12 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   latency/fps/cpu/ram to the right side ... so that we win more space"). The line under the rows (`.meter-status`)
   now only shows while there is an update notice (`MeterViewModel.Notices`); the version moved to the logo's tooltip
   (and Settings). Same on the stream page.
+  v0.2.60 (owner: "not liking that, have just latency ms there, and the others should appear vertically only if the
+  meter is expanded"): one line, the ping, centred beside the rows; FPS, CPU and RAM stack under it (`.is-stacked`,
+  from the top) only when the rows are tall enough for every line, 11.5px each (`hawkeyeStatRoom` in index.html,
+  `statsAll` in MeterPage, the same test in stream.js). The column has zero height with its lines centred over it, so
+  it never makes the meter taller and the height measured is the rows' own. In practice: a one-row meter shows the
+  ping only; two rows or a meter dragged taller show all four.
 - **Does:** refreshes once a second.
   - Ping: from the game's server-time message (`0x3603`). Bigger and coloured: green under 30 ms,
     yellow up to 100 ms, red above (`MeterViewModel.PingCss`).
