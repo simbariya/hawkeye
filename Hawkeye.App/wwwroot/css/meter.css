@@ -148,8 +148,8 @@
 
 .meter-row {
     position: relative;
-    flex: 1 0 var(--row-h);             /* v0.2.60: rows grow into spare height (owner: "the actual dps bar should expand"), */
-    max-height: calc(var(--row-h) * 2); /* up to twice their height */
+    flex: 0 0 var(--row-h);   /* fixed height; the bar widens with the meter (v0.2.60's growing rows undone in v0.2.61) */
+    height: var(--row-h);
     display: flex;
     align-items: center;
     gap: 6px;
@@ -186,34 +186,35 @@
     cursor: move;
 }
 
-/* v0.2.59 (owner: "move the latency/fps/cpu/ram to the right side ... so that we win more space"): the rows and a small
-   two-line column on their right (ping and FPS, then CPU and RAM), so the meter is one line shorter. The status line
-   above now only holds update notices. */
+/* The rows' box (v0.2.59). Since v0.2.61 it holds only the rows (or PvP / Arena): the ping sits in the header and FPS,
+   CPU and RAM in a tab under the corner (owner chose layout 6 of six mocks: "the tab should appear if those values are
+   selected, and by default only ping is displayed"). */
 .meter-body { flex: 1 1 auto; display: flex; align-items: stretch; min-height: 0; }
 .shell .meter-body > .meter-rows, .shell .meter-body > .meter-pvp { flex: 1 1 auto; min-width: 0; }
-.shell.is-auto .meter-body { flex: 1 0 auto; }   /* fills the min-height, so the rows can grow into it */
-/* v0.2.60 (owner: "have just latency ms there, and the others should appear vertically only if the meter is
-   expanded"): one line, the ping, centred beside the rows; FPS, CPU and RAM stack under it only when the rows are tall
-   enough for all of them (MeterPage asks hawkeyeStatRoom). Zero height with the lines centred over it, so the column
-   never makes the meter taller and the room it measures is the rows' own. */
-.meter-stats {
-    flex: 0 0 auto;
-    align-self: center;
-    height: 0;
+.shell.is-auto .meter-body { flex: 1 0 auto; }   /* fills the min-height */
+
+/* ping next to the fight timer */
+.meter-ping { flex: 0 0 auto; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* FPS / CPU / RAM: a small tab hanging under the frame's bottom-right corner, joined to it (no top border). The window
+   grows by the tab's height (--tab-h) only while the tab shows. */
+.shell { --tab-h: 15px; }
+.shell.has-tab { padding-bottom: calc(4px + var(--tab-h)); }
+.meter-tab {
+    position: absolute;
+    right: 4px;
+    top: calc(100% - 4px - var(--tab-h) - 1px);
+    z-index: 2;
     display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-end;
-    margin-left: 8px;
-    font-size: 10px;
-    line-height: 11.5px;
+    gap: 10px;
+    height: calc(var(--tab-h) + 1px);
+    padding: 1px 8px 0;
+    font-size: 9.5px;
+    line-height: 13px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     cursor: move;
 }
-.meter-stats .status-ping { font-size: 11px; }
-/* all four lines: from the top, level with the first row, rather than floating in the middle of a tall meter */
-.meter-stats.is-stacked { align-self: flex-start; justify-content: flex-start; padding-top: 6px; }
 
 .status-ping.is-good { color: var(--ping-good); }
 .status-ping.is-ok { color: var(--ping-ok); }
@@ -337,7 +338,7 @@
 .theme-monolith .meter-deaths { color: #E08A7E; }
 .theme-monolith .meter-cp { color: #8FCB9B; }
 .theme-monolith .meter-status { margin: 5px 0 0 var(--side); color: var(--ink-3); border-top: none; padding-top: 0; }
-.theme-monolith .meter-stats { color: var(--ink-3); }
+.theme-monolith .meter-tab { color: var(--ink-3); background: linear-gradient(180deg, #141413, #191817); border: 1px solid rgba(255, 245, 230, 0.07); border-top: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55); }
 
 /* ============================== Aurora ============================== */
 .theme-aurora { --row-h: 20px; --row-gap: 6px; --accent: #6FF3D6; }
@@ -375,7 +376,7 @@
 .theme-aurora .meter-deaths { color: #ff9aa8; }
 .theme-aurora .meter-cp { color: #7EE8A8; }
 .theme-aurora .meter-status { color: #6c8cab; border-top: 1px solid rgba(160, 220, 255, 0.10); }
-.theme-aurora .meter-stats { color: #6c8cab; }
+.theme-aurora .meter-tab { color: #6c8cab; background: rgba(8, 14, 26, 0.8); border: 1px solid rgba(160, 220, 255, 0.16); border-top: none; }
 
 /* ============================== Graphite & Vermilion ============================== */
 .theme-graphite { --row-h: 27px; --row-gap: 0px; --accent: #E4412B; }
@@ -402,7 +403,7 @@
 .theme-graphite .meter-deaths { color: var(--accent); }
 .theme-graphite .meter-cp { color: #7FC98B; }
 .theme-graphite .meter-status { color: #7a7c82; }
-.theme-graphite .meter-stats { color: #7a7c82; }
+.theme-graphite .meter-tab { color: #7a7c82; background: rgba(22, 23, 26, 0.95); }
 
 /* Theostone alerts (v0.2.17; "Scope" style since v0.2.23, chosen by the owner): no box, the Hawkeye eye in a ring that
    runs down with a debuff, the text trailing off to the right over a fading shade. Over the meter, or in their own box. */

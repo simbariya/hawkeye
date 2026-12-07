@@ -14,22 +14,19 @@
     <script>
         // Natural height of the meter content, for "fit height to group" (MeterPage asks after each layout change).
         // Side strip: how many 15px buttons (4px apart) fit between its top and the frame's bottom edge (v0.2.60).
+        // Measured to the frame (.meter), not the window: the stats tab (v0.2.61) hangs below the frame.
         window.hawkeyeSideSlots = function () {
-            var shell = document.querySelector('.shell'), side = document.querySelector('.meter-side');
-            if (!shell || !side) return 99;
-            var room = shell.getBoundingClientRect().bottom - 5 - side.getBoundingClientRect().top;
+            var meter = document.querySelector('.shell > .meter'), side = document.querySelector('.meter-side');
+            if (!meter || !side) return 99;
+            var room = meter.getBoundingClientRect().bottom - 1 - side.getBoundingClientRect().top;
             return Math.max(1, Math.floor((room + 4.5) / 19));
         };
-        // Height beside which the ping / FPS / CPU / RAM column has room (the rows' own: the column has no height).
-        window.hawkeyeStatRoom = function () {
-            var body = document.querySelector('.meter-body');
-            return body ? body.clientHeight : 0;
-        };
-        // Window height that shows the whole (unfolded) strip.
+        // Window height that shows the whole (unfolded) strip, plus whatever hangs under the frame.
         window.hawkeyeSideNeed = function () {
             var shell = document.querySelector('.shell'), side = document.querySelector('.meter-side');
             if (!shell || !side) return 0;
-            return Math.ceil(side.getBoundingClientRect().bottom - shell.getBoundingClientRect().top + 10);
+            var below = parseFloat(getComputedStyle(shell).paddingBottom) || 4;
+            return Math.ceil(side.getBoundingClientRect().bottom - shell.getBoundingClientRect().top + 6 + below);
         };
         window.hawkeyeMeasure = function () {
             var shell = document.querySelector('.shell.is-auto');

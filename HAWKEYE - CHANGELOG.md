@@ -3,6 +3,18 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.61 (2026-12-07)
+
+Changed (owner, after six mocks: "let's go with 6, but the tab should appear if those values are selected, and by
+default only ping is displayed"; on v0.2.60's taller rows: "looks ugly, I meant more like the height should stay same but
+width to expand if it is dragged to the right"):
+- **Ping next to the fight timer.** FPS, CPU and RAM (whichever are on) sit in a small tab hanging under the meter's
+  bottom-right corner; with none on there is no tab and the meter is as short as it gets. FPS, CPU and RAM are off for
+  new installs; saved choices are kept. Settings: the section is now "Ping and stats". Same on the stream page.
+- **Rows keep their height** again (v0.2.60's growing rows undone); they widen with the meter.
+Checked: unit tests; screenshots of a locked test copy in all three looks with the tab, and Monolith with ping only.
+The stream page not checked (its port is taken by the owner's running Hawkeye).
+
 ## v0.2.60 (2026-12-07)
 
 Changed (owner: "not liking that, have just latency ms there, and the others should appear vertically only if the meter

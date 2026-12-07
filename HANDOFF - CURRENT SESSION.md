@@ -518,3 +518,7 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   rows grow up to 2x into spare height. Screenshots of a locked test copy (`looktest.ps1 -Look X -Tall N`). Stream page
   not checked (port 7777 taken by the owner's Hawkeye).
   Flaky, pre-existing: UpdateInstallerTests.WaitsForTheAppToExit_ThenCopiesEverythingOver failed 1 run in 5 (timing); not touched by this change.
+- 0.2.61 (2026-12-07): owner chose layout 6 of six mocks (scratchpad `mock/mock.html`, rendered with headless Edge to
+  `mock/layouts.png`): ping in the header, FPS/CPU/RAM in a tab under the bottom-right corner only when on (off by
+  default for new installs). Rows back to fixed height. Next: owner wants the top-right buttons decluttered and the
+  icons less "AI": mock options and let him choose.

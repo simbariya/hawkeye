@@ -26,7 +26,7 @@
     The logo sits on the panel's top-left corner, half outside the frame (owner's reference look).
     The window is resized from invisible strips on the right and bottom edges; there is no grip.
 *@
-<div class="shell @vm!.LookClass @(vm.AutoHeight ? "is-auto" : "") @(vm.SideExpanded ? "side-open" : "") @(vm.Locked ? "is-locked" : "")">
+<div class="shell @vm!.LookClass @(vm.AutoHeight ? "is-auto" : "") @(vm.SideExpanded ? "side-open" : "") @(vm.Locked ? "is-locked" : "") @(vm.TabItems.Count > 0 ? "has-tab" : "")">
     <img class="meter-logo" src="images/hawkeye-emblem.png" alt="" draggable="false" title="Hawkeye @Branding.Version" @onmousedown="() => vm!.BeginDrag()" />
 
     @* History and Extras: a slim vertical strip down the left side, so the header stays uncluttered. *@
@@ -79,6 +79,10 @@
                         @onclick="() => vm.ToggleDummyRun()" @onmousedown:stopPropagation="true">@(vm.DummyRunning ? "STOP" : "START")</button>
             }
             <span class="meter-timer @(vm.ShowingHistory ? "is-last" : "")" title="@(vm.ShowingHistory ? "Your last fight (from history)" : "Fight time")">@(vm.DummyWaiting ? "ready" : vm.Duration)</span>
+            @if (vm.Ping is { } ping)
+            {
+                <span class="meter-ping @ping.Css" title="@ping.Title">@ping.Text</span>
+            }
             @* The lock (v0.2.58): locked, clicks go through the meter to the game; hold Alt and click it to unlock. *@
             <button type="button" class="meter-btn meter-btn--lock @(vm.Locked ? "is-on" : "")"
                     title="@(vm.Locked ? "Locked. Hold Alt and click to unlock" : "Lock the meter: it stays put and clicks go through it to the game. To unlock, hold Alt and click the lock")"
@@ -206,15 +210,6 @@
             }
         </div>
         }
-        @if (vm.StatusItems.Count > 0)
-        {
-            <div class="meter-stats @(statsAll && vm.StatusItems.Count > 1 ? "is-stacked" : "")" @onmousedown="() => vm.BeginDrag()">
-                @foreach (var item in statsAll ? vm.StatusItems : vm.StatusItems.Take(1))
-                {
-                    @StatusSpan(item)
-                }
-            </div>
-        }
         </div>
 
         @* Update notices only (the version is on the logo's tooltip and in Settings since v0.2.59). *@
@@ -228,6 +223,17 @@
             </div>
         }
     </div>
+
+    @* FPS, CPU and RAM (whichever are on) in a small tab under the bottom-right corner, outside the frame (v0.2.61). *@
+    @if (vm.TabItems is { Count: > 0 } tab)
+    {
+        <div class="meter-tab" @onmousedown="() => vm.BeginDrag()">
+            @foreach (var item in tab)
+            {
+                @StatusSpan(item)
+            }
+        </div>
+    }
 
     <div class="resize resize--right" @onmousedown="@(() => vm!.BeginResize("right"))"></div>
     @if (!vm.AutoHeight)
@@ -287,25 +293,10 @@
     }
 
     /// <summary>Folds the side strip when the window is too short for all its buttons; unfolded, grows the window to fit.</summary>
-    /// <summary>
-    /// v0.2.60: the stats column shows only its first line (the ping) unless the rows beside it are tall enough for every
-    /// line (11.5px each): a taller meter shows FPS, CPU and RAM under it. Checked after each render (at least once a
-    /// second, as CPU and RAM change), so resizing the window by hand shows them within a second.
-    /// </summary>
-    private bool statsAll;
-    private const double StatLine = 11.5;
-
     private async Task MeasureSideAsync()
     {
         try
         {
-            var room = await JS.InvokeAsync<double>("hawkeyeStatRoom");
-            bool all = vm!.StatusItems.Count <= 1 || room + 0.5 >= vm.StatusItems.Count * StatLine;
-            if (all != statsAll)
-            {
-                statsAll = all;
-                StateHasChanged();
-            }
             if (vm!.SideExpanded && !vm.AutoHeight)
             {
                 vm.GrowTo(await JS.InvokeAsync<double>("hawkeyeSideNeed"));

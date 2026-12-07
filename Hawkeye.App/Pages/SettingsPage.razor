@@ -99,17 +99,17 @@
                 </SettingRow>
             }
 
-            <div class="hs-section">STATUS LINE</div>
-            <SettingRow Title="Ping" Description="Your latency to the game server">
+            <div class="hs-section">PING AND STATS</div>
+            <SettingRow Title="Ping" Description="Your latency to the game server, next to the fight timer">
                 <ValueSlot><ToggleSwitch Checked="S.ShowPing" CheckedChanged="v => Settings.Update(s => s.ShowPing = v)" /></ValueSlot>
             </SettingRow>
-            <SettingRow Title="FPS" Description="Game frame rate. Needs Hawkeye to run as administrator">
+            <SettingRow Title="FPS" Description="Game frame rate, in a small tab under the meter. Needs Hawkeye to run as administrator">
                 <ValueSlot><ToggleSwitch Checked="S.ShowFps" CheckedChanged="v => Settings.Update(s => s.ShowFps = v)" /></ValueSlot>
             </SettingRow>
-            <SettingRow Title="CPU" Description="Whole-system CPU use">
+            <SettingRow Title="CPU" Description="Whole-system CPU use, in the tab under the meter">
                 <ValueSlot><ToggleSwitch Checked="S.ShowCpu" CheckedChanged="v => Settings.Update(s => s.ShowCpu = v)" /></ValueSlot>
             </SettingRow>
-            <SettingRow Title="RAM" Description="Whole-system memory in use">
+            <SettingRow Title="RAM" Description="Whole-system memory in use, in the tab under the meter">
                 <ValueSlot><ToggleSwitch Checked="S.ShowRam" CheckedChanged="v => Settings.Update(s => s.ShowRam = v)" /></ValueSlot>
             </SettingRow>
         }

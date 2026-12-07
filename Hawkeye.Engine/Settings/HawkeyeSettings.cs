@@ -98,11 +98,12 @@ namespace Hawkeye.Engine.Settings
         /// </summary>
         public bool MeterLocked { get; set; }
 
-        // ---- status line under the header ----
+        // ---- ping in the header; FPS, CPU and RAM in a small tab under the meter's right corner (v0.2.61) ----
         public bool ShowPing { get; set; } = true;
-        public bool ShowFps { get; set; } = true;
-        public bool ShowCpu { get; set; } = true;
-        public bool ShowRam { get; set; } = true;
+        // Off for new installs since v0.2.61 (owner: "by default only ping is displayed"); saved choices are kept.
+        public bool ShowFps { get; set; }
+        public bool ShowCpu { get; set; }
+        public bool ShowRam { get; set; }
 
         // ---- meter rows ----
         /// <summary>Meter height follows your group: room for every member, up to 5 rows. Off: resize it yourself.</summary>

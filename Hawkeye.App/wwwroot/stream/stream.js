@@ -44,8 +44,8 @@
         var head = el('div', 'meter-header', meter);
         shell._target = el('span', 'meter-target', head);
         shell._timer = el('span', 'meter-timer', head);
-        var body = el('div', 'meter-body', meter);   // v0.2.59: rows, with ping / FPS / CPU / RAM in a column on their right
-        shell._body = body;
+        shell._ping = el('span', 'meter-ping', head);   // v0.2.61: ping next to the timer
+        var body = el('div', 'meter-body', meter);
         shell._rows = el('div', 'meter-rows', body);
         shell._pvp = el('div', 'meter-pvp', body);
         shell._pvp.innerHTML = '<div class="pvp-kda"><div><b class="k"></b><span>Kills</span></div><div><b class="d"></b><span>Deaths</span></div><div><b class="a"></b><span>Assists</span></div></div>' +
@@ -54,7 +54,7 @@
         body.insertBefore(shell._pvp, shell._rows);
         shell._arena = el('div', 'meter-pvp meter-arena', body);
         body.insertBefore(shell._arena, shell._rows);
-        shell._stats = el('div', 'meter-stats', body);
+        shell._tab = el('div', 'meter-tab', shell);   // v0.2.61: FPS / CPU / RAM under the bottom-right corner
         return shell;
     }
 
@@ -89,7 +89,7 @@
         meterEl.style.width = m.width + 'px';
         meterEl.style.opacity = m.opacity;
         var shellClass = 'shell ' + (m.look || 'theme-monolith');
-        if (meterEl.className !== shellClass) meterEl.className = shellClass;
+        if (meterEl.className.replace(' has-tab', '') !== shellClass) meterEl.className = shellClass;
         setText(meterEl._target, m.arena ? 'Arena' : m.pvp ? 'PvP' : m.target);
         setText(meterEl._timer, m.arena ? m.arena.time : m.pvp ? m.pvp.time : m.duration);
         meterEl._arena.style.display = m.arena ? '' : 'none';
@@ -145,15 +145,17 @@
             if (!seen[id]) { rowEls[id].remove(); delete rowEls[id]; }
         });
 
-        // v0.2.60, as on the meter: just the ping, unless the rows are tall enough for every line (11.5px each).
-        var room = meterEl._body.clientHeight;
-        var stats = m.status.length <= 1 || room + 0.5 >= m.status.length * 11.5 ? m.status : m.status.slice(0, 1);
-        var statsHtml = stats.map(function (s) {
-            return '<span class="' + s.css + '">' + s.text.replace(/</g, '&lt;') + '</span>';
-        }).join('');
-        if (meterEl._stats.innerHTML !== statsHtml) meterEl._stats.innerHTML = statsHtml;
-        meterEl._stats.style.display = statsHtml ? '' : 'none';
-        meterEl._stats.className = 'meter-stats' + (stats.length > 1 ? ' is-stacked' : '');
+        // v0.2.61, as on the meter: the ping next to the timer, the rest (whichever are on) in the tab under the corner.
+        function span(s) { return '<span class="' + s.css + '">' + s.text.replace(/</g, '&lt;') + '</span>'; }
+        var ping = m.status.filter(function (s) { return s.css.indexOf('status-ping') === 0; })[0];
+        var rest = m.status.filter(function (s) { return s.css.indexOf('status-ping') !== 0; });
+        meterEl._ping.className = 'meter-ping ' + (ping ? ping.css : '');
+        setText(meterEl._ping, ping ? ping.text : '');
+        meterEl._ping.style.display = ping ? '' : 'none';
+        var tabHtml = rest.map(span).join('');
+        if (meterEl._tab.innerHTML !== tabHtml) meterEl._tab.innerHTML = tabHtml;
+        meterEl._tab.style.display = tabHtml ? '' : 'none';
+        meterEl.classList.toggle('has-tab', !!tabHtml);
     }
 
     // ------------------------------------------------------------------ skill icons

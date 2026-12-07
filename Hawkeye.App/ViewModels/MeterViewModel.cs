@@ -74,10 +74,15 @@ namespace Hawkeye.App.ViewModels
         public string TargetName { get; private set; } = string.Empty;
         public string Duration { get; private set; } = "00:00";
         /// <summary>
-        /// Ping / FPS / CPU / RAM pieces, whichever are switched on. Since v0.2.59 a small two-line column on the right of
-        /// the rows (owner: "move the latency/fps/cpu/ram to the right side ... so that we win more space").
+        /// Ping / FPS / CPU / RAM pieces, whichever are switched on. Since v0.2.61 (owner chose layout 6 of six mocks):
+        /// the ping next to the fight timer (<see cref="Ping"/>), the rest in a small tab hanging under the meter's
+        /// bottom-right corner (<see cref="TabItems"/>), shown only when one of them is switched on.
         /// </summary>
         public IReadOnlyList<StatusItem> StatusItems { get; private set; } = [];
+
+        public StatusItem? Ping => StatusItems.FirstOrDefault(IsPing);
+        public IReadOnlyList<StatusItem> TabItems => StatusItems.Where(i => !IsPing(i)).ToList();
+        private static bool IsPing(StatusItem i) => i.Css.StartsWith("status-ping", StringComparison.Ordinal);
 
         /// <summary>"Updated to" / "Update ready": a line under the rows, only while there is one.</summary>
         public IReadOnlyList<StatusItem> Notices { get; private set; } = [];
