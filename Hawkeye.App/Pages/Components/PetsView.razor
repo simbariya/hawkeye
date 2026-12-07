@@ -20,7 +20,7 @@
 </div>
 <div class="pv-labels">
     <button type="button" class="pv-toggle @(Settings.Current.ShopOverlay ? "is-on" : "")"
-            title="Labels over the shop's pet cards in the game: name, level and souls, NEED or MAX. Move and size them while Settings is open"
+            title="Labels over the shop's pet cards in the game: name, level and souls, NEED or MAX. Move and size them on the Pets tab of Settings"
             @onclick="() => Settings.Update(s => s.ShopOverlay = !s.ShopOverlay)">Card labels @(Settings.Current.ShopOverlay ? "on" : "off")</button>
     <span class="pv-labels-text" title="The labels follow the shop on screen. Only if Windows cannot show Hawkeye the game's picture do they use this timer instead">fallback timer</span>
     @foreach (var secs in LabelSeconds)

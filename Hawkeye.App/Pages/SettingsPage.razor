@@ -22,7 +22,7 @@
     <nav class="hs-tabs" @onmousedown:stopPropagation="true">
         @foreach (var (t, label) in Tabs)
         {
-            <button type="button" class="hs-tab @(tab == t ? "is-on" : "")" @onclick="() => tab = t">@label</button>
+            <button type="button" class="hs-tab @(tab == t ? "is-on" : "")" @onclick="() => SelectTab(t)">@label</button>
         }
     </nav>
 
@@ -57,6 +57,11 @@
 
             <SettingRow Title="Lock the meter" Description="It stays put and clicks go through it to the game. The lock button on the meter does the same: hold Alt and click it to unlock">
                 <ValueSlot><ToggleSwitch Checked="S.MeterLocked" CheckedChanged="v => Settings.Update(s => s.MeterLocked = v)" /></ValueSlot>
+            </SettingRow>
+            @* v0.2.63: the meter has no close button any more (owner: "lose the X button"); close here, or right-click
+               Hawkeye on the taskbar and Close window. *@
+            <SettingRow Title="Close Hawkeye" Description="Quits Hawkeye completely. You can also right-click Hawkeye on the taskbar and pick Close window">
+                <ValueSlot><button type="button" class="hs-button hs-button--quit" @onclick="OverlayManager.QuitApp">Close Hawkeye</button></ValueSlot>
             </SettingRow>
 
             <div class="hs-section">METER</div>
@@ -133,7 +138,7 @@
             <SettingRow Title="Debuffs on you" Description="Anything an enemy or monster puts on you (stuns, roots, blinds, slows, heal cuts...) shows in the same box with its time left, until it ends or you cleanse it. Only from someone fighting you: buffs from your side are left out">
                 <ValueSlot><ToggleSwitch Checked="S.DebuffAlerts" CheckedChanged="v => Settings.Update(s => s.DebuffAlerts = v)" /></ValueSlot>
             </SettingRow>
-            <SettingRow Title="Theostone: where" Description="@(S.TheostonePlace == TheostonePlace.Screen ? "Its own box: while Settings is open it shows a dashed outline you can drag anywhere" : "Over the top of the meter")">
+            <SettingRow Title="Theostone: where" Description="@(S.TheostonePlace == TheostonePlace.Screen ? "Its own box: while this tab is open it shows a dashed outline you can drag anywhere" : "Over the top of the meter")">
                 <ValueSlot>
                     <div class="hs-mode">
                         <button type="button" class="@(S.TheostonePlace == TheostonePlace.Screen ? "is-on" : "")"
@@ -170,7 +175,7 @@
             </SettingRow>
 
             <div class="hs-section">ARENA</div>
-            <SettingRow Title="Arena: enemy Defiance" Description="In an arena match only (never in a battlefield), a box per enemy: red Ready while their Defiance can break your stun, green counting down while it is on cooldown. While Settings is open it shows a dashed outline you can drag anywhere">
+            <SettingRow Title="Arena: enemy Defiance" Description="In an arena match only (never in a battlefield), a box per enemy: red Ready while their Defiance can break your stun, green counting down while it is on cooldown. While this tab is open it shows a dashed outline you can drag anywhere">
                 <ValueSlot><ToggleSwitch Checked="S.DefianceAlert" CheckedChanged="v => Settings.Update(s => s.DefianceAlert = v)" /></ValueSlot>
             </SettingRow>
             @if (S.DefianceAlert)
@@ -191,10 +196,10 @@
         else if (tab == SettingsTab.Tracker)
         {
             <div class="hs-section">SKILL TRACKER</div>
-            <SettingRow Title="Enabled" Description="Show each tracked skill as its own icon. While this window is open, drag the icons where you want them">
+            <SettingRow Title="Enabled" Description="Show each tracked skill as its own icon. While this tab is open, drag the icons where you want them">
                 <ValueSlot><ToggleSwitch Checked="S.TrackerEnabled" CheckedChanged="v => Settings.Update(s => s.TrackerEnabled = v)" /></ValueSlot>
             </SettingRow>
-            <SettingRow Title="Always show" Description="Off: icons only appear during a boss or training dummy fight (and while this window is open). On: always on screen. Icons set to pop up (below) follow their own timing">
+            <SettingRow Title="Always show" Description="Off: icons only appear during a boss or training dummy fight (and while this tab is open). On: always on screen. Icons set to pop up (below) follow their own timing">
                 <ValueSlot><ToggleSwitch Checked="S.TrackerAlwaysVisible" CheckedChanged="v => Settings.Update(s => s.TrackerAlwaysVisible = v)" /></ValueSlot>
             </SettingRow>
             <SettingRow Title="Icon size" Description="24 to 96 px">
@@ -273,6 +278,27 @@
             <div class="hs-actions">
                 <button type="button" class="hs-button" @onclick="Overlays.PreviewTimers">Test timers</button>
                 <span class="hs-hint">Runs a fake timer on every icon so you can check the look and placement.</span>
+            </div>
+        }
+        else if (tab == SettingsTab.Pets)
+        {
+            <div class="hs-section">BLACK CLOUD MERCHANT</div>
+            <SettingRow Title="Card labels" Description="Labels over the shop's pet cards in the game: name, level and souls, NEED or MAX. While this tab is open they show as dashed outlines: drag them onto the shop's cards, drag the corner to resize">
+                <ValueSlot><ToggleSwitch Checked="S.ShopOverlay" CheckedChanged="v => Settings.Update(s => s.ShopOverlay = v)" /></ValueSlot>
+            </SettingRow>
+            <SettingRow Title="Fallback timer" Description="The labels follow the shop on screen. Only if Windows cannot show Hawkeye the game's picture do they stay this long instead">
+                <ValueSlot>
+                    <div class="hs-mode">
+                        @foreach (var secs in ShopLabelSeconds)
+                        {
+                            <button type="button" class="@(S.ShopOverlaySeconds == secs ? "is-on" : "")"
+                                    @onclick="() => Settings.Update(s => s.ShopOverlaySeconds = secs)">@(secs < 60 ? $"{secs}s" : $"{secs / 60}m")</button>
+                        }
+                    </div>
+                </ValueSlot>
+            </SettingRow>
+            <div class="hs-actions">
+                <span class="hs-hint">Your pets, the shops and which pet each card is: Extras > Pets. The alert sound: the Sounds tab.</span>
             </div>
         }
         else if (tab == SettingsTab.Sounds)
@@ -376,7 +402,11 @@
     private HawkeyeSettings S => Settings.Current;
     private bool copied;
 
-    protected override void OnInitialized() => Stream.StatusChanged += OnStreamStatus;
+    protected override void OnInitialized()
+    {
+        Stream.StatusChanged += OnStreamStatus;
+        Overlays.SetEditArea(AreaFor(tab));
+    }
     private void OnStreamStatus(object? sender, EventArgs e) => InvokeAsync(StateHasChanged);
     public void Dispose() => Stream.StatusChanged -= OnStreamStatus;
 
@@ -437,9 +467,28 @@
 
     // Tabs (v0.2.42; owner, 2026-11-27: "the settings menu is now very long, so split it into tabs"). The tab you
     // were on is kept while Hawkeye runs.
-    private enum SettingsTab { General, Pvp, Tracker, Sounds, Stream }
+    // Pets tab (v0.2.63): the shop card labels, placed only while it is open.
+    private enum SettingsTab { General, Pvp, Tracker, Pets, Sounds, Stream }
     private static readonly (SettingsTab, string)[] Tabs =
-        [(SettingsTab.General, "General"), (SettingsTab.Pvp, "PvP"), (SettingsTab.Tracker, "Skill tracker"), (SettingsTab.Sounds, "Sounds"), (SettingsTab.Stream, "Streaming")];
+        [(SettingsTab.General, "General"), (SettingsTab.Pvp, "PvP"), (SettingsTab.Tracker, "Skill tracker"), (SettingsTab.Pets, "Pets"), (SettingsTab.Sounds, "Sounds"), (SettingsTab.Stream, "Streaming")];
+
+    // v0.2.63 (owner: "let those appear only if specific tab is selected for those areas instead of all at once"): the
+    // open tab decides which overlays show their outlines to be moved.
+    private static OverlayManager.EditArea AreaFor(SettingsTab t) => t switch
+    {
+        SettingsTab.Tracker => OverlayManager.EditArea.Tracker,
+        SettingsTab.Pvp => OverlayManager.EditArea.Pvp,
+        SettingsTab.Pets => OverlayManager.EditArea.Shop,
+        _ => OverlayManager.EditArea.None,
+    };
+
+    private void SelectTab(SettingsTab t)
+    {
+        tab = t;
+        Overlays.SetEditArea(AreaFor(t));
+    }
+
+    private static readonly int[] ShopLabelSeconds = [15, 30, 60, 120];
 
     // ---- Sounds (v0.2.51; owner, 2026-12-05) ----
     private static readonly (SoundEvent Event, string Title, string Description)[] SoundRows =

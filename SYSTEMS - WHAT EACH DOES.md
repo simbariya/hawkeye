@@ -83,7 +83,7 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   `SideExpanded`, `SideVisible` in MeterViewModel). Icons (v0.2.62): set A, hairline, chosen by the owner from three
   mocked sets (scratchpad `mock/buttons.html`): 1.25px lines, square ends, filled bits `.f`; Extras a 2 x 2 grid,
   History a list, PvP crossed blades, Clear a bin, Settings three sliders, Lock a square shackle; no text glyphs.
-  The header's buttons (lock, settings, minimise, close) only show while the mouse is over the meter (owner chose
+  Since v0.2.63 no close button (Settings > General > Close Hawkeye, `OverlayManager.QuitApp`, or the taskbar); hover comes from Windows' cursor position (`MeterHover`, MainWindow polls every 100 ms; CSS :hover stuck on after the mouse left) and the hidden buttons keep their space (`visibility`), a locked meter always shows its lock. The header's buttons (lock, settings, minimise) only show while the mouse is over the meter (owner chose
   "only on hover" from five mocked layouts; CSS `.shell:not(:hover):not(.alt-held)`), and on a locked meter while Alt
   is held (`alt-held` = `MeterViewModel.LockTip`). Header: boss name (blood red, one line), dummy START/STOP (Start/Stop mode only), fight
   timer ("ready" while waiting for your first hit), Settings, Minimise (v0.2.40: `MeterViewModel.Minimize`, to the taskbar;
@@ -530,10 +530,14 @@ collection is shared by every character; each character has its own shop, refres
 
 ## 7. Settings window
 
-- **Does:** five tabs (v0.2.42; owner: "the settings menu is now very long, so split it into tabs"): General (LOOK,
-  WINDOW: auto-update and opacity, METER, TRAINING DUMMY, STATUS LINE), PvP (PROFILE LINKS: enemy server, ALERTS:
-  Theostones and debuffs on you, ARENA: Defiance), Skill tracker, Sounds (v0.2.51, section 6j), Streaming. The tab is kept while Hawkeye runs
+- **Does:** six tabs (v0.2.42; owner: "the settings menu is now very long, so split it into tabs"): General (LOOK,
+  WINDOW: auto-update, opacity, lock, Close Hawkeye (v0.2.63), METER, TRAINING DUMMY, PING AND STATS), PvP (PROFILE
+  LINKS: enemy server, ALERTS: Theostones and debuffs on you, ARENA: Defiance), Skill tracker, Pets (v0.2.63: shop card
+  labels on/off and fallback timer), Sounds (v0.2.51, section 6j), Streaming. The tab is kept while Hawkeye runs
   (static field). Footer with the Twitch and Ko-fi links. Opens beside the meter, square, drag by its header.
+- **Edit outlines per tab (v0.2.63,** owner: "let those appear only if specific tab is selected for those areas
+  instead of all at once"): `OverlayManager.SetEditArea` (the page calls it on open and on each tab change); Skill
+  tracker = tracker icons, PvP = Theostone and Defiance boxes, Pets = shop card labels, other tabs none.
 - **Files:** `Hawkeye.App/Pages/SettingsPage.razor`, `Pages/Components/`, styles in
   `wwwroot/css/hawkeye.css`, window in `Services/Windowing/BlazorWindow.xaml(.cs)`.
 

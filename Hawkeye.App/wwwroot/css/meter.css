@@ -81,7 +81,12 @@
    mouse is over the meter (owner chose "only on hover" from five mocked layouts), and while Alt is held on a locked
    meter so the lock can be clicked. Away from it the header is the name, the timer and the ping. */
 .meter-btn svg .f, .side-btn svg .f { fill: currentColor; stroke: none; }
-.shell:not(:hover):not(.alt-held) .meter-header .meter-btn { display: none; }
+/* v0.2.63: "is-hover" comes from Windows' cursor position (MeterHover; CSS :hover stayed on after the mouse left), and
+   the buttons keep their place while hidden so nothing shifts when they appear (owner: "make it static"). A locked
+   meter always shows its lock ("lock button static and always visible if it is used"). */
+.shell:not(.is-hover):not(.alt-held) .meter-header .meter-btn { visibility: hidden; }
+.shell.is-locked:not(.alt-held) .meter-header .meter-btn:not(.meter-btn--lock) { visibility: hidden; }
+.shell.is-locked .meter-header .meter-btn.meter-btn--lock { visibility: visible; }
 
 /* The lock (v0.2.58): locked, nothing on the meter takes the mouse but the lock itself, which only gets clicks while
    Alt is held (the window is click-through otherwise). The tip shows while Alt is held. */

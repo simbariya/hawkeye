@@ -147,7 +147,7 @@ html, body {
 }
 
     .hs-tab {
-        padding: 6px 10px 5px;
+        padding: 6px 8px 5px;   /* 8px since v0.2.63: six tabs (Pets added) fit the 420px window */
         border: none;
         border-bottom: 2px solid transparent;
         background: transparent;
@@ -404,6 +404,8 @@ html, body {
 }
 
     .hs-button:hover { background: var(--accent); color: #111; }
+    .hs-button--quit { border-color: #C0504D; color: #E9867F; }   /* Close Hawkeye (v0.2.63) */
+    .hs-button--quit:hover { background: #C0504D; color: #fff; }
 
 .hs-hint { color: var(--dim); font-size: 11px; }
 

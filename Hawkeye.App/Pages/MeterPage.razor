@@ -26,7 +26,7 @@
     The logo sits on the panel's top-left corner, half outside the frame (owner's reference look).
     The window is resized from invisible strips on the right and bottom edges; there is no grip.
 *@
-<div class="shell @vm!.LookClass @(vm.AutoHeight ? "is-auto" : "") @(vm.SideExpanded ? "side-open" : "") @(vm.Locked ? "is-locked" : "") @(vm.TabItems.Count > 0 ? "has-tab" : "") @(vm.LockTip ? "alt-held" : "")">
+<div class="shell @vm!.LookClass @(vm.AutoHeight ? "is-auto" : "") @(vm.SideExpanded ? "side-open" : "") @(vm.Locked ? "is-locked" : "") @(vm.TabItems.Count > 0 ? "has-tab" : "") @(vm.LockTip ? "alt-held" : "") @(vm.Hover ? "is-hover" : "")">
     <img class="meter-logo" src="images/hawkeye-emblem.png" alt="" draggable="false" title="Hawkeye @Branding.Version" @onmousedown="() => vm!.BeginDrag()" />
 
     @* History and Extras: a slim vertical strip down the left side, so the header stays uncluttered. Icons: set A, hairline (v0.2.62, owner picked it from three mocked sets: square ends, 1.25px lines). *@
@@ -97,10 +97,7 @@
                     @onclick="() => vm.Minimize()" @onmousedown:stopPropagation="true">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12h9" /></svg>
             </button>
-            <button type="button" class="meter-btn meter-btn--close" title="Close Hawkeye"
-                    @onclick="() => vm.Close()" @onmousedown:stopPropagation="true">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
-            </button>
+            @* No close button since v0.2.63 (owner: "lose the X button"): Settings > Close Hawkeye, or the taskbar. *@
         </div>
 
         @if (vm.LockTip)

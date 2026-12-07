@@ -3,6 +3,21 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.63 (2026-12-07)
+
+Fixed and changed (owner: "they appear on hover, but dont disappear after. Let's lose the X button ... add another
+button in settings to fully close the app also. Also when the buttons appear everything shifts, make it static or at
+least lock button static and always visible if it is used. Also settings show all overlay including the pet cards, let
+those appear only if specific tab is selected for those areas instead of all at once"):
+- **The header buttons hide again when the mouse leaves.** CSS :hover stayed on (the page is not told the mouse left
+  for the game); Hawkeye now asks Windows where the cursor is ten times a second (`MeterHover`).
+- **Nothing shifts**: the buttons keep their place while hidden. A locked meter always shows its lock.
+- **No close button on the meter.** Settings > General > "Close Hawkeye" quits; so does Close window on the taskbar.
+- **Settings only shows the overlays of the tab you are on**: Skill tracker tab = tracker icons, PvP tab = Theostone
+  and Defiance boxes, new **Pets** tab = the shop card labels (with their on/off and fallback timer).
+Checked: unit tests; a locked test copy (lock shows, the other buttons hidden in place); the six Settings tabs fit the
+window (rendered). Not checked by hand: buttons hiding on mouse-out, the per-tab outlines.
+
 ## v0.2.62 (2026-12-07)
 
 Changed (owner: "the top right corner with buttons is getting pretty cluttered now, and the icons are overall too AI";

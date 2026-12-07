@@ -312,7 +312,7 @@ namespace Hawkeye.App.ViewModels
 
             int fitRows = Math.Clamp(Math.Max(current.Count, sessions.PartySize), 1, MaxFitRows);
 
-            var key = string.Join("|", status) + "|" + string.Join("|", notices) + $"|{duration}|{target}|{fitRows}|{AutoHeight}|{ShowTotals}|{ShowDeaths}|{ShowCombatPower}|{ShowDummyButton}|{sessions.DummyRun}|{ShowingHistory}|{settings.Current.Look}|{pvp.Active}|{pvp.Kills}|{pvp.Deaths}|{pvp.Assists}|{pvp.ApGained}|{pvp.RankGained}|{(pvp.Active ? RankKey() : "")}|{TheostoneKey()}|{arena.Showing}|{ArenaKey()}|{Locked}|{LockTip}";
+            var key = string.Join("|", status) + "|" + string.Join("|", notices) + $"|{duration}|{target}|{fitRows}|{AutoHeight}|{ShowTotals}|{ShowDeaths}|{ShowCombatPower}|{ShowDummyButton}|{sessions.DummyRun}|{ShowingHistory}|{settings.Current.Look}|{pvp.Active}|{pvp.Kills}|{pvp.Deaths}|{pvp.Assists}|{pvp.ApGained}|{pvp.RankGained}|{(pvp.Active ? RankKey() : "")}|{TheostoneKey()}|{arena.Showing}|{ArenaKey()}|{Locked}|{LockTip}|{Hover}";
             if (key != stateKey)
             {
                 Duration = duration;
@@ -515,6 +515,9 @@ namespace Hawkeye.App.ViewModels
 
         /// <summary>Locked and Alt held: the meter shows how to unlock.</summary>
         public bool LockTip => Locked && MeterLock.AltHeld;
+
+        /// <summary>The mouse is over the meter (v0.2.63): the header buttons show.</summary>
+        public bool Hover => MeterHover.Over;
 
         /// <summary>
         /// The lock button, on mouse down (a press is enough; Alt may be let go before the button comes up). Unlocked:

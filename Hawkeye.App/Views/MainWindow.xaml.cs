@@ -39,7 +39,14 @@ namespace Hawkeye.App.Views
             lockTimer.Tick += (_, _) => ApplyLock();
             SourceInitialized += (_, _) => ApplyLock();
             settings.Changed += (_, _) => Dispatcher.BeginInvoke(ApplyLock);
+
+            // Mouse over the meter (v0.2.63, MeterHover): the header buttons show only then.
+            hoverTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+            hoverTimer.Tick += (_, _) => MeterHover.Over = MeterHover.CursorInside(this);
+            hoverTimer.Start();
         }
+
+        private readonly DispatcherTimer hoverTimer;
 
         private readonly DispatcherTimer lockTimer;
 
@@ -96,6 +103,7 @@ namespace Hawkeye.App.Views
         {
             saveBoundsTimer.Stop();
             lockTimer.Stop();
+            hoverTimer.Stop();
             SaveBounds();
             base.OnClosed(e);
         }

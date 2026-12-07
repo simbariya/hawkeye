@@ -26,6 +26,30 @@ namespace Hawkeye.App.Services.Windowing
 
         public bool IsEditMode => settingsWindow is not null;
 
+        /// <summary>
+        /// Which overlays Settings is placing (v0.2.63, owner: "settings show all overlay including the pet cards, let
+        /// those appear only if specific tab is selected for those areas instead of all at once"): the tab open in
+        /// Settings picks one; the others stay as in play.
+        /// </summary>
+        public enum EditArea { None, Tracker, Pvp, Shop }
+        private EditArea editArea = EditArea.None;
+
+        private bool Editing(EditArea area) => IsEditMode && editArea == area;
+
+        /// <summary>The Settings page calls this when it opens and on every tab change.</summary>
+        public void SetEditArea(EditArea area)
+        {
+            if (area == editArea) return;
+            editArea = area;
+            if (!IsEditMode) return;
+            SetIconsEditMode(true);
+            UpdateIconVisibility();
+        }
+
+        /// <summary>Quits Hawkeye (Settings' "Close Hawkeye", v0.2.63), after the click has finished (I8).</summary>
+        public static void QuitApp() =>
+            Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Application.Current.Shutdown());
+
         private readonly CombatSessionManager sessions;
         private readonly DispatcherTimer visibilityTimer;
         private bool iconsShown = true;
@@ -77,13 +101,13 @@ namespace Hawkeye.App.Services.Windowing
         /// </summary>
         private void UpdateIconVisibility()
         {
-            bool show = IsEditMode || settings.Current.TrackerAlwaysVisible || sessions.IsInBossFight(DateTime.Now);
+            bool show = Editing(EditArea.Tracker) || settings.Current.TrackerAlwaysVisible || sessions.IsInBossFight(DateTime.Now);
             iconsShown = show;
             var nowUtc = DateTime.UtcNow;
             foreach (var icon in icons.Values)
             {
                 // Pop-up icons come and go on their own timing, fight or not (v0.2.42); all show while Settings is open.
-                bool want = icon.WantsShown(nowUtc, IsEditMode, show);
+                bool want = icon.WantsShown(nowUtc, Editing(EditArea.Tracker), show);
                 if (want == icon.IsVisible) continue;
                 if (want) { icon.Show(); icon.BringToFront(); }
                 else icon.Hide();
@@ -284,17 +308,18 @@ namespace Hawkeye.App.Services.Windowing
                 var icon = new TrackerIconWindow(id, slot, settings, cooldowns, buffs);
                 icons[id] = icon;
                 icon.Show();
-                icon.SetEditMode(IsEditMode);
-                if (!icon.WantsShown(DateTime.UtcNow, IsEditMode, iconsShown)) icon.Hide();
+                icon.SetEditMode(Editing(EditArea.Tracker));
+                if (!icon.WantsShown(DateTime.UtcNow, Editing(EditArea.Tracker), iconsShown)) icon.Hide();
             }
         }
 
+        /// <summary>Settings opened (true) or closed (false): only the overlays of the open tab's area go into edit mode.</summary>
         private void SetIconsEditMode(bool editMode)
         {
-            foreach (var icon in icons.Values) icon.SetEditMode(editMode);
-            TheostoneWindow?.SetEditMode(editMode);
-            DefianceWindow?.SetEditMode(editMode);
-            ShopWindow?.SetEditMode(editMode);
+            foreach (var icon in icons.Values) icon.SetEditMode(editMode && editArea == EditArea.Tracker);
+            TheostoneWindow?.SetEditMode(editMode && editArea == EditArea.Pvp);
+            DefianceWindow?.SetEditMode(editMode && editArea == EditArea.Pvp);
+            ShopWindow?.SetEditMode(editMode && editArea == EditArea.Shop);
         }
 
         // ------------------------------------------------------------------ helpers
