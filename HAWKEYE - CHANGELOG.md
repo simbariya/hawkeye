@@ -3,6 +3,15 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.64 (2026-12-07)
+
+Fixed (owner: "the pet layour wont go away on the cleric now - the overlay is annoying", "its randomly appearing on
+screen every few sec"):
+- **The shop card labels no longer pop back up after the shop closes.** Once closed, any near match of the "Product
+  list will refresh in" strip brought them back, and on some game scenes that happened every few seconds. Now a closed
+  shop only comes back within 15 s (a cancelled purchase pop-up) and only on a firm match twice in a row; after that it
+  stays closed until the next tab opens or purchase.
+
 ## v0.2.63 (2026-12-07)
 
 Fixed and changed (owner: "they appear on hover, but dont disappear after. Let's lose the X button ... add another

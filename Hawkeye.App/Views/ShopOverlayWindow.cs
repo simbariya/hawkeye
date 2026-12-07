@@ -155,10 +155,10 @@ namespace Hawkeye.App.Views
         // the timer digits beside it are left out). While the screen there still matches it, the shop is open. If the
         // screen cannot be read (a black or flat capture), the old timer (ShopOverlaySeconds) decides instead.
         private static readonly Rect Strip = new(580, -87, 200, 25);
-        private const double SameBelow = 18, TextAbove = 10;
-        private DateTime sessionAt, referenceDue, nextSample, lastMatch;
+        private const double SameBelow = 18, TextAbove = 10, ReopenWithin = 15;
+        private DateTime sessionAt, referenceDue, nextSample, lastMatch, closedAt;
         private byte[]? reference, candidate;
-        private int referenceTries, misses;
+        private int referenceTries, misses, hits;
         private bool useTimer, matched;
 
         /// <summary>Labels on screen now, for the stream page (v0.2.57): where (screen units) and what.</summary>
@@ -174,7 +174,7 @@ namespace Hawkeye.App.Views
                 sessionAt = open.AtUtc;
                 reference = candidate = null;
                 referenceDue = now.AddSeconds(1.2);
-                referenceTries = misses = 0;
+                referenceTries = misses = hits = 0;
                 useTimer = false;
                 matched = true;
                 lastMatch = now;
@@ -201,15 +201,27 @@ namespace Hawkeye.App.Views
                 return true;
             }
 
+            // Closed for a while: stays closed until the next tab opens or purchase (v0.2.64; owner: "its randomly
+            // appearing on screen every few sec": a game scene behind the strip passed for the shop text now and then).
+            if (!matched && now - closedAt > TimeSpan.FromSeconds(ReopenWithin)) return false;
+
             var sample = SampleStrip();
-            if (sample is not null && ScreenSample.Difference(sample, reference) < SameBelow)
+            double diff = sample is null ? double.MaxValue : ScreenSample.Difference(sample, reference);
+            if (diff < SameBelow)
             {
-                misses = 0;
+                // After a close, only a firm match twice in a row brings it back (a cancelled purchase pop-up).
+                if (!matched && (diff >= SameBelow / 2 || ++hits < 2)) return false;
+                hits = misses = 0;
                 lastMatch = now;
                 return matched = true;
             }
-            // Two misses in a row (1 s): closed, or covered (a purchase pop-up); it shows again if the strip comes back.
-            if (++misses >= 2) matched = false;
+            hits = 0;
+            // Two misses in a row (1 s): closed, or covered (a purchase pop-up).
+            if (++misses >= 2 && matched)
+            {
+                matched = false;
+                closedAt = now;
+            }
             return matched;
         }
 
