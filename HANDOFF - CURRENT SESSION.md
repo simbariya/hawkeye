@@ -522,3 +522,4 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   `mock/layouts.png`): ping in the header, FPS/CPU/RAM in a tab under the bottom-right corner only when on (off by
   default for new installs). Rows back to fixed height. Next: owner wants the top-right buttons decluttered and the
   icons less "AI": mock options and let him choose.
+- 0.2.62 (2026-12-07): icon set A (hairline) and header buttons only on hover (owner's picks from scratchpad `mock/buttons.html`). Hover not checked by hand. RecordPackets switched OFF at 10:25 while the owner's Hawkeye was closed (backup `settings-before-recoff.json`).

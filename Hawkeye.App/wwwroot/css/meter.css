@@ -75,7 +75,13 @@
 }
 
     .meter-btn:hover { background: rgba(255, 255, 255, 0.08); }
-    .meter-btn svg { width: 14px; height: 14px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.6; }
+    .meter-btn svg { width: 14px; height: 14px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: square; stroke-linejoin: miter; }
+
+/* Icon set A, hairline (v0.2.62): 1.25px lines with square ends, filled bits marked .f. Header buttons only show while the
+   mouse is over the meter (owner chose "only on hover" from five mocked layouts), and while Alt is held on a locked
+   meter so the lock can be clicked. Away from it the header is the name, the timer and the ping. */
+.meter-btn svg .f, .side-btn svg .f { fill: currentColor; stroke: none; }
+.shell:not(:hover):not(.alt-held) .meter-header .meter-btn { display: none; }
 
 /* The lock (v0.2.58): locked, nothing on the meter takes the mouse but the lock itself, which only gets clicks while
    Alt is held (the window is click-through otherwise). The tip shows while Alt is held. */
@@ -117,7 +123,7 @@
 
 .side-btn { width: 15px; height: 15px; padding: 0; border: none; background: transparent; cursor: pointer; }
     .side-btn:hover { background: rgba(255, 255, 255, 0.08); }
-    .side-btn svg { display: block; width: 13px; height: 13px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.5; }
+    .side-btn svg { display: block; width: 13px; height: 13px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: square; stroke-linejoin: miter; }
 
 .meter-run {
     flex: 0 0 auto;
@@ -223,7 +229,7 @@
 
 /* PvP mode panel (replaces the rows) */
 .side-btn.is-on { color: var(--accent, #8CCFDF) !important; }
-.side-more svg { stroke-width: 1.8; }
+
 /* Unfolded: strip top (logo + 10px) + 5 slots of 21px + margin; the auto-height pass then sizes the window. */
 .shell.side-open .meter { min-height: calc(var(--logo-size) + 88px); }
 .meter-pvp { margin-left: var(--side); padding: 4px 6px 2px; cursor: move; }

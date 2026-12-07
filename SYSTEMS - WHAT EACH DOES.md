@@ -80,7 +80,12 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   all four, the ones that do not fit fold behind a small chevron; clicking it grows the window to
   show them (auto height: a CSS min-height the measure pass picks up; manual: `GrowTo`), clicking
   again folds them (v0.2.14; `hawkeyeSideSlots` / `hawkeyeSideNeed` in index.html, `SideSlots`,
-  `SideExpanded`, `SideVisible` in MeterViewModel). Header: boss name (blood red, one line), dummy START/STOP (Start/Stop mode only), fight
+  `SideExpanded`, `SideVisible` in MeterViewModel). Icons (v0.2.62): set A, hairline, chosen by the owner from three
+  mocked sets (scratchpad `mock/buttons.html`): 1.25px lines, square ends, filled bits `.f`; Extras a 2 x 2 grid,
+  History a list, PvP crossed blades, Clear a bin, Settings three sliders, Lock a square shackle; no text glyphs.
+  The header's buttons (lock, settings, minimise, close) only show while the mouse is over the meter (owner chose
+  "only on hover" from five mocked layouts; CSS `.shell:not(:hover):not(.alt-held)`), and on a locked meter while Alt
+  is held (`alt-held` = `MeterViewModel.LockTip`). Header: boss name (blood red, one line), dummy START/STOP (Start/Stop mode only), fight
   timer ("ready" while waiting for your first hit), Settings, Minimise (v0.2.40: `MeterViewModel.Minimize`, to the taskbar;
   the stream page leaves the meter out while it is minimised), Close. Optional status line AT THE
   BOTTOM (v0.1.3). (The fight total / deaths summary line was removed in v0.1.4.) One row per player, sorted by damage, bar relative to the top

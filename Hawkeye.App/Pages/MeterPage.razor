@@ -26,45 +26,45 @@
     The logo sits on the panel's top-left corner, half outside the frame (owner's reference look).
     The window is resized from invisible strips on the right and bottom edges; there is no grip.
 *@
-<div class="shell @vm!.LookClass @(vm.AutoHeight ? "is-auto" : "") @(vm.SideExpanded ? "side-open" : "") @(vm.Locked ? "is-locked" : "") @(vm.TabItems.Count > 0 ? "has-tab" : "")">
+<div class="shell @vm!.LookClass @(vm.AutoHeight ? "is-auto" : "") @(vm.SideExpanded ? "side-open" : "") @(vm.Locked ? "is-locked" : "") @(vm.TabItems.Count > 0 ? "has-tab" : "") @(vm.LockTip ? "alt-held" : "")">
     <img class="meter-logo" src="images/hawkeye-emblem.png" alt="" draggable="false" title="Hawkeye @Branding.Version" @onmousedown="() => vm!.BeginDrag()" />
 
-    @* History and Extras: a slim vertical strip down the left side, so the header stays uncluttered. *@
+    @* History and Extras: a slim vertical strip down the left side, so the header stays uncluttered. Icons: set A, hairline (v0.2.62, owner picked it from three mocked sets: square ends, 1.25px lines). *@
     <div class="meter-side">
         @* Extras first (v0.2.59, owner: "have extras as the first icon so it's always visible"). *@
         @if (vm.SideVisible > 0)
         {
             <button type="button" class="side-btn" title="Extras: weekly checklist, Odyle and pets on all your characters"
                     @onclick="() => vm!.OpenExtras()" @onmousedown:stopPropagation="true">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="4.5" height="4.5" /><rect x="9" y="2.5" width="4.5" height="4.5" /><rect x="2.5" y="9" width="4.5" height="4.5" /><rect x="9" y="9" width="4.5" height="4.5" /></svg>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM9 9h4v4H9z" /></svg>
             </button>
         }
         @if (vm.SideVisible > 1)
         {
             <button type="button" class="side-btn" title="History: your last 100 fights"
                     @onclick="() => vm!.OpenHistory()" @onmousedown:stopPropagation="true">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.1" /><path d="M8 4.4v3.9l2.7 1.7" /></svg>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.5 4h1M2.5 8h1M2.5 12h1" /></svg>
             </button>
         }
         @if (vm.SideVisible > 2)
         {
             <button type="button" class="side-btn @(vm!.PvpButtonOn ? "is-on" : "")" title="@(vm.PvpButtonOn ? "Back to the DPS meter" : "PvP mode: kills, deaths, assists, AP and rank points; Arena tab inside")"
                     @onclick="() => vm.TogglePvp()" @onmousedown:stopPropagation="true">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5l8 8M13.5 2.5l-8 8M9.5 12.5l3 -3M3.5 9.5l3 3M11 11l2.5 2.5M5 11l-2.5 2.5" /></svg>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13M10.5 13H13v-2.5M3 10.5V13h2.5" /></svg>
             </button>
         }
         @if (vm.SideVisible > 3)
         {
             <button type="button" class="side-btn" title="@(vm.ArenaMode ? "Start the arena wins and losses again" : vm.PvpMode ? "Start the PvP count again" : "Clear: blank the meter until your next fight (fights are kept in History)")"
                     @onclick="() => vm!.Clear()" @onmousedown:stopPropagation="true">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.2 4.5V3h3.6v1.5M4.6 4.5l.7 8.5h5.4l.7-8.5" /></svg>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V2.5h4v2M4.5 4.5l.5 9h6l.5-9" /></svg>
             </button>
         }
         @if (vm.SideFolded || vm.SideExpanded)
         {
             <button type="button" class="side-btn side-more" title="@(vm.SideExpanded ? "Fewer buttons" : "More buttons")"
                     @onclick="() => vm.ToggleSide()" @onmousedown:stopPropagation="true">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="@(vm.SideExpanded ? "M4 10l4-4 4 4" : "M4 6l4 4 4-4")" /></svg>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="@(vm.SideExpanded ? "M4.5 9.5L8 6l3.5 3.5" : "M4.5 6.5L8 10l3.5-3.5")" /></svg>
             </button>
         }
     </div>
@@ -87,16 +87,20 @@
             <button type="button" class="meter-btn meter-btn--lock @(vm.Locked ? "is-on" : "")"
                     title="@(vm.Locked ? "Locked. Hold Alt and click to unlock" : "Lock the meter: it stays put and clicks go through it to the game. To unlock, hold Alt and click the lock")"
                     @onmousedown="e => { if (e.Button == 0) vm.LockPressed(); }" @onmousedown:stopPropagation="true">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7.5" width="9" height="6.5" /><path d="@(vm.Locked ? "M5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5" : "M5.5 7.5V4.5a2.5 2.5 0 0 1 5 0")" /></svg>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7.5" width="9" height="6" /><path d="@(vm.Locked ? "M5.5 7.5v-3h5v3" : "M5.5 7.5v-4h5v1.5")" /></svg>
             </button>
             <button type="button" class="meter-btn meter-btn--settings" title="Settings"
-                    @onclick="() => vm.OpenSettings()" @onmousedown:stopPropagation="true">⚙</button>
+                    @onclick="() => vm.OpenSettings()" @onmousedown:stopPropagation="true">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" /><rect class="f" x="9" y="3" width="2" height="3" /><rect class="f" x="4.5" y="6.5" width="2" height="3" /><rect class="f" x="8" y="10" width="2" height="3" /></svg>
+            </button>
             <button type="button" class="meter-btn meter-btn--min" title="Minimise (click Hawkeye on the taskbar to bring it back)"
                     @onclick="() => vm.Minimize()" @onmousedown:stopPropagation="true">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 11.5h9" /></svg>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12h9" /></svg>
             </button>
             <button type="button" class="meter-btn meter-btn--close" title="Close Hawkeye"
-                    @onclick="() => vm.Close()" @onmousedown:stopPropagation="true">✕</button>
+                    @onclick="() => vm.Close()" @onmousedown:stopPropagation="true">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+            </button>
         </div>
 
         @if (vm.LockTip)

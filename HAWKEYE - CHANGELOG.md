@@ -3,6 +3,17 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.62 (2026-12-07)
+
+Changed (owner: "the top right corner with buttons is getting pretty cluttered now, and the icons are overall too AI";
+after mocks of five button layouts and three icon sets: "go with set A and only on hover"):
+- **New icons** on the meter: thin lines with square ends to match the square corners. Settings is three sliders
+  (no more cog), History a list, Close and Settings no longer text characters.
+- **The header buttons only show while your mouse is over the meter.** Away from it the header is the boss name, the
+  fight timer and the ping, so long names fit. A locked meter shows them while Alt is held.
+Checked: unit tests; screenshots of a locked test copy (buttons hidden, new strip icons). Not checked by hand: the
+buttons appearing on hover (hover itself already works on this window: row tooltips).
+
 ## v0.2.61 (2026-12-07)
 
 Changed (owner, after six mocks: "let's go with 6, but the tab should appear if those values are selected, and by
