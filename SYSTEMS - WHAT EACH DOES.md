@@ -443,7 +443,8 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   into (`App.OnStartup`, `EntityTracker.CurrentUserNamed`), whose server is filled in when a list names them. Rows are
   dragged to a new place (HTML drag and drop, `Move`), hidden with the x (shown again from "Show hidden"), and one per
   server is starred as the main.
-- **Columns:** `ChecklistActivities.All`: Ascension Trial 3 (from the game since v0.2.65), Shugo event 9 (rewards at 3/6/9; from the game since
+- **Columns:** `ChecklistActivities.All` (all but Kinah, Daily Duty, the commands, Morph, Buy and Corridor filled from
+  the game since v0.2.65): Ascension Trial 3 (from the game since v0.2.65), Shugo event 9 (rewards at 3/6/9; from the game since
   v0.2.65), Transcendence 10
   (3/6/10; from the game), Battlefield 3 wins (from the game), Daily Duty 5 (daily, per server), Weekly commands 12 and Abyss commands 20 (per
   server), Morph Odyle and Buy Odyle 4 (20 on the main: the server's 16 extra), Collect Odyle 30 (rewards at 10/20/30,
@@ -477,7 +478,11 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   Battlefield wins (234211600), Collect Odyle (234211300); and Daily Dungeon, which is not a quest but counter 101 of
   0x610B/0x610C (white entries left, read like Nightmare's tickets: `CountersProcessor` > `OdyleTracker` pending reading
   or `OnDailyDungeonUpdate` > `DailyDungeonRead` > `WeeklyChecklist.OnGameDailyDungeon`, shown as 14 minus that, one
-  count per server; blue ones only logged). `ChecklistActivities.FromGame` says which columns the game fills. Old ticks (1) became 30 once (`Data.CollectCounts`). Logged as `[QUEST]` and `[CHECKLIST] ... from
+  count per server; blue ones only logged). Supply Requests daily and weekly count +1 for each FULL card handed in
+  (reward 0xE23F; `SupplyRewardProcessor` > `WeeklyChecklist.OnGameDelivered`), placed on Emergency (daily) or Weekly
+  by the tab ids the board 0xE256 last gave (`SupplyBoard`, `SupplyBoardProcessor`; until a board is seen after
+  Hawkeye starts, a reward is only logged as `[SUPPLY] ... not counted`). Cards done while Hawkeye was off are not
+  known: clicks fill them. `ChecklistActivities.FromGame` says which columns the game fills. Old ticks (1) became 30 once (`Data.CollectCounts`). Logged as `[QUEST]` and `[CHECKLIST] ... from
   the game`.
 
 ## 6j. Sounds (v0.2.51)

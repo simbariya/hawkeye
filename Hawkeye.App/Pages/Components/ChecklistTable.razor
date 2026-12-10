@@ -157,7 +157,7 @@ else
         // Columns the game fills in (v0.2.65): say where the count came from; clicking still works until the next reading.
         string source = !ChecklistActivities.FromGame(a) ? ""
             : mark is { FromGame: true } ? $". From the game, {mark.At.ToLocalTime().ToString("ddd HH:mm", CultureInfo.InvariantCulture)}"
-            : ". Read from the game when you log in or switch character, and as it changes";
+            : ". Filled in from the game";
         return $"{a.Tip}: {v} of {goal}{next}{source}. Click +1, right click -1";
     }
 

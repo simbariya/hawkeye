@@ -9,10 +9,14 @@ Added (owner: "on the weekly checklist - can we make it more automated to track 
 30 odyle is a quest for abyss"; "ideally the tracker tracks 1 by 1"; "this quest is abyss only"; Shugo "should go from
 0/3 to 1/3. The missions go in 3 batches /3 /6 and /9"; "let's do the other events too ... transcendence is 0/3-6-10,
 battlfield wins are probably all trackable the same way"; "1 trial completed"; "also let's track daily dungeon - it is server wide ... we wanna track only the white, not
-the +(blue rechargeable ones)"):
+the +(blue rechargeable ones)"; "on cleric i am currently at 5/10 done daily and 2/10 done weekly"; "you only get
+reward with full card"):
 - **Ascension Trial, Shugo Event, Transcendence, Battlefield wins, Daily Dungeon and Collect Odyle fill in by
   themselves.** Daily Dungeon counts only the 14 white entries (the blue rechargeable ones are left out), one count for
-  the server, read at every login and after every run. Hawkeye reads the game's own quest counters: the whole
+  the server, read at every login and after every run.
+- **Supply Requests count each full card as you hand it in**: Emergency tab on the daily column, Weekly tab on the
+  weekly one. Cards done while Hawkeye was closed are not known (the game does not say which cards are full): click
+  those as before. Right after Hawkeye starts, change zone once so it learns the board. Hawkeye reads the game's own quest counters: the whole
   list at every login and character switch (`0x5683`), and each change the moment it happens (`0x5684`, one per Odyle
   gathered, one at the end of a Shugo run). Because it is the game's count, Odyle gathered outside the Abyss does not
   move it. Clicking still works and lasts until the next reading; the box tip says when the game last set it.
@@ -22,7 +26,8 @@ Checked: unit tests; the owner's recordings replayed through the new reader: 202
 time on the main, alts 0; 2026-12-10 14 to 20 as the owner called them out; Shugo 0 to 1 at the end of today's run, and
 the 12-06 runs (5 to 6, alts 4, 9 with all three rewards); Transcendence and Battlefield matched to the owner's own
 ticks of the 12-02 week on four and three characters; Ascension 0 to 1 at the end of the owner's trial; Daily Dungeon 0 (+18) at login and 0 (+17) after the owner's blue
-run, as called out. Not checked: Daily Dungeon's white entries other than 0 (the first login after Wednesday's reset
+run, as called out; Supply Requests 5 to 7 daily and 2 to 4 weekly from the four real full-card messages, matching
+the owner's screenshots of both tabs. Not checked: Daily Dungeon's white entries other than 0 (the first login after Wednesday's reset
 should show 0/14), Transcendence and Battlefield live, a gather outside the Abyss (expected: no
 change), the other faction's quest numbers, the boxes in the real window.
 

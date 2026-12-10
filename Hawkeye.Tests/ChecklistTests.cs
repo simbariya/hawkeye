@@ -474,6 +474,49 @@ public class ChecklistTests : IDisposable
         Assert.Null(NightmareParser.ParseUpdate(Convert.FromHexString(hex)));
     }
 
+    // Supply Requests (v0.2.65). The board as sent at the owner's zone change 2026-12-10 16:05 (tab and card numbers and
+    // delivered counts only), and the four full cards' rewards handed in after it.
+    private static byte[] SupplyBoardFixture() =>
+        Convert.FromHexString(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "supply-board-1210.hex")).Trim());
+
+    private const string WeeklyReward1 = "233FE26D6E520005720F00000000000237337037240400002333703722100000";      // 16:21:49
+    private const string DailyReward1 = "233FE2646E5200706D0F000000000002373370378601000023337037FA050000";       // 16:21:52, "390 / 1.5K"
+    private const string DailyReward2 = "233FE2646E52006F6D0F000000000002373370378601000023337037FA050000";       // 16:23:38
+    private const string WeeklyReward2 = "233FE26D6E5200FA710F000000000002373370375A05000023337037D2140000";      // 16:28:55
+
+    [Fact]
+    public void TheSupplyBoard_SaysWhichTabIsDailyAndWhichWeekly()
+    {
+        var tabs = SupplyRequestParser.ParseBoard(SupplyBoardFixture());
+        Assert.Equal(5402212, tabs[SupplyRequestParser.Emergency]);
+        Assert.Equal(5402221, tabs[SupplyRequestParser.Weekly]);
+        Assert.Equal([5403141, 5403131], [tabs[3], tabs[4]]);
+        Assert.Empty(SupplyRequestParser.ParseBoard(Convert.FromHexString(WeeklyReward1)));
+    }
+
+    [Fact]
+    public void FullSupplyCards_CountOnTheirColumn_Once()
+    {
+        // Owner: "on cleric i am currently at 5/10 done daily and 2/10 done weekly"; then one of each, another daily and
+        // another weekly: 7/10 and 4/10 (both checked on the owner's screenshots).
+        var board = new SupplyBoard();
+        Assert.Null(board.ColumnFor(5402212, 1));                 // no board seen yet: not placed
+        board.OnBoard(SupplyRequestParser.ParseBoard(SupplyBoardFixture()));
+        var c = New();
+        c.OnCharacterList(CharacterListParser.Parse(List(("Alpha", 1304, 45))));
+        var id = c.Characters.Single().Id;
+        for (int i = 0; i < 5; i++) c.Step(id, "supply-day", 1);
+        for (int i = 0; i < 2; i++) c.Step(id, "supply-week", 1);
+        foreach (var hex in new[] { WeeklyReward1, DailyReward1, DailyReward2, WeeklyReward2, DailyReward2 })   // the last: a repeat
+        {
+            var r = SupplyRequestParser.ParseReward(Convert.FromHexString(hex))!.Value;
+            if (board.ColumnFor(r.Tab, r.Card) is { } column) c.OnGameDelivered("Alpha", column);
+        }
+        Assert.Equal(7, c.Value(id, ChecklistActivities.Find("supply-day")!));
+        Assert.Equal(4, c.Value(id, ChecklistActivities.Find("supply-week")!));
+        Assert.True(c.Mark(id, ChecklistActivities.Find("supply-week")!)!.FromGame);
+    }
+
     [Fact]
     public void AnOldCollectTick_IsThirtyNow()
     {

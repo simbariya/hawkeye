@@ -533,7 +533,11 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   (list at login/switch) / 0x5684 (each change); Daily Dungeon from counter 101 of 0x610B/0x610C (white entries left;
   14 minus that, per server). Protocol skill "Quest counters" and "Counter 101", SYSTEMS 6i "From the game".
   Transcendence and Battlefield were matched to the owner's own ticks of the 12-02 week, not seen live; Daily Dungeon's
-  white seen only at 0 (check the first login after Wednesday's reset reads 14 left = 0/14). Owner's ground truth: Collect 14 then 20 (recording
+  white seen only at 0 (check the first login after Wednesday's reset reads 14 left = 0/14).
+- Supply Requests: +1 per full card's reward 0xE23F, Emergency/Weekly told apart by the tab ids of the last board
+  0xE256 (protocol skill "Abyss Supply Requests"). Base counts from before Hawkeye ran are NOT readable (the board has
+  items delivered, not items needed); possible next step: learn each card's need from the public game data, or count
+  cards whose delivered count equals a need seen at a reward. Owner's ground truth: Collect 14 then 20 (recording
   `PacketLogs\packets_20261210_155323.txt`), Shugo 0 to 1 at 16:05. Replay harness: scratchpad `qreplay/` (real
   TcpStreamBuffer + PacketProcessor + QuestProgressParser over the recordings) and `qreplay/all.py` (every counter that
   moved, list-to-list diffs; drop the minute tickers). The same method maps any other checklist column: the owner

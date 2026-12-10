@@ -295,6 +295,29 @@ namespace Hawkeye.Engine.Services.Checklist
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
+        /// <summary>
+        /// One more done, seen in the game (a full Supply Request card's reward, v0.2.65): +1 like a click, marked as from
+        /// the game, for the character you are on. Cards done while Hawkeye was not running are not known: clicks fill them.
+        /// </summary>
+        public void OnGameDelivered(string name, string activityId)
+        {
+            if (string.IsNullOrWhiteSpace(name) || name.StartsWith("Player_", StringComparison.Ordinal)) return;
+            if (ChecklistActivities.Find(activityId) is not { } a) return;
+            int next;
+            lock (gate)
+            {
+                var c = data.Characters.FirstOrDefault(x => x.Name == name);
+                if (c is null) data.Characters.Add(c = new ChecklistCharacter { Name = name });
+                var now = UtcNow();
+                next = Math.Clamp(ValueLocked(c, a, now) + 1, 0, a.GoalFor(IsMainLocked(c)));
+                data.Marks[Key(c, a)] = new ChecklistMark { Value = next, At = now, FromGame = true };
+                TodayLocked(now).Values[Key(c, a)] = next;
+                QueueSave();
+            }
+            logger.LogInformation("[CHECKLIST] {Name}: {Activity} {Value} (a full card handed in)", name, activityId, next);
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
         /// <summary>Adds <paramref name="delta"/> (click +1, right click -1), kept between 0 and the goal.</summary>
         public void Step(Guid character, string activityId, int delta)
         {

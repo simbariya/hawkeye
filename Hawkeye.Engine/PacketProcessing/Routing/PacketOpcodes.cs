@@ -42,4 +42,6 @@ public static class PacketOpcodes
     public const ushort ShopBought = 0x5695;         // 95 56  (an item bought from that shop)
     public const ushort QuestList = 0x5683;          // 83 56  (every quest counter, at login / switch; v0.2.65)
     public const ushort QuestUpdate = 0x5684;        // 84 56  (a quest counter moved, e.g. an Odyle gathered)
+    public const ushort SupplyBoard = 0xE256;        // 56 E2  (Abyss Supply Requests: tabs and cards, at login / zone change; v0.2.65)
+    public const ushort SupplyReward = 0xE23F;       // 3F E2  (a full supply card's reward)
 }

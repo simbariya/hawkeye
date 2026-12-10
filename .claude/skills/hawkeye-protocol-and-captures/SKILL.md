@@ -53,7 +53,8 @@ it. Everything marked "unknown" in the code is genuinely unknown. Verify, never 
 | `0x8D04` | EntityDeath | Deaths |
 | `0x9702` | PartyInfo | Party members |
 | `0x5100` | SkillList | Your skills with their levels (v0.2.34) |
-| `0x5683`, `0x5684` | QuestList, QuestUpdate | Quest counters: Collect Odyle on the checklist (v0.2.65) |
+| `0x5683`, `0x5684` | QuestList, QuestUpdate | Quest counters: the checklist's weekly columns (v0.2.65) |
+| `0xE256`, `0xE23F` | SupplyBoard, SupplyReward | Abyss Supply Requests: tab ids; a full card handed in (v0.2.65) |
 
 ## 4. Known layouts (after length + opcode)
 
@@ -295,6 +296,24 @@ Owner gathering Odyle for the weekly Abyss quest and calling out the count (14, 
 - Other counters: 230111000 and 230210900 tick every minute online (play time?), 301100300 too; not used.
 - Whether every character and faction uses the same quest id: the owner's alts (same account) do. Not checked: the other
   faction.
+
+### Abyss Supply Requests `0xE256` / `0xE23E` / `0xE23F` (found 2026-12-10, v0.2.65)
+
+Owner on a character at 5/10 daily and 2/10 weekly, handing in one of each, another daily, another weekly, with
+screenshots of the Emergency and Weekly tabs; "you only get reward with full card".
+- **0xE256, the board** (~1.7 KB), at every login, switch and zone change: 4 tabs, each `[u32 tab id][u8 place:
+  1 Emergency (the daily 10), 2 Weekly, 3 Regular: Craft, 4 Regular: Boss][0x68 ...][0x67 ...][u8 card count]`, then
+  12-byte cards `[u32 tab id][u32 card][u32 items delivered]`. Stray bytes sit between some records (as in the shop
+  messages). Tab ids change each period (12-06: 5402115 / 5402121; 12-10: 5402212 / 5402221); Craft 5403141 and Boss
+  5403131 did not. The delivered count does NOT say if a card is full: cards need 2 to 20 items (screenshots: 3/3, 2/2,
+  20/20, 0/7, 4/10), and nothing in the message gives the need.
+- **0xE23E, a hand-in**: `[u16 0][u32 tab][u32 card][u32 items][01][u8 n][n x 13 bytes]`.
+- **0xE23F, the reward, only for a full card**: `[u32 tab][u32 card][u32 0][u8 n][n x (u32 item, u32 amount)]`.
+  Emergency Blacksmith Weapon paid 390 and 1,530 (card "390 / 1.5K"). Hawkeye counts these (`SupplyRequests.cs`).
+- Not usable: counters 8 and 11 of 0x610B read 5 and 2 (the same as the supply counts) but did not change after
+  three hand-ins and a switch; quest counters 300100500 (+1 per Emergency card), 300100600 (+1 per Weekly card) and
+  300100800 are achievements capped at 300 / 60 / 100 (the main sits at the caps).
+- 0xE262 (121 bytes) comes at login and as the board opens; it did not change with hand-ins.
 
 ## 5. Record a fight, replay it, test a decoder
 

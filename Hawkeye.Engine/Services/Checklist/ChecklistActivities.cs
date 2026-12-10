@@ -45,8 +45,8 @@ namespace Hawkeye.Engine.Services.Checklist
         /// <summary>Filled from the game's counter 101 (v0.2.65), not a quest: <see cref="WeeklyChecklist.OnGameDailyDungeon"/>.</summary>
         public const string DailyDungeonId = "daily-dungeon";
 
-        /// <summary>A column the game fills in (v0.2.65): a quest counter, or Daily Dungeon's entries.</summary>
-        public static bool FromGame(ChecklistActivity a) => a.QuestId > 0 || a.Id == DailyDungeonId;
+        /// <summary>A column the game fills in (v0.2.65): a quest counter, Daily Dungeon's entries, or Supply Requests (counted as handed in).</summary>
+        public static bool FromGame(ChecklistActivity a) => a.QuestId > 0 || a.Id is DailyDungeonId or "supply-day" or "supply-week";
 
         public static readonly IReadOnlyList<ChecklistActivity> All =
         [
@@ -66,14 +66,14 @@ namespace Hawkeye.Engine.Services.Checklist
             // Owner, 2026-11-28: "there are always 10 daily and 10 weekly ... have a tracker for 0/10" (v0.2.46; a tick before).
             // Owner, 2026-11-28: "daily dungeon which is 14/14 entries renewed every week, so it's a weekly check to do all 14".
             new("daily-dungeon", Weekly, "Daily Dungeon", "Daily Dungeon: 14 white entries a week for the server, shared by all your characters there (blue ones not counted). Read from the game", ChecklistReset.Weekly, ChecklistScope.Shared, 14),
-            new("supply-week", Weekly, "Supply Requests", "Weekly supply requests: 10", ChecklistReset.Weekly, ChecklistScope.Character, 10),
+            new("supply-week", Weekly, "Supply Requests", "Weekly supply requests (Weekly tab): 10. Each full card counts as you hand it in; click for ones done while Hawkeye was off", ChecklistReset.Weekly, ChecklistScope.Character, 10),
             new("morph", Odyle, "Morph", "Morph Odyle: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
             new("shop", Odyle, "Buy", "Buy Odyle from the shop: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
             // v0.2.65 (owner, 2026-12-10: "can we make it more automated ... gather 30 odyle is a quest for abyss"; "there
             // are 3 levels /10 /20 and /30"): a count to 30, read from the game's quest counter 234211300.
             new("collect", Odyle, "Collect", "Collect Odyle quest: 30, rewards at 10, 20 and 30. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 30, Milestones: [10, 20, 30], QuestId: 234211300),
             new("kinah", Daily, "Kinah 1M", "Farmed the daily 1 million Kinah cap", ChecklistReset.Daily, ChecklistScope.Character, 1),
-            new("supply-day", Daily, "Supply Requests", "Daily supply requests: 10", ChecklistReset.Daily, ChecklistScope.Character, 10),
+            new("supply-day", Daily, "Supply Requests", "Daily supply requests (Emergency tab): 10. Each full card counts as you hand it in; click for ones done while Hawkeye was off", ChecklistReset.Daily, ChecklistScope.Character, 10),
             new("duty", MainOnly, "Daily Duty", "Daily Duty quests: 5 a day for the server", ChecklistReset.Daily, ChecklistScope.Server, 5),
             new("commands", MainOnly, "Commands", "Weekly commands: 12 a week for the server", ChecklistReset.Weekly, ChecklistScope.Server, 12),
             new("abyss", MainOnly, "Abyss Commands", "Weekly Abyss commands: 20 a week for the server", ChecklistReset.Weekly, ChecklistScope.Server, 20),

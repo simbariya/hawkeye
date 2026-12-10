@@ -62,6 +62,7 @@ namespace Hawkeye.App
                     services.AddSingleton<IEncounterHistory, EncounterHistory>();
                     services.AddSingleton<CombatSessionManager>();
                     services.AddSingleton<Hawkeye.Engine.Services.Odyle.OdyleTracker>();
+                    services.AddSingleton<Hawkeye.Engine.Services.Checklist.SupplyBoard>();
                     services.AddSingleton<Hawkeye.Engine.Services.Pets.PetTracker>();
                     services.AddSingleton<Hawkeye.Engine.Services.Pvp.PvpTracker>();
                     services.AddSingleton<Hawkeye.Engine.Services.Arena.ArenaTracker>();
