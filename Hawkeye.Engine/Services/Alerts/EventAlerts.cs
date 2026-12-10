@@ -37,8 +37,12 @@ namespace Hawkeye.Engine.Services.Alerts
     /// </summary>
     public sealed class CubeWatcher
     {
-        /// <summary>The game's object code for a hidden cube (2026-11-26, five openings in four recordings).</summary>
-        public static readonly HashSet<uint> CubeCodes = [1200039];
+        /// <summary>
+        /// The game's object codes for hidden cubes: 1200039 (2026-11-26, five openings in four recordings) and 1200041, a
+        /// cube under water (v0.2.67; owner, 2026-12-10: "fix that cubes underwater have not been showing before", then
+        /// "near one now, see it underwater": it came into view at 17:36:20, never in any earlier recording).
+        /// </summary>
+        public static readonly HashSet<uint> CubeCodes = [1200039, 1200041];
 
         /// <summary>A cube with no "out of view" or "opened" after it (a missed message, a teleport) stops showing after this.</summary>
         public static readonly TimeSpan MaxShown = TimeSpan.FromMinutes(2);

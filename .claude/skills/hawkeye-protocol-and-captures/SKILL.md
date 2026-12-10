@@ -305,8 +305,9 @@ Owner gathering Odyle for the weekly Abyss quest and calling out the count (14, 
   20373). Hawkeye reads only entity and code (`CubeWatcher.ParseAppear`), never the position.
 - **0x3635** `[entity][reason]`: 01 = out of view range, other = gone. **0x3638** `[object][who][01]` someone starts
   opening; **0x363A** opening finished (by anyone); **0x8D6D** `[entity]` used up.
-- Cubes under water were never shown by the old finder: another code, not found yet. To find it: record while near
-  one and note the time; list the 0x3634 codes that appear then (scratchpad 2026-12-10 `qscan` + a codes script).
+- **Cube under water = code 1200041** (v0.2.67): owner "near one now, see it underwater" at 17:36, recording 2026-12-10
+  17:36:20; in no earlier recording. Found by listing every 0x3634 code since 17:30 (scratchpad `qreplay/codes.py`).
+  Other codes may exist (e.g. 1200040): the same method finds them.
 - Other codes opened often in recordings (gathering etc.): 1100045, 1100046, 1100048, 1500000, 1590001, 1402033-35.
 
 ### Abyss Supply Requests `0xE256` / `0xE23E` / `0xE23F` (found 2026-12-10, v0.2.65)

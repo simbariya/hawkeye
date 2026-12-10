@@ -561,9 +561,9 @@ visual cue".
   before each UTC hour, Open for the first 3 minutes of the hour. The sound (`SoundEvent.ShugoEvent`) plays as Soon
   starts, whether or not the tile is on.
 - **Cubes:** `CubeWatcher` (singleton) from `CubeProcessors`: 0x3634 object appeared with code in `CubeCodes`
-  (1200039) = in view; 0x3635 / 0x363A / 0x8D6D for that entity = gone; nothing heard for 2 min = gone. `Appeared`
+  (1200039, and 1200041 under water since v0.2.67) = in view; 0x3635 / 0x363A / 0x8D6D for that entity = gone; nothing heard for 2 min = gone. `Appeared`
   (first cube in view) plays `SoundEvent.CubeNearby` (`App.OnStartup`). No position, distance or direction is read
-  (the dev build's direction finder is retired). Cubes under water were never shown: their code is not known yet.
+  (the dev build's direction finder is retired).
 - **Shows:** `Views/EventAlertWindow` (plain WPF, topmost, click-through, Theostone "Scope" tiles: ring, tag, word,
   main): Shugo amber "Starts in m:ss" with the ring running down, green "Open now m:ss to enter"; cube blue "Hidden
   cube / Look around". Edit mode (Settings > Alerts, `OverlayManager.EditArea.Alerts`) shows samples, drag saves

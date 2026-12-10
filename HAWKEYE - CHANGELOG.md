@@ -3,6 +3,14 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.67 (2026-12-10)
+
+Fixed (owner: "fix that cubes underwater have not been showing before"; then "near one now, see it underwater"):
+- **Cubes under water now show "Cube nearby" too.** Root cause: an underwater cube is a different game object (code
+  1200041, next to the usual 1200039), and only the usual code was known. It came into view at 17:36:20 in the
+  owner's recording, the moment he called it out, and appears in no earlier recording.
+Checked: unit test with that real message. Not checked: the tile on screen at an underwater cube.
+
 ## v0.2.66 (2026-12-10)
 
 Added and changed (owner: "tidy up Extras, let's display total odyle in the checklist, and let's add Alerts tab which

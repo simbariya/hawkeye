@@ -27,6 +27,17 @@ public class AlertTests
     private const string CubeOutOfView = "0C3536959F01010100";
 
     [Fact]
+    public void ACubeUnderWater_IsACubeToo()
+    {
+        // The owner, 2026-12-10 17:36: "near one now, see it underwater" (recording, 17:36:20).
+        var o = CubeWatcher.ParseAppear(Convert.FromHexString("3D3436C5D2010400A94F1200A3BBEC47D3D9BD4786B36346000000000000000001010143159360A201000000000000000000005C8A9044070000"))!.Value;
+        Assert.Equal(1200041u, o.Code);
+        var cubes = new CubeWatcher(() => At(17, 36));
+        cubes.OnObjectAppeared(o.Entity, o.Code);
+        Assert.Equal(1, cubes.InView);
+    }
+
+    [Fact]
     public void ACube_ShowsWhileInView_AndNothingElseDoes()
     {
         var t = At(21, 5);

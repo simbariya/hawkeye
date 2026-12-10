@@ -574,4 +574,6 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 - NEXT (owner): Daily Duty "tomorrow" (2026-12-11) and the weekly commands after the next reset (Wed 2026-12-16), the
   same way: record, the owner does one and calls out the count, diff the quest counters (`qreplay/all.py`).
 - 0.2.66 commit ccce1af is local only: push and publish on the owner's word.
+- 0.2.66 RELEASED (pushed, GitHub v0.2.66). 0.2.67: underwater cube code 1200041 (owner near one at 17:36:20).
+  RecordPackets still ON: turn it OFF when the owner next closes Hawkeye (he is done with the cube).
 
