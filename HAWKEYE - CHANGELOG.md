@@ -3,6 +3,33 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.66 (2026-12-10)
+
+Added and changed (owner: "tidy up Extras, let's display total odyle in the checklist, and let's add Alerts tab which
+will include shugo alerts - allowed to enable disable and choose how many minutes before the event it will appear.
+And let's add cube alerts there, but ditch the whole direction thing, let's just notify the user that a cube is nearby
+instead of directions, that way it's fair and equal to the sound a user hears, just a visual cue ... Let's move other
+alerts like godstones, defiance etc all into the alerts"; "check if i mostly filled all the pets, so others get my list
+instead of having unknown"):
+- **Settings > Alerts** (was Sounds): every alert with its look and its sound together: Shugo Event, hidden cubes,
+  Theostones and debuffs, enemy Defiance, skill ready, pet in the shop. The PvP tab keeps only the profile links.
+- **Shugo Event alert**: a tile counting down to the event (every hour on the hour) from 1, 2, 3, 5 or 10 minutes
+  before, then green while the 3 minutes to enter are open. On/off, how early, its own sound.
+- **Cube nearby**: a tile while a hidden cube is in view, from the moment the game plays its own cube sound until it
+  leaves view or someone opens it. Nothing about where it is: just the visual cue for the sound. On/off, own sound.
+  Both tiles sit in one new alert box you drag on the Alerts tab, in the Theostone style, with a size choice.
+- **Extras is three tabs**: the Odyle tab is gone; each character's Odyle (with the extra pool, ~ when refills were
+  added since) is a column on the weekly checklist, with the total of all shown characters in its heading, and the
+  next refill in the window's header. Extras opens wide enough for the whole checklist. Pets follow the checklist's
+  order and hidden rows.
+- **Shop pets known to everyone**: 106 shop items the owner linked (60 by purchases, 46 picks) are now built in, so
+  195 of the 200 pets have a known item (missing: Drana Slime, Drana Mutant Brute, Lesser Earth Spirit, Silver Blade
+  Rotan, Agrint). Drana Mutant has two items (a purchase proved the second).
+Checked: unit tests (Shugo times, the real cube message from a recording, the pet table); Extras and Settings rendered
+off-screen from copies of the owner's files; the alert tiles drawn off-screen. Not checked: the cube tile in game,
+cubes under water (not shown before: their object code is not known yet), the Shugo tile at a real hour, the alert
+box on the stream page (it is not there).
+
 ## v0.2.65 (2026-12-10)
 
 Added (owner: "on the weekly checklist - can we make it more automated to track certain activities? For example gather

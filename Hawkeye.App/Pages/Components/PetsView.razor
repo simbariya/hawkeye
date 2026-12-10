@@ -3,6 +3,7 @@
 @implements IDisposable
 @inject PetTracker Pets
 @inject Hawkeye.Engine.Services.Odyle.OdyleTracker Odyle
+@inject Hawkeye.Engine.Services.Checklist.WeeklyChecklist Checklist
 @inject Hawkeye.Engine.Services.Entity.EntityTracker Entities
 @inject Hawkeye.Engine.Settings.ISettingsService Settings
 
@@ -152,7 +153,8 @@ else
 
     private void Load()
     {
-        var order = Odyle.Characters.Select((c, i) => (c.Name, i, c.Hidden)).ToDictionary(x => x.Name, x => (x.i, x.Hidden));
+        // v0.2.66: in the checklist's order with its hidden rows (the Odyle tab, which set them before, is gone).
+        var order = Checklist.Characters.Select((c, i) => (c.Name, i, c.Hidden)).GroupBy(x => x.Name).ToDictionary(g => g.Key, g => (g.First().i, g.First().Hidden));
         shops = Pets.Shops
             .Where(s => !(order.TryGetValue(s.Name, out var o) && o.Hidden))
             .OrderBy(s => order.TryGetValue(s.Name, out var o) ? o.i : int.MaxValue).ThenBy(s => s.Name)

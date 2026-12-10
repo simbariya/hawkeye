@@ -13,6 +13,10 @@ namespace Hawkeye.Engine.Services.Sounds
         SkillReady,
         /// <summary>A Black Cloud Merchant tab you opened has a pet you still need (v0.2.53).</summary>
         PetInShop,
+        /// <summary>The Shugo Event alert came up (v0.2.66).</summary>
+        ShugoEvent,
+        /// <summary>A hidden cube came into view (v0.2.66).</summary>
+        CubeNearby,
     }
 
     /// <summary>

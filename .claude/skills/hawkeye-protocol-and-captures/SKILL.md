@@ -297,6 +297,18 @@ Owner gathering Odyle for the weekly Abyss quest and calling out the count (14, 
 - Whether every character and faction uses the same quest id: the owner's alts (same account) do. Not checked: the other
   faction.
 
+### Objects and hidden cubes `0x3634` / `0x3635` / `0x363A` / `0x8D6D` (found 2026-11-26, public since v0.2.66)
+
+- **0x3634, an object comes into view**: `[len][op][entity varint][u16 0x0004][u32 object code][f32 x][f32 y][f32 z]...`.
+  Hidden cube = code **1200039** (owner's recording 2026-11-26: it appeared 9 s before he opened it, the moment the game
+  plays its cube sound; opened 5 more times in older recordings). The 2026-12-06 recording has one (21:05:44, entity
+  20373). Hawkeye reads only entity and code (`CubeWatcher.ParseAppear`), never the position.
+- **0x3635** `[entity][reason]`: 01 = out of view range, other = gone. **0x3638** `[object][who][01]` someone starts
+  opening; **0x363A** opening finished (by anyone); **0x8D6D** `[entity]` used up.
+- Cubes under water were never shown by the old finder: another code, not found yet. To find it: record while near
+  one and note the time; list the 0x3634 codes that appear then (scratchpad 2026-12-10 `qscan` + a codes script).
+- Other codes opened often in recordings (gathering etc.): 1100045, 1100046, 1100048, 1500000, 1590001, 1402033-35.
+
 ### Abyss Supply Requests `0xE256` / `0xE23E` / `0xE23F` (found 2026-12-10, v0.2.65)
 
 Owner on a character at 5/10 daily and 2/10 weekly, handing in one of each, another daily, another weekly, with
@@ -337,5 +349,6 @@ screenshots of the Emergency and Weekly tabs; "you only get reward with full car
 - 2026-11-26: group members' CP in 0x9702; 0x3656 read.
 - 2026-11-26: buff message layout corrected (caster, 0x382B), no-damage Theostone procs, potions.
 - 2026-12-06: pets and the Black Cloud Merchant (0x9000, 0x900D/E, 0x9010, 0x5691, 0x5695).
+- 2026-12-10: objects and hidden cubes section (v0.2.66, the public cube alert).
 - 2026-12-10: quest counters 0x5683 / 0x5684 (Collect Odyle 234211300, Shugo Event 234211700,
   Transcendence 232210900, Battlefield 234211600, Ascension 234210800), 0x568A seen.

@@ -29,9 +29,10 @@ namespace Hawkeye.App.Services.Windowing
         /// <summary>
         /// Which overlays Settings is placing (v0.2.63, owner: "settings show all overlay including the pet cards, let
         /// those appear only if specific tab is selected for those areas instead of all at once"): the tab open in
-        /// Settings picks one; the others stay as in play.
+        /// Settings picks one; the others stay as in play. Alerts (v0.2.66, was Pvp): the Theostone, Defiance and event
+        /// alert boxes, all on Settings > Alerts.
         /// </summary>
-        public enum EditArea { None, Tracker, Pvp, Shop }
+        public enum EditArea { None, Tracker, Alerts, Shop }
         private EditArea editArea = EditArea.None;
 
         private bool Editing(EditArea area) => IsEditMode && editArea == area;
@@ -63,6 +64,7 @@ namespace Hawkeye.App.Services.Windowing
         /// <summary>The Theostone alert window (v0.2.19), for streamer mode. UI thread only.</summary>
         public TheostoneAlertWindow? TheostoneWindow { get; private set; }
         public DefianceAlertWindow? DefianceWindow { get; private set; }
+        public EventAlertWindow? EventWindow { get; private set; }
         /// <summary>Labels over the Black Cloud Merchant's cards (v0.2.56).</summary>
         public ShopOverlayWindow? ShopWindow { get; private set; }
 
@@ -89,6 +91,9 @@ namespace Hawkeye.App.Services.Windowing
             TheostoneWindow.Show();
             DefianceWindow = new DefianceAlertWindow(settings, services.GetRequiredService<Hawkeye.Engine.Services.Arena.ArenaTracker>());
             DefianceWindow.Show();
+            EventWindow = new EventAlertWindow(settings, services.GetRequiredService<Hawkeye.Engine.Services.Alerts.CubeWatcher>(),
+                services.GetRequiredService<Hawkeye.App.Services.SoundService>());
+            EventWindow.Show();
             // Hidden until a shop tab opens (it shows and hides itself).
             ShopWindow = new ShopOverlayWindow(settings, services.GetRequiredService<Hawkeye.Engine.Services.Pets.PetTracker>());
             SyncIcons();
@@ -137,6 +142,7 @@ namespace Hawkeye.App.Services.Windowing
                 foreach (var icon in icons.Values) icon.BringToFront();
                 TheostoneWindow?.BringToFront();
                 DefianceWindow?.BringToFront();
+                EventWindow?.BringToFront();
                 ShopWindow?.BringToFront();
             };
             settingsWindow.Closed += (_, _) =>
@@ -199,7 +205,7 @@ namespace Hawkeye.App.Services.Windowing
         }
 
         /// <summary>Extras: the weekly checklist and every character's Odyle. Resizable since v0.2.44 (the checklist is wide).</summary>
-        public void OpenExtras() => OpenPage(typeof(ExtrasPage), 1064, 400, resizable: true);
+        public void OpenExtras() => OpenPage(typeof(ExtrasPage), 1240, 420, resizable: true);   // v0.2.66: the checklist with its Odyle column fits
 
         public void ClosePage(Type page)
         {
@@ -317,8 +323,9 @@ namespace Hawkeye.App.Services.Windowing
         private void SetIconsEditMode(bool editMode)
         {
             foreach (var icon in icons.Values) icon.SetEditMode(editMode && editArea == EditArea.Tracker);
-            TheostoneWindow?.SetEditMode(editMode && editArea == EditArea.Pvp);
-            DefianceWindow?.SetEditMode(editMode && editArea == EditArea.Pvp);
+            TheostoneWindow?.SetEditMode(editMode && editArea == EditArea.Alerts);
+            DefianceWindow?.SetEditMode(editMode && editArea == EditArea.Alerts);
+            EventWindow?.SetEditMode(editMode && editArea == EditArea.Alerts);
             ShopWindow?.SetEditMode(editMode && editArea == EditArea.Shop);
         }
 

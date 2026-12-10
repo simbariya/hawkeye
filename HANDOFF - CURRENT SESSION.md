@@ -555,3 +555,17 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 - Next asked features: more checklist columns from the game (Ascension, Transcendence, battlefield, supply requests,
   Daily Duty, commands); the checklist mismatch highlight is mostly moot for columns the game fills.
 - UpdateInstallerTests.WaitsForTheAppToExit failed 2 of 3 runs alone while the game ran (timing, pre-existing).
+
+## CHECKPOINT (2026-12-10 evening, v0.2.66 built) - supersedes the ones above
+
+- 0.2.65 RELEASED (GitHub v0.2.65, pushed). The v0.2.64 GitHub release was NOT deleted (the delete was refused by the
+  permission check); harmless, auto-update reads the latest.
+- 0.2.66 (CHANGELOG): Settings > Alerts (was Sounds; Theostone/Defiance moved from PvP), Shugo alert, public "Cube
+  nearby" alert (owner chose public, no direction: the dev build and the cube-finder direction tool are RETIRED, see
+  cube-finder READ ME), Extras without the Odyle tab (Odyle column + total in the checklist), owner's 106 pet links
+  built in. Rendered off-screen: scratchpad `shot/` (Extras + Settings from copies, HtmlRenderer + headless Edge) and
+  `alertshot/` (the WPF tiles via RenderTargetBitmap).
+- OPEN: underwater cubes (owner: "fix that cubes underwater have not been showing before"): code unknown; needs the
+  owner near one with RecordPackets on (it is still ON since 15:53: turn it OFF when done).
+- OPEN: the 0x3804 damage parse errors (thousands a day since 12-07).
+

@@ -128,70 +128,6 @@
                 </ValueSlot>
             </SettingRow>
 
-            <div class="hs-section">ALERTS</div>
-            <SettingRow Title="Theostone: yours" Description="A small tile when your Theostone procs (Damage 1%, Blind...). A debuff you put on an enemy counts down until it ends">
-                <ValueSlot><ToggleSwitch Checked="S.TheostoneAlertsYours" CheckedChanged="v => Settings.Update(s => s.TheostoneAlertsYours = v)" /></ValueSlot>
-            </SettingRow>
-            <SettingRow Title="Theostone: on you" Description="A red tile when someone's Theostone hits you. A debuff (Silence, Blind, Poison...) stays with its time left until it ends or you cleanse it, a potion too">
-                <ValueSlot><ToggleSwitch Checked="S.TheostoneAlertsOnYou" CheckedChanged="v => Settings.Update(s => s.TheostoneAlertsOnYou = v)" /></ValueSlot>
-            </SettingRow>
-            <SettingRow Title="Debuffs on you" Description="Anything an enemy or monster puts on you (stuns, roots, blinds, slows, heal cuts...) shows in the same box with its time left, until it ends or you cleanse it. Only from someone fighting you: buffs from your side are left out">
-                <ValueSlot><ToggleSwitch Checked="S.DebuffAlerts" CheckedChanged="v => Settings.Update(s => s.DebuffAlerts = v)" /></ValueSlot>
-            </SettingRow>
-            <SettingRow Title="Theostone: where" Description="@(S.TheostonePlace == TheostonePlace.Screen ? "Its own box: while this tab is open it shows a dashed outline you can drag anywhere" : "Over the top of the meter")">
-                <ValueSlot>
-                    <div class="hs-mode">
-                        <button type="button" class="@(S.TheostonePlace == TheostonePlace.Screen ? "is-on" : "")"
-                                @onclick="() => Settings.Update(s => s.TheostonePlace = TheostonePlace.Screen)">Anywhere</button>
-                        <button type="button" class="@(S.TheostonePlace == TheostonePlace.Meter ? "is-on" : "")"
-                                @onclick="() => Settings.Update(s => s.TheostonePlace = TheostonePlace.Meter)">On meter</button>
-                    </div>
-                </ValueSlot>
-            </SettingRow>
-            @if (S.TheostonePlace == TheostonePlace.Screen)
-            {
-                <SettingRow Title="Theostone: size" Description="How big the alerts are">
-                    <ValueSlot>
-                        <div class="hs-mode">
-                            @foreach (var (label, v) in new[] { ("S", 0.85), ("M", 1.0), ("L", 1.25), ("XL", 1.5) })
-                            {
-                                <button type="button" class="@(Math.Abs(S.TheostoneScale - v) < 0.01 ? "is-on" : "")"
-                                        @onclick="() => Settings.Update(s => s.TheostoneScale = v)">@label</button>
-                            }
-                        </div>
-                    </ValueSlot>
-                </SettingRow>
-            }
-            <SettingRow Title="Theostone: how long" Description="How long a proc tile stays. Debuffs stay until they end">
-                <ValueSlot>
-                    <div class="hs-mode">
-                        @foreach (var v in new[] { 2.0, 3.5, 5.0 })
-                        {
-                            <button type="button" class="@(Math.Abs(S.TheostoneSeconds - v) < 0.01 ? "is-on" : "")"
-                                    @onclick="() => Settings.Update(s => s.TheostoneSeconds = v)">@v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) s</button>
-                        }
-                    </div>
-                </ValueSlot>
-            </SettingRow>
-
-            <div class="hs-section">ARENA</div>
-            <SettingRow Title="Arena: enemy Defiance" Description="In an arena match only (never in a battlefield), a box per enemy: red Ready while their Defiance can break your stun, green counting down while it is on cooldown. While this tab is open it shows a dashed outline you can drag anywhere">
-                <ValueSlot><ToggleSwitch Checked="S.DefianceAlert" CheckedChanged="v => Settings.Update(s => s.DefianceAlert = v)" /></ValueSlot>
-            </SettingRow>
-            @if (S.DefianceAlert)
-            {
-                <SettingRow Title="Defiance: size" Description="How big the Defiance box is">
-                    <ValueSlot>
-                        <div class="hs-mode">
-                            @foreach (var (label, v) in new[] { ("S", 0.85), ("M", 1.0), ("L", 1.25), ("XL", 1.5) })
-                            {
-                                <button type="button" class="@(Math.Abs(S.DefianceScale - v) < 0.01 ? "is-on" : "")"
-                                        @onclick="() => Settings.Update(s => s.DefianceScale = v)">@label</button>
-                            }
-                        </div>
-                    </ValueSlot>
-                </SettingRow>
-            }
         }
         else if (tab == SettingsTab.Tracker)
         {
@@ -242,7 +178,7 @@
                             <span class="hs-when-text">@PopUpText(t.Mode, t.PopUpSeconds)</span>
                             <div class="hs-mode">
                                 <button type="button" class="@(t.Sound ? "is-on" : "")"
-                                        title="@(t.Sound ? "Plays the Skill ready sound for this skill (switch that sound on in the Sounds tab). Click to leave this skill out" : "No sound for this skill. Click to play the Skill ready sound for it")"
+                                        title="@(t.Sound ? "Plays the Skill ready sound for this skill (switch that sound on in the Alerts tab). Click to leave this skill out" : "No sound for this skill. Click to play the Skill ready sound for it")"
                                         @onclick="() => SetSkillSound(t.SkillId, !t.Sound)">Sound</button>
                             </div>
                         </div>
@@ -298,12 +234,14 @@
                 </ValueSlot>
             </SettingRow>
             <div class="hs-actions">
-                <span class="hs-hint">Your pets, the shops and which pet each card is: Extras > Pets. The alert sound: the Sounds tab.</span>
+                <span class="hs-hint">Your pets, the shops and which pet each card is: Extras > Pets. The alert sound: the Alerts tab.</span>
             </div>
         }
-        else if (tab == SettingsTab.Sounds)
+        else if (tab == SettingsTab.Alerts)
         {
-            <div class="hs-section">SOUNDS</div>
+            @* v0.2.66 (owner, 2026-12-10: "add Alerts tab which will include shugo alerts ... And let's add cube alerts
+               there ... Let's move other alerts like godstones, defiance etc all into the alerts"): every alert, its
+               look and its sound in one tab (was Sounds, and the PvP tab's alerts). *@
             <SettingRow Title="Volume" Description="How loud every Hawkeye sound is">
                 <ValueSlot>
                     <div class="hs-slider">
@@ -312,35 +250,113 @@
                     </div>
                 </ValueSlot>
             </SettingRow>
-            @foreach (var (ev, title, description) in SoundRows)
-            {
-                var a = SoundService.AlertFor(S, ev);
-                <div class="hs-sound @(a.On ? "" : "is-off")">
-                    <SettingRow Title="@title" Description="@description">
-                        <ValueSlot><ToggleSwitch Checked="a.On" CheckedChanged="v => SetSoundOn(ev, v)" /></ValueSlot>
-                    </SettingRow>
-                    <div class="hs-sound-pick">
-                        <div class="hs-mode">
-                            @foreach (var snd in SoundLibrary.All)
-                            {
-                                <button type="button" class="@(a.Sound == snd.Id ? "is-on" : "")" title="Use @snd.Name (plays it)"
-                                        @onclick="() => PickSound(ev, snd.Id)">@snd.Name</button>
-                            }
-                            <button type="button" class="@(a.Sound == SoundLibrary.FileId ? "is-on" : "")"
-                                    title="@(string.IsNullOrWhiteSpace(a.File) ? "Choose a sound file on your PC (wav, mp3, wma)" : $"Your file: {a.File}")"
-                                    @onclick="() => UseFile(ev)">Your file</button>
-                        </div>
-                        <button type="button" class="hs-play" title="Play this sound" @onclick="() => PlayAlert(ev)">&#9654;</button>
+
+            <div class="hs-section">SHUGO EVENT</div>
+            <SettingRow Title="Shugo Event" Description="Every hour on the hour, with 3 minutes to enter. A tile counts down to it, then shows how long entry stays open. While this tab is open the alert box shows a dashed outline you can drag anywhere">
+                <ValueSlot><ToggleSwitch Checked="S.ShugoAlert" CheckedChanged="v => Settings.Update(s => s.ShugoAlert = v)" /></ValueSlot>
+            </SettingRow>
+            <SettingRow Title="Shugo: how early" Description="How many minutes before the hour the tile appears (and the sound plays)">
+                <ValueSlot>
+                    <div class="hs-mode">
+                        @foreach (var m in Hawkeye.Engine.Services.Alerts.ShugoSchedule.LeadMinutes)
+                        {
+                            <button type="button" class="@(S.ShugoAlertMinutes == m ? "is-on" : "")"
+                                    @onclick="() => Settings.Update(s => s.ShugoAlertMinutes = m)">@m min</button>
+                        }
                     </div>
-                    @if (a.Sound == SoundLibrary.FileId)
-                    {
-                        <div class="hs-sound-file">
-                            <span title="@a.File">@(string.IsNullOrWhiteSpace(a.File) ? "No file chosen" : System.IO.Path.GetFileName(a.File))</span>
-                            <button type="button" class="hs-link-btn" @onclick="() => PickFile(ev)">Choose…</button>
+                </ValueSlot>
+            </SettingRow>
+            @SoundRow(SoundEvent.ShugoEvent, "Sound: Shugo Event", "Plays as the Shugo tile appears")
+
+            <div class="hs-section">HIDDEN CUBES</div>
+            <SettingRow Title="Cube nearby" Description="A tile while a hidden cube is in view: the moment the game plays its own cube sound, until it leaves view or someone opens it. It says nothing about where: just a visual cue for the sound">
+                <ValueSlot><ToggleSwitch Checked="S.CubeAlert" CheckedChanged="v => Settings.Update(s => s.CubeAlert = v)" /></ValueSlot>
+            </SettingRow>
+            @SoundRow(SoundEvent.CubeNearby, "Sound: cube nearby", "Plays as a hidden cube comes into view")
+            <SettingRow Title="Event alerts: size" Description="How big the Shugo and cube tiles are">
+                <ValueSlot>
+                    <div class="hs-mode">
+                        @foreach (var (label, v) in new[] { ("S", 0.85), ("M", 1.0), ("L", 1.25), ("XL", 1.5) })
+                        {
+                            <button type="button" class="@(Math.Abs(S.EventAlertScale - v) < 0.01 ? "is-on" : "")"
+                                    @onclick="() => Settings.Update(s => s.EventAlertScale = v)">@label</button>
+                        }
+                    </div>
+                </ValueSlot>
+            </SettingRow>
+
+            <div class="hs-section">THEOSTONES AND DEBUFFS</div>
+            <SettingRow Title="Theostone: yours" Description="A small tile when your Theostone procs (Damage 1%, Blind...). A debuff you put on an enemy counts down until it ends">
+                <ValueSlot><ToggleSwitch Checked="S.TheostoneAlertsYours" CheckedChanged="v => Settings.Update(s => s.TheostoneAlertsYours = v)" /></ValueSlot>
+            </SettingRow>
+            <SettingRow Title="Theostone: on you" Description="A red tile when someone's Theostone hits you. A debuff (Silence, Blind, Poison...) stays with its time left until it ends or you cleanse it, a potion too">
+                <ValueSlot><ToggleSwitch Checked="S.TheostoneAlertsOnYou" CheckedChanged="v => Settings.Update(s => s.TheostoneAlertsOnYou = v)" /></ValueSlot>
+            </SettingRow>
+            <SettingRow Title="Debuffs on you" Description="Anything an enemy or monster puts on you (stuns, roots, blinds, slows, heal cuts...) shows in the same box with its time left, until it ends or you cleanse it. Only from someone fighting you: buffs from your side are left out">
+                <ValueSlot><ToggleSwitch Checked="S.DebuffAlerts" CheckedChanged="v => Settings.Update(s => s.DebuffAlerts = v)" /></ValueSlot>
+            </SettingRow>
+            <SettingRow Title="Theostone: where" Description="@(S.TheostonePlace == TheostonePlace.Screen ? "Its own box: while this tab is open it shows a dashed outline you can drag anywhere" : "Over the top of the meter")">
+                <ValueSlot>
+                    <div class="hs-mode">
+                        <button type="button" class="@(S.TheostonePlace == TheostonePlace.Screen ? "is-on" : "")"
+                                @onclick="() => Settings.Update(s => s.TheostonePlace = TheostonePlace.Screen)">Anywhere</button>
+                        <button type="button" class="@(S.TheostonePlace == TheostonePlace.Meter ? "is-on" : "")"
+                                @onclick="() => Settings.Update(s => s.TheostonePlace = TheostonePlace.Meter)">On meter</button>
+                    </div>
+                </ValueSlot>
+            </SettingRow>
+            @if (S.TheostonePlace == TheostonePlace.Screen)
+            {
+                <SettingRow Title="Theostone: size" Description="How big the alerts are">
+                    <ValueSlot>
+                        <div class="hs-mode">
+                            @foreach (var (label, v) in new[] { ("S", 0.85), ("M", 1.0), ("L", 1.25), ("XL", 1.5) })
+                            {
+                                <button type="button" class="@(Math.Abs(S.TheostoneScale - v) < 0.01 ? "is-on" : "")"
+                                        @onclick="() => Settings.Update(s => s.TheostoneScale = v)">@label</button>
+                            }
                         </div>
-                    }
-                </div>
+                    </ValueSlot>
+                </SettingRow>
             }
+            <SettingRow Title="Theostone: how long" Description="How long a proc tile stays. Debuffs stay until they end">
+                <ValueSlot>
+                    <div class="hs-mode">
+                        @foreach (var v in new[] { 2.0, 3.5, 5.0 })
+                        {
+                            <button type="button" class="@(Math.Abs(S.TheostoneSeconds - v) < 0.01 ? "is-on" : "")"
+                                    @onclick="() => Settings.Update(s => s.TheostoneSeconds = v)">@v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) s</button>
+                        }
+                    </div>
+                </ValueSlot>
+            </SettingRow>
+
+            @SoundRow(SoundEvent.TheostoneYours, "Sound: your Theostone", "Your Theostone procs")
+            @SoundRow(SoundEvent.TheostoneOnYou, "Sound: Theostone on you", "Someone's Theostone hits you")
+
+            <div class="hs-section">ARENA: ENEMY DEFIANCE</div>
+            <SettingRow Title="Arena: enemy Defiance" Description="In an arena match only (never in a battlefield), a box per enemy: red Ready while their Defiance can break your stun, green counting down while it is on cooldown. While this tab is open it shows a dashed outline you can drag anywhere">
+                <ValueSlot><ToggleSwitch Checked="S.DefianceAlert" CheckedChanged="v => Settings.Update(s => s.DefianceAlert = v)" /></ValueSlot>
+            </SettingRow>
+            @if (S.DefianceAlert)
+            {
+                <SettingRow Title="Defiance: size" Description="How big the Defiance box is">
+                    <ValueSlot>
+                        <div class="hs-mode">
+                            @foreach (var (label, v) in new[] { ("S", 0.85), ("M", 1.0), ("L", 1.25), ("XL", 1.5) })
+                            {
+                                <button type="button" class="@(Math.Abs(S.DefianceScale - v) < 0.01 ? "is-on" : "")"
+                                        @onclick="() => Settings.Update(s => s.DefianceScale = v)">@label</button>
+                            }
+                        </div>
+                    </ValueSlot>
+                </SettingRow>
+            }
+            @SoundRow(SoundEvent.EnemyDefiance, "Sound: enemy Defiance", "An enemy uses Defiance in an arena match (not in a battlefield)")
+
+            <div class="hs-section">SKILL TRACKER AND PETS</div>
+            @SoundRow(SoundEvent.SkillReady, "Sound: skill ready", "A tracked skill's cooldown ends, or its buff runs out. Each skill can be left out on the Skill tracker tab")
+            @SoundRow(SoundEvent.PetInShop, "Sound: pet in the shop", "A Black Cloud Merchant tab you open has a pet you don't own or haven't got to level 3. Also on the Pets tab in Extras")
             <div class="hs-actions">
                 <span class="hs-hint">Click a sound to hear it. Your own file can be a wav, mp3 or wma anywhere on your PC; Hawkeye plays it from where it is, so keep it there.</span>
             </div>
@@ -468,16 +484,16 @@
     // Tabs (v0.2.42; owner, 2026-11-27: "the settings menu is now very long, so split it into tabs"). The tab you
     // were on is kept while Hawkeye runs.
     // Pets tab (v0.2.63): the shop card labels, placed only while it is open.
-    private enum SettingsTab { General, Pvp, Tracker, Pets, Sounds, Stream }
+    private enum SettingsTab { General, Pvp, Tracker, Pets, Alerts, Stream }
     private static readonly (SettingsTab, string)[] Tabs =
-        [(SettingsTab.General, "General"), (SettingsTab.Pvp, "PvP"), (SettingsTab.Tracker, "Skill tracker"), (SettingsTab.Pets, "Pets"), (SettingsTab.Sounds, "Sounds"), (SettingsTab.Stream, "Streaming")];
+        [(SettingsTab.General, "General"), (SettingsTab.Pvp, "PvP"), (SettingsTab.Tracker, "Skill tracker"), (SettingsTab.Pets, "Pets"), (SettingsTab.Alerts, "Alerts"), (SettingsTab.Stream, "Streaming")];
 
     // v0.2.63 (owner: "let those appear only if specific tab is selected for those areas instead of all at once"): the
     // open tab decides which overlays show their outlines to be moved.
     private static OverlayManager.EditArea AreaFor(SettingsTab t) => t switch
     {
         SettingsTab.Tracker => OverlayManager.EditArea.Tracker,
-        SettingsTab.Pvp => OverlayManager.EditArea.Pvp,
+        SettingsTab.Alerts => OverlayManager.EditArea.Alerts,
         SettingsTab.Pets => OverlayManager.EditArea.Shop,
         _ => OverlayManager.EditArea.None,
     };
@@ -490,15 +506,36 @@
 
     private static readonly int[] ShopLabelSeconds = [15, 30, 60, 120];
 
-    // ---- Sounds (v0.2.51; owner, 2026-12-05) ----
-    private static readonly (SoundEvent Event, string Title, string Description)[] SoundRows =
-    [
-        (SoundEvent.EnemyDefiance, "Enemy Defiance", "An enemy uses Defiance in an arena match (not in a battlefield)"),
-        (SoundEvent.TheostoneYours, "Theostone: yours", "Your Theostone procs"),
-        (SoundEvent.TheostoneOnYou, "Theostone: on you", "Someone's Theostone hits you"),
-        (SoundEvent.SkillReady, "Skill ready", "A tracked skill's cooldown ends, or its buff runs out. Each skill can be left out on the Skill tracker tab"),
-        (SoundEvent.PetInShop, "Pet in the shop", "A Black Cloud Merchant tab you open has a pet you don't own or haven't got to level 3. Also on the Pets tab in Extras"),
-    ];
+    // ---- Sounds (v0.2.51; owner, 2026-12-05). Since v0.2.66 each sits under its alert on the Alerts tab. ----
+    private RenderFragment SoundRow(SoundEvent ev, string title, string description)
+    {
+        var a = SoundService.AlertFor(S, ev);
+        return @<div class="hs-sound @(a.On ? "" : "is-off")">
+            <SettingRow Title="@title" Description="@description">
+                <ValueSlot><ToggleSwitch Checked="a.On" CheckedChanged="v => SetSoundOn(ev, v)" /></ValueSlot>
+            </SettingRow>
+            <div class="hs-sound-pick">
+                <div class="hs-mode">
+                    @foreach (var snd in SoundLibrary.All)
+                    {
+                        <button type="button" class="@(a.Sound == snd.Id ? "is-on" : "")" title="Use @snd.Name (plays it)"
+                                @onclick="() => PickSound(ev, snd.Id)">@snd.Name</button>
+                    }
+                    <button type="button" class="@(a.Sound == SoundLibrary.FileId ? "is-on" : "")"
+                            title="@(string.IsNullOrWhiteSpace(a.File) ? "Choose a sound file on your PC (wav, mp3, wma)" : $"Your file: {a.File}")"
+                            @onclick="() => UseFile(ev)">Your file</button>
+                </div>
+                <button type="button" class="hs-play" title="Play this sound" @onclick="() => PlayAlert(ev)">&#9654;</button>
+            </div>
+            @if (a.Sound == SoundLibrary.FileId)
+            {
+                <div class="hs-sound-file">
+                    <span title="@a.File">@(string.IsNullOrWhiteSpace(a.File) ? "No file chosen" : System.IO.Path.GetFileName(a.File))</span>
+                    <button type="button" class="hs-link-btn" @onclick="() => PickFile(ev)">Choose…</button>
+                </div>
+            }
+        </div>;
+    }
 
     private int VolumePercent => (int)Math.Round(S.SoundVolume * 100);
 

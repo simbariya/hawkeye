@@ -44,4 +44,8 @@ public static class PacketOpcodes
     public const ushort QuestUpdate = 0x5684;        // 84 56  (a quest counter moved, e.g. an Odyle gathered)
     public const ushort SupplyBoard = 0xE256;        // 56 E2  (Abyss Supply Requests: tabs and cards, at login / zone change; v0.2.65)
     public const ushort SupplyReward = 0xE23F;       // 3F E2  (a full supply card's reward)
+    public const ushort ObjectAppeared = 0x3634;     // 34 36  (an object came into view: [entity][04 00][u32 code][x y z]; cubes, v0.2.66)
+    public const ushort ObjectLeftView = 0x3635;     // 35 36  (an object left view or is gone)
+    public const ushort ObjectOpened = 0x363A;       // 3A 36  (an object's opening finished, by anyone)
+    public const ushort ObjectUsedUp = 0x8D6D;       // 6D 8D  (an object used up)
 }

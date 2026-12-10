@@ -6,7 +6,7 @@
 
 .ck-row {
     display: grid;
-    grid-template-columns: 12px 18px 18px minmax(96px, 1fr) repeat(14, 52px) 62px 66px 18px;   /* 14 activities, Corridor, Nightmare */
+    grid-template-columns: 12px 18px 18px minmax(96px, 1fr) 64px repeat(14, 52px) 62px 66px 18px;   /* Odyle, 14 activities, Corridor, Nightmare */
     align-items: center;
     gap: 2px;
     min-height: 28px;
@@ -51,6 +51,13 @@
 .ck-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; cursor: grab; }
     .ck-name small { margin-left: 4px; font-weight: 400; font-size: 10px; color: var(--w-dim, #8A8F9C); }
 .ck-row.is-me .ck-name { color: #6FD3B5; }
+
+/* Odyle now (v0.2.66, was the Odyle tab): amount, the pool in small; ~ and dimmer when estimated */
+.ck-odyle { text-align: right; padding-right: 6px; font-weight: 600; color: var(--w-text, #E6E8EC); white-space: nowrap; cursor: help; }
+    .ck-odyle small { margin-left: 3px; font-weight: 400; font-size: 10px; color: var(--w-dim, #8A8F9C); }
+    .ck-odyle.is-est { color: var(--w-dim, #8A8F9C); }
+    .ck-odyle.is-unknown { color: var(--w-line, #3A3E50); text-align: center; }
+.ck-group--odyle { text-align: right; }
 
 .ck-main { width: 18px; height: 18px; padding: 0; border: none; background: transparent; color: var(--w-line, #3A3E50); font-size: 13px; cursor: pointer; }
     .ck-main:hover { color: var(--w-dim, #8A8F9C); }

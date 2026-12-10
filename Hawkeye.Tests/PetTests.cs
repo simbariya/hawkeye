@@ -62,8 +62,8 @@ public sealed class PetTests : IDisposable
         Assert.Equal(1048, PetItems.Known(534_760_047));   // below Pretor Veil (1103): the same number, by rule
         Assert.Equal(1159, PetItems.Known(534_760_110));   // Parasite Swarm (the owner: "pet 1111 is Parasite Swarmer")
         Assert.Equal(1170, PetItems.Known(534_760_143));   // Kerubian, maxed: not "1144 at 24/75"
-        Assert.Null(PetItems.Known(534_760_023));          // 1024 is no pet: some other pet, not known yet
-        Assert.Null(PetItems.Known(534_760_150));          // above 1103 and not checked
+        Assert.Equal(1116, PetItems.Known(534_760_023));   // 1024 is no pet: it is 1116, learned from the owner's purchase (v0.2.66)
+        Assert.Null(PetItems.Known(534_760_196));          // above 1103 and not linked yet (seen in a shop 2026-12-10)
         Assert.False(PetItems.IsPetItem(535_810_078));     // a Special tab item that is not a pet
         Assert.Equal(200, PetCatalog.All.Count);
     }
@@ -196,13 +196,13 @@ public sealed class PetTests : IDisposable
     public void APick_CanBeChangedOrCleared_AndACheckedLinkReplacesAnOldPick()
     {
         var t = new PetTracker(new EntityTracker(), path);
-        t.Teach(534_760_150, 1135);
-        Assert.True(t.IsPicked(534_760_150));
-        t.Teach(534_760_150, 1217);                              // changed
-        Assert.Equal(1217, t.PetForItem(534_760_150));
-        t.Teach(534_760_150, 0);                                 // cleared
-        Assert.False(t.IsPicked(534_760_150));
-        Assert.Equal(0, t.PetForItem(534_760_150));
+        t.Teach(534_760_196, 1135);
+        Assert.True(t.IsPicked(534_760_196));
+        t.Teach(534_760_196, 1217);                              // changed
+        Assert.Equal(1217, t.PetForItem(534_760_196));
+        t.Teach(534_760_196, 0);                                 // cleared
+        Assert.False(t.IsPicked(534_760_196));
+        Assert.Equal(0, t.PetForItem(534_760_196));
 
         t.Teach(534_760_187, 1135);                              // the owner's wrong pick (Ashen Dionae)...
         t.FlushAsync().Wait(2000);
@@ -216,9 +216,9 @@ public sealed class PetTests : IDisposable
     {
         var t = new PetTracker(new EntityTracker(), path);
         t.OnCollection(PetParser.ParseCollection(Collection((1103, 2, 35)))!);
-        // The Pets tab with Pretor Veil's item renumbered to 534,760,150: not known.
+        // The Pets tab with Pretor Veil's item renumbered to 534,760,196: not known.
         var tab = PetParser.ParseShop(Hex(PetsTab))!;
-        var items = tab.Items.Select(i => i.ItemId == 534_760_102 ? i with { ItemId = 534_760_150 } : i).ToList();
+        var items = tab.Items.Select(i => i.ItemId == 534_760_102 ? i with { ItemId = 534_760_196 } : i).ToList();
         var renumbered = tab with { Items = items };
         var alerts = new List<IReadOnlyList<PetOffer>>();
         using var got = new ManualResetEventSlim();
@@ -226,11 +226,11 @@ public sealed class PetTests : IDisposable
 
         t.OnShopTab(renumbered);
         Assert.True(got.Wait(2000));
-        Assert.DoesNotContain(alerts.Single(), o => o.ItemId == 534_760_150);
-        Assert.Equal(0, t.Shops.Single().Pets.Single(o => o.ItemId == 534_760_150).Pet);
+        Assert.DoesNotContain(alerts.Single(), o => o.ItemId == 534_760_196);
+        Assert.Equal(0, t.Shops.Single().Pets.Single(o => o.ItemId == 534_760_196).Pet);
         Assert.False(t.Needs(0));
 
-        t.Teach(534_760_150, 1103);
-        Assert.Equal(1103, t.Shops.Single().Pets.Single(o => o.ItemId == 534_760_150).Pet);
+        t.Teach(534_760_196, 1103);
+        Assert.Equal(1103, t.Shops.Single().Pets.Single(o => o.ItemId == 534_760_196).Pet);
     }
 }

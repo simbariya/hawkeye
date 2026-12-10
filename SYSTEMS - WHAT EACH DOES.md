@@ -251,8 +251,11 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   reading until `EntityTracker.CurrentUserNamed` fires (the name comes ~4 s later; 20 s window);
   a reading with no switch after it goes to the character you are on. Saved per character to
   `%AppData%\Hawkeye\characters.json` (name, class, current, pool, verified time).
-- **Shows:** `Pages/ExtrasPage.razor` (button on the meter, `OverlayManager.OpenExtras`). Since v0.2.44 two tabs,
-  Weekly checklist (section 6i) and Odyle; since v0.2.50 a third, History (section 6i); resizable (`ResizeEdges`, 840 x 380 to start).
+- **Shows:** `Pages/ExtrasPage.razor` (button on the meter, `OverlayManager.OpenExtras`, 1240 x 420 to start since
+  v0.2.66, resizable). Tabs: Weekly checklist (section 6i), History, Pets. v0.2.66: the Odyle tab is gone (owner:
+  "tidy up Extras, let's display total odyle in the checklist"): `ChecklistTable` has an Odyle column (current with
+  `OdyleRefill.Estimate`, ~ when estimated, the pool small; heading = total of the shown rows), the header shows the
+  next refill, local add-on sections sit under the checklist. The Odyle order and hide below no longer have a screen.
 - **Order and hide (v0.2.50):** the Odyle tab lists `OdyleTracker.Characters` in your order (drag the grip or name:
   `Move`, plain mouse events as on the checklist; x: `SetHidden`; "Show hidden"). Saved as `Order` (1 up) and
   `Hidden` in characters.json; a file with no order loads most Odyle first (refill estimate included), new
@@ -504,7 +507,7 @@ players to preview them ... can we add our own sound by pointing to a file on th
 - **Settings:** `SoundVolume` (0.7), `SoundDefiance` (alert), `SoundTheostoneYours` (ping), `SoundTheostoneOnYou`
   (drop), `SoundSkillReady` (chime), `SoundPetShop` (bell, v0.2.53, section 6k): each a `SoundAlert` {On (false),
   Sound (id or "file"), File (path)}.
-  Settings > Sounds: toggle, sound buttons (a click selects and plays), "Your file" (`SoundService.PickFile`, WPF
+  Settings > Alerts (Sounds until v0.2.66; each sound row now sits under its alert, plus Shugo and cube sounds, 6l): toggle, sound buttons (a click selects and plays), "Your file" (`SoundService.PickFile`, WPF
   OpenFileDialog owned by the active window), play button, file name with Choose.
 
 ## 6k. Pets and Black Cloud Merchant (v0.2.53)
@@ -549,16 +552,37 @@ collection is shared by every character; each character has its own shop, refres
   Opening the shop also sends 0xE262/0xE261, and a tab click 0x5693 then 0x5691; closing sends nothing.
 - **Not done:** skins (the Skins tab is read but ignored; owner: later), the odd extra byte before some shop items (skipped).
 
+## 6l. Event alerts (v0.2.66)
+
+Owner, 2026-12-10: "add Alerts tab which will include shugo alerts - allowed to enable disable and choose how many
+minutes before the event it will appear. And let's add cube alerts there, but ditch the whole direction thing ... just a
+visual cue".
+- **Shugo:** `Engine/Services/Alerts/ShugoSchedule.At(nowUtc, lead)`: Soon from `ShugoAlertMinutes` (1/2/3/5/10)
+  before each UTC hour, Open for the first 3 minutes of the hour. The sound (`SoundEvent.ShugoEvent`) plays as Soon
+  starts, whether or not the tile is on.
+- **Cubes:** `CubeWatcher` (singleton) from `CubeProcessors`: 0x3634 object appeared with code in `CubeCodes`
+  (1200039) = in view; 0x3635 / 0x363A / 0x8D6D for that entity = gone; nothing heard for 2 min = gone. `Appeared`
+  (first cube in view) plays `SoundEvent.CubeNearby` (`App.OnStartup`). No position, distance or direction is read
+  (the dev build's direction finder is retired). Cubes under water were never shown: their code is not known yet.
+- **Shows:** `Views/EventAlertWindow` (plain WPF, topmost, click-through, Theostone "Scope" tiles: ring, tag, word,
+  main): Shugo amber "Starts in m:ss" with the ring running down, green "Open now m:ss to enter"; cube blue "Hidden
+  cube / Look around". Edit mode (Settings > Alerts, `OverlayManager.EditArea.Alerts`) shows samples, drag saves
+  `EventAlertLeft/Top`. Not on the stream page.
+- **Settings:** `ShugoAlert` (on), `ShugoAlertMinutes` (3), `CubeAlert` (on), `EventAlertScale` (1), `SoundShugo`
+  (bell), `SoundCube` (ping).
+
 ## 7. Settings window
 
 - **Does:** six tabs (v0.2.42; owner: "the settings menu is now very long, so split it into tabs"): General (LOOK,
   WINDOW: auto-update, opacity, lock, Close Hawkeye (v0.2.63), METER, TRAINING DUMMY, PING AND STATS), PvP (PROFILE
-  LINKS: enemy server, ALERTS: Theostones and debuffs on you, ARENA: Defiance), Skill tracker, Pets (v0.2.63: shop card
-  labels on/off and fallback timer), Sounds (v0.2.51, section 6j), Streaming. The tab is kept while Hawkeye runs
+  LINKS: enemy server), Skill tracker, Pets (v0.2.63: shop card labels on/off and fallback timer), Alerts (v0.2.66, was
+  Sounds: volume; SHUGO EVENT, HIDDEN CUBES (section 6l), THEOSTONES AND DEBUFFS, ARENA: ENEMY DEFIANCE, SKILL
+  TRACKER AND PETS, each with its sound row, `SettingsPage.SoundRow`), Streaming. The tab is kept while Hawkeye runs
   (static field). Footer with the Twitch and Ko-fi links. Opens beside the meter, square, drag by its header.
 - **Edit outlines per tab (v0.2.63,** owner: "let those appear only if specific tab is selected for those areas
   instead of all at once"): `OverlayManager.SetEditArea` (the page calls it on open and on each tab change); Skill
-  tracker = tracker icons, PvP = Theostone and Defiance boxes, Pets = shop card labels, other tabs none.
+  tracker = tracker icons, Alerts = Theostone, Defiance and event alert boxes (v0.2.66; was PvP), Pets = shop card
+  labels, other tabs none.
 - **Files:** `Hawkeye.App/Pages/SettingsPage.razor`, `Pages/Components/`, styles in
   `wwwroot/css/hawkeye.css`, window in `Services/Windowing/BlazorWindow.xaml(.cs)`.
 

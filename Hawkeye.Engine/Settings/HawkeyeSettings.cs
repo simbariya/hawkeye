@@ -163,6 +163,26 @@ namespace Hawkeye.Engine.Settings
         public SoundAlert SoundSkillReady { get; set; } = new() { Sound = "chime" };
         /// <summary>Black Cloud Merchant has a pet you still need (v0.2.53; owner, 2026-12-06).</summary>
         public SoundAlert SoundPetShop { get; set; } = new() { Sound = "bell" };
+        /// <summary>The Shugo Event alert came up (v0.2.66).</summary>
+        public SoundAlert SoundShugo { get; set; } = new() { Sound = "bell" };
+        /// <summary>A hidden cube came into view (v0.2.66).</summary>
+        public SoundAlert SoundCube { get; set; } = new() { Sound = "ping" };
+
+        // ---- event alerts (v0.2.66; owner, 2026-12-10: "add Alerts tab which will include shugo alerts - allowed to
+        // enable disable and choose how many minutes before the event it will appear. And let's add cube alerts there,
+        // but ditch the whole direction thing") ----
+
+        /// <summary>A tile counting down to the Shugo Event (every hour on the hour), then while entry is open.</summary>
+        public bool ShugoAlert { get; set; } = true;
+        /// <summary>How many minutes before the hour the Shugo tile appears: 1, 2, 3, 5 or 10.</summary>
+        public int ShugoAlertMinutes { get; set; } = 3;
+        /// <summary>A "Cube nearby" tile while a hidden cube is in view.</summary>
+        public bool CubeAlert { get; set; } = true;
+        /// <summary>Where the event alert box sits (dragged on the Alerts tab); null = default spot.</summary>
+        public double? EventAlertLeft { get; set; }
+        public double? EventAlertTop { get; set; }
+        /// <summary>Event alert box size: 0.85, 1, 1.25 or 1.5.</summary>
+        public double EventAlertScale { get; set; } = 1.0;
 
         // ---- Black Cloud Merchant card labels (v0.2.56; owner, 2026-12-06: "can we make an overlay on the screen ... so
         // when on that page it displays over each one?") ----

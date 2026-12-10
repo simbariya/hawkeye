@@ -26,6 +26,7 @@ else
     <div class="ck-table @(dragging is not null ? "is-dragging" : "")" @onmouseup="EndDrag" @onmouseleave="EndDrag">
         <div class="ck-row ck-groups">
             <span class="ck-lead"></span>
+            <span class="ck-group ck-group--odyle" title="Each character's Odyle now: as last read from the game, plus the refills since (~). Total: all the rows shown">ODYLE<small>@(odyleTotal > 0 ? $"{odyleTotal:N0} total" : "")</small></span>
             @foreach (var g in groups)
             {
                 <span class="ck-group" style="grid-column: span @g.Count" title="@GroupTip(g.Name)">@g.Name<small>@GroupWhen(g.Name)</small></span>
@@ -35,6 +36,7 @@ else
         </div>
         <div class="ck-row ck-head">
             <span></span><span></span><span></span><span class="ck-name">Character</span>
+            <span class="ck-col" title="Odyle now, of @Hawkeye.Engine.Services.Odyle.OdyleParser.Cap, with the extra pool (+N). ~ = refills added since it was last read">Now</span>
             @foreach (var a in ChecklistActivities.All)
             {
                 <span class="ck-col" title="@HeadTip(a)">@a.Name</span>
@@ -55,6 +57,15 @@ else
                         @onclick="() => Checklist.ToggleMain(c.Id)">★</button>
                 <span class="ck-class" style="@(cls > 0 ? $"background-image:url('images/classes/{cls}.png')" : "")"></span>
                 <span class="ck-name" title="@NameTip(c)" @onmousedown="() => dragging = c.Id" @onmousedown:preventDefault="true">@c.Name<small>@ServerTag(c)</small></span>
+                @if (odyle.TryGetValue(c.Name, out var o))
+                {
+                    var (now, est) = Hawkeye.Engine.Services.Odyle.OdyleRefill.Estimate(o.Current, o.VerifiedAt, DateTime.UtcNow);
+                    <span class="ck-odyle @(est ? "is-est" : "")" title="@OdyleTip(o, now, est)">@(est ? "~" : "")@now<small>+@o.Pool</small></span>
+                }
+                else
+                {
+                    <span class="ck-odyle is-unknown" title="Not read yet: log in or switch to this character while Hawkeye runs">?</span>
+                }
                 @foreach (var a in ChecklistActivities.All)
                 {
                     if (a.Scope == ChecklistScope.Server && !main)
@@ -87,6 +98,9 @@ else
 @code {
     private List<ChecklistCharacter> rows = new();
     private Dictionary<string, int> classes = new();
+    /// <summary>Each character's Odyle as last read (v0.2.66: the Odyle tab folded into the checklist; owner: "let's display total odyle in the checklist").</summary>
+    private Dictionary<string, Hawkeye.Engine.Services.Odyle.CharacterOdyle> odyle = new();
+    private int odyleTotal;
     private int hiddenCount;
     private bool showHidden;
     private Guid? dragging;
@@ -115,7 +129,11 @@ else
         hiddenCount = all.Count(c => c.Hidden);
         if (hiddenCount == 0) showHidden = false;
         rows = all.Where(c => showHidden || !c.Hidden).ToList();
-        classes = Odyle.Characters.Where(c => c.ClassId > 0).GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.First().ClassId);
+        var known = Odyle.Characters;
+        classes = known.Where(c => c.ClassId > 0).GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.First().ClassId);
+        odyle = known.GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.First());
+        odyleTotal = rows.Where(r => !r.Hidden && odyle.ContainsKey(r.Name))
+            .Sum(r => Hawkeye.Engine.Services.Odyle.OdyleRefill.Estimate(odyle[r.Name].Current, odyle[r.Name].VerifiedAt, DateTime.UtcNow).Current);
     }
 
     private void OnChanged(object? sender, EventArgs e) => InvokeAsync(() => { Load(); StateHasChanged(); });
@@ -190,6 +208,11 @@ else
             : $"full in {Math.Max(1, (int)Math.Ceiling((NightmareTickets.Cap - n.Count) / (double)NightmareTickets.PerDay))} day(s)";
         return $"Nightmare tickets: {n.Count} of {NightmareTickets.Cap}{extra}, {state}. {source}. Right click after a run, click to add one";
     }
+
+    private static string OdyleTip(Hawkeye.Engine.Services.Odyle.CharacterOdyle o, int now, bool estimated) =>
+        $"Odyle {now} of {Hawkeye.Engine.Services.Odyle.OdyleParser.Cap}, extra pool +{o.Pool}. " +
+        (estimated ? $"Read from the game as {o.Current} on {o.VerifiedAt.ToString("ddd HH:mm", CultureInfo.InvariantCulture)}, plus +{Hawkeye.Engine.Services.Odyle.OdyleRefill.Amount} per refill since"
+                   : $"Read from the game {o.VerifiedAt.ToString("ddd HH:mm", CultureInfo.InvariantCulture)}");
 
     private static string ServerName(int server) => ShugoLinks.Code(server);   // "Kaisinel", or "#1311" when not known
 

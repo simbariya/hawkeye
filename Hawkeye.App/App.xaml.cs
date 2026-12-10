@@ -63,6 +63,7 @@ namespace Hawkeye.App
                     services.AddSingleton<CombatSessionManager>();
                     services.AddSingleton<Hawkeye.Engine.Services.Odyle.OdyleTracker>();
                     services.AddSingleton<Hawkeye.Engine.Services.Checklist.SupplyBoard>();
+                    services.AddSingleton(_ => new Hawkeye.Engine.Services.Alerts.CubeWatcher());
                     services.AddSingleton<Hawkeye.Engine.Services.Pets.PetTracker>();
                     services.AddSingleton<Hawkeye.Engine.Services.Pvp.PvpTracker>();
                     services.AddSingleton<Hawkeye.Engine.Services.Arena.ArenaTracker>();
@@ -142,6 +143,9 @@ namespace Hawkeye.App
             Hawkeye.App.Views.TrackerIconWindow.Ready += _ => sounds.Play(Hawkeye.Engine.Services.Sounds.SoundEvent.SkillReady);
             services.GetRequiredService<Hawkeye.Engine.Services.Pets.PetTracker>().NeededPetOffered +=
                 (_, _) => sounds.Play(Hawkeye.Engine.Services.Sounds.SoundEvent.PetInShop);
+            // A hidden cube came into view (v0.2.66): the sound with the "Cube nearby" tile.
+            services.GetRequiredService<Hawkeye.Engine.Services.Alerts.CubeWatcher>().Appeared +=
+                () => sounds.Play(Hawkeye.Engine.Services.Sounds.SoundEvent.CubeNearby);
             if (!TryStartCapture(services.GetRequiredService<IPacketService>()))
             {
                 Shutdown();

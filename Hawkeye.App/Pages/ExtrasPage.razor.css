@@ -26,60 +26,9 @@
     .hx-close:hover { background: rgba(255, 255, 255, 0.1); }
 
 .hx-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 10px 10px; }
-.hx-section { margin: 12px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--w-accent, #DE893A); }
-.hx-empty { color: var(--dim); padding: 8px 2px; }
+.hx-next { margin-right: 6px; font-size: 11px; color: var(--dim); white-space: nowrap; cursor: default; }
 
-.hx-row {
-    display: grid;
-    grid-template-columns: 12px 20px 1fr 170px 120px 18px;   /* grip, class, name, Odyle, verified, hide (v0.2.50) */
-    align-items: center;
-    gap: 8px;
-    min-height: 32px;
-    padding: 0 4px;
-    border-bottom: 1px solid var(--line);
-    font-variant-numeric: tabular-nums;
-}
-
-    .hx-row.is-me { background: rgba(63, 178, 146, 0.10); }
-    .hx-row.is-hidden { opacity: 0.45; }
-    .hx-row.is-moving { background: rgba(222, 137, 58, 0.16); box-shadow: inset 2px 0 0 var(--w-accent, #DE893A); }
-
-/* Reorder and hide on the Odyle tab (v0.2.50), as on the checklist */
-.hx-list { display: flex; flex-direction: column; }
-    .hx-list.is-dragging, .hx-list.is-dragging * { cursor: grabbing !important; }
-.hx-grip { color: var(--dim); font-size: 10px; letter-spacing: -2px; cursor: grab; text-align: center; }
-.hx-name.is-grab { cursor: grab; }
-.hx-hide { width: 18px; height: 18px; padding: 0; border: none; background: transparent; color: var(--dim); font-size: 11px; cursor: pointer; opacity: 0; }
-.hx-row:hover .hx-hide, .hx-row.is-hidden .hx-hide { opacity: 1; }
-.hx-link { margin-top: 6px; border: none; background: transparent; padding: 0; color: var(--dim); font: inherit; font-size: 11px; cursor: pointer; text-decoration: underline; }
-    .hx-link:hover { color: var(--w-accent, #DE893A); }
-
-.hx-class { width: 18px; height: 18px; background-size: contain; background-repeat: no-repeat; background-position: center; }
-.hx-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-.hx-row.is-me .hx-name { color: #6FD3B5; }
-
-.hx-odyle { display: flex; align-items: baseline; justify-content: flex-end; gap: 0; position: relative; }
-    .hx-odyle b { color: var(--odyle); font-size: 14px; }
-.hx-pool { color: #C8A85A; margin-left: 4px; }
-.hx-cap { color: var(--dim); margin-left: 4px; }
-
-.hx-bar {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -5px;
-    height: 3px;
-    background: var(--panel-2);
-}
-
-    .hx-bar i { display: block; height: 100%; background: var(--odyle); }
-
-.hx-when { color: var(--dim); font-size: 11px; text-align: right; white-space: nowrap; }
-.hx-note { margin-top: 10px; color: var(--dim); font-size: 11px; line-height: 1.4; }
-.hx-next { float: right; font-weight: 400; letter-spacing: 0; color: var(--dim); }
-.hx-odyle b.is-est { opacity: 0.7; }
-
-/* Tabs (v0.2.44): Weekly checklist, Odyle */
+/* Tabs (v0.2.44; Odyle folded into the checklist v0.2.66): Weekly checklist, History, Pets */
 .hx-tab { border: none; border-bottom: 2px solid transparent; background: transparent; color: var(--dim); font: inherit; font-size: 12px; padding: 2px 6px; cursor: pointer; }
     .hx-tab.is-on { color: var(--text); border-bottom-color: var(--w-accent, #DE893A); }
     .hx-tab:hover { color: var(--text); }
