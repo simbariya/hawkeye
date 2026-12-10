@@ -48,7 +48,8 @@ it. Everything marked "unknown" in the code is genuinely unknown. Verify, never 
 | `0x3633`, `0x3645` | PlayerInfo, OtherPlayersInfo | Names, classes, who is you |
 | `0x3620` | GlobalSessIdLinking | Ties ids together |
 | `0x3641` | MobSummon | Summons and pets to owners |
-| `0x3649` | PlayerStats | Your stats (unused in the UI since the calculator was removed) |
+| `0x3649` | PlayerStats | Your full stat table (login, zone change); see 4, Your stats |
+| `0x364A` | (stat changes) | Your stats that changed, live (gear, titles, passives) |
 | `0x8D00` | RemainHp | Target HP |
 | `0x8D04` | EntityDeath | Deaths |
 | `0x9702` | PartyInfo | Party members |
@@ -327,6 +328,20 @@ screenshots of the Emergency and Weekly tabs; "you only get reward with full car
   three hand-ins and a switch; quest counters 300100500 (+1 per Emergency card), 300100600 (+1 per Weekly card) and
   300100800 are achievements capped at 300 / 60 / 100 (the main sits at the caps).
 - 0xE262 (121 bytes) comes at login and as the board opens; it did not change with hand-ins.
+
+### Your stats (0x3649 full table, 0x364A changes) - damage formula research, 2026-12-10
+
+- 0x3649 (about 5 s after login, and after zone changes): `[u16 0][varint count]` then count x `[u16 stat id][i32
+  value]` (137 entries for a level-capped Ranger). Percentages in hundredths (4706 = 47.06%; the stat page rounds).
+- 0x364A: `[entity varint][varint count]` then count x `[u16 id][i32]`, then 8 zero bytes; sent the moment a stat
+  changes (equip, title, passive); many arrive with count 0.
+- Ids: `Hawkeye.Core/Data/StatIds.cs` (inherited) was confirmed by title, gear and passive swaps. Stat page formulas
+  confirmed exactly: attack = (gear attack 317 + (min 33 + max 31) / 2 + bonus attack 19) x (1 + attack increase 425,
+  which is might + destruction added), decimals cut off; crit = crit 128 x (1 + death 14 + precision 5, in tenths of a
+  percent), decimals cut off. More ids, per-hit findings (perfect = top roll, crit multiplier, double x2, multi-hit),
+  runs and tools: the owner's private research folder `..esearch\damage-formula\FINDINGS.md` (holds a raw
+  recording: never copy it into this repo).
+- 0x3804 flags byte: 0x04 perfect, 0x08 double (0x80 set on every hit seen); damage type 3 = crit, 2 = normal.
 
 ## 5. Record a fight, replay it, test a decoder
 
