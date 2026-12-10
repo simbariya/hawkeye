@@ -589,7 +589,7 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 - Done so far (5 dummy runs with one skill, title / gear / passive swaps): stat messages decoded (protocol skill,
   "Your stats"), stat page attack and crit formulas exact, perfect = top roll, crit damage boost +1% = +0.01 crit
   multiplier, PvE damage boost measured, attack and penetration estimated. Everything, with run times, open questions
-  and next runs: `..esearch\damage-formula\FINDINGS.md` (private, outside the repo; holds the recording and tools).
+  and next runs: `..\research\damage-formula\FINDINGS.md` (private, outside the repo; holds the recording and tools).
 - The parked stat efficiency calculator (`PARKED IDEAS.md`) is the obvious home for the overlay; `PlayerStatsProcessor`
   already parses 0x3649 (not 0x364A yet).
 - RecordPackets still ON: turn it OFF when the owner is done with the research runs.

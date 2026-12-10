@@ -339,7 +339,7 @@ screenshots of the Emergency and Weekly tabs; "you only get reward with full car
   confirmed exactly: attack = (gear attack 317 + (min 33 + max 31) / 2 + bonus attack 19) x (1 + attack increase 425,
   which is might + destruction added), decimals cut off; crit = crit 128 x (1 + death 14 + precision 5, in tenths of a
   percent), decimals cut off. More ids, per-hit findings (perfect = top roll, crit multiplier, double x2, multi-hit),
-  runs and tools: the owner's private research folder `..esearch\damage-formula\FINDINGS.md` (holds a raw
+  runs and tools: the owner's private research folder `..\research\damage-formula\FINDINGS.md` (holds a raw
   recording: never copy it into this repo).
 - 0x3804 flags byte: 0x04 perfect, 0x08 double (0x80 set on every hit seen); damage type 3 = crit, 2 = normal.
 
