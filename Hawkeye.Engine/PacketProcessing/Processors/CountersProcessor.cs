@@ -4,14 +4,15 @@ using Hawkeye.Engine.Services.Odyle;
 
 namespace Hawkeye.Engine.PacketProcessing.Processors
 {
-    /// <summary>The game's counters list (0x610B, at login/switch): Odyle is entry 1 (<see cref="OdyleParser"/>), Nightmare tickets counter 4 (<see cref="NightmareParser"/>).</summary>
+    /// <summary>The game's counters list (0x610B, at login/switch): Odyle is entry 1 (<see cref="OdyleParser"/>), Nightmare tickets counter 4 (<see cref="NightmareParser"/>), Daily Dungeon entries counter 101 (v0.2.65).</summary>
     [PacketOpcode(PacketOpcodes.Counters)]
     public sealed class CountersProcessor(OdyleTracker odyle) : IOpcodeProcessor
     {
         public void Process(Packet packet)
         {
             if (OdyleParser.ParseWithKey(packet.Data) is { } reading)
-                odyle.OnReading(reading.Current, reading.Pool, reading.Key, NightmareParser.Parse(packet.Data));
+                odyle.OnReading(reading.Current, reading.Pool, reading.Key, NightmareParser.Parse(packet.Data),
+                    NightmareParser.ParseCounter(packet.Data, NightmareParser.DailyDungeonNo));
         }
     }
 
@@ -25,6 +26,8 @@ namespace Hawkeye.Engine.PacketProcessing.Processors
                 odyle.OnUpdate(update.Current, update.Pool);
             else if (NightmareParser.ParseUpdate(packet.Data) is { } tickets)
                 odyle.OnNightmareUpdate(tickets.Current, tickets.Extra);
+            else if (NightmareParser.ParseCounterUpdate(packet.Data, NightmareParser.DailyDungeonNo) is { } dungeon)
+                odyle.OnDailyDungeonUpdate(dungeon.Current, dungeon.Extra);
         }
     }
 }

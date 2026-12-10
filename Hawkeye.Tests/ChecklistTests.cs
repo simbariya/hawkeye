@@ -403,6 +403,15 @@ public class ChecklistTests : IDisposable
     }
 
     [Fact]
+    public void AnAscensionTrial_IsRead()
+    {
+        // The update as sent at the end of the owner's trial (with it, 234111300 moved 8 to 9: not weekly, not used).
+        var q = QuestProgressParser.Parse(Convert.FromHexString("18845601F0C5F50D010000001D10BD60A201000000"), ChecklistActivities.QuestTracked);
+        Assert.Equal((234210800, 1), (q!.Single().Id, q.Single().Count));
+        Assert.Empty(QuestProgressParser.Parse(Convert.FromHexString("188456014441F40D090000001D10BD60A201000002"), ChecklistActivities.QuestTracked)!);
+    }
+
+    [Fact]
     public void TheShugoEvent_FollowsTheGame()
     {
         // Owner, 2026-12-10: a run took the event "from 0/3 to 1/3"; quest 234211700 went 0 to 1 at 16:05:24 in the
@@ -414,6 +423,55 @@ public class ChecklistTests : IDisposable
         var id = c.Characters.Single().Id;
         Assert.Equal(1, c.Value(id, ChecklistActivities.Find("shugo")!));
         Assert.Equal(20, c.Value(id, ChecklistActivities.Find("collect")!));
+    }
+
+    [Theory]
+    [InlineData("ascension", 234210800, 3)]       // moved 0 to 1 as the owner's trial ended, 2026-12-10 16:15:34
+    [InlineData("transcendence", 232210900, 10)]   // matched to the owner's ticks on four characters (2026-12-03/06)
+    [InlineData("battlefield", 234211600, 3)]      // three alts ticked 3 on 2026-12-04
+    public void TranscendenceAndBattlefield_FollowTheGame(string activity, int questId, int goal)
+    {
+        var a = ChecklistActivities.Find(activity)!;
+        Assert.Equal((questId, goal), (a.QuestId, a.Goal));
+        Assert.True(ChecklistActivities.QuestTracked(questId));
+        var c = New();
+        c.OnGameQuests("Alpha", [new(questId, goal, 3, now)]);
+        Assert.Equal(goal, c.Value(c.Characters.Single().Id, a));
+    }
+
+    [Theory]
+    [InlineData("nightmare-2-3", 0, 27)]          // counter 101 in the 2026-11-26 fixtures: whites used, 27 blue
+    [InlineData("nightmare-5", 0, 27)]
+    public void DailyDungeonEntries_AreReadFromTheCountersMessage(string fixture, int white, int blue)
+    {
+        Assert.Equal((white, blue), NightmareParser.ParseCounter(Fixture(fixture), NightmareParser.DailyDungeonNo));
+    }
+
+    [Fact]
+    public void DailyDungeon_CountsWhiteEntriesUsed_OncePerServer()
+    {
+        // Owner, 2026-12-10: "14 white entries a week ... I am at 0(+18)/14 - but we wanna track only the white".
+        var c = New();
+        c.OnCharacterList(CharacterListParser.Parse(List(("Alpha", 1304, 45), ("Bravo", 1304, 40))));
+        var (a, b) = (c.Characters[0].Id, c.Characters[1].Id);
+        var dd = ChecklistActivities.Find("daily-dungeon")!;
+        c.OnGameDailyDungeon("Alpha", 14, 18, now);              // none used yet
+        Assert.Equal((0, 0), (c.Value(a, dd), c.Value(b, dd)));
+        c.OnGameDailyDungeon("Bravo", 9, 18, now);               // 5 used on the server
+        Assert.Equal((5, 5), (c.Value(a, dd), c.Value(b, dd)));
+        Assert.True(c.Mark(a, dd)!.FromGame);
+        c.OnGameDailyDungeon("Alpha", 0, 17, now);               // all 14 used; the blue run changes nothing here
+        Assert.Equal(14, c.Value(b, dd));
+        Assert.True(ChecklistActivities.FromGame(dd));
+    }
+
+    [Theory]
+    [InlineData("0E0C610008650000001103", 0, 17)]   // the owner's blue run, 2026-12-10 16:18:49: "should be now 0(+17)"
+    [InlineData("0E0C61000C65000000090003", 9, 0)]      // made-up: 9 white left
+    public void ADailyDungeonUpdate_IsRead(string hex, int white, int blue)
+    {
+        Assert.Equal((white, blue), NightmareParser.ParseCounterUpdate(Convert.FromHexString(hex), NightmareParser.DailyDungeonNo));
+        Assert.Null(NightmareParser.ParseUpdate(Convert.FromHexString(hex)));
     }
 
     [Fact]

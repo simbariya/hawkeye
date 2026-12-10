@@ -443,9 +443,9 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   into (`App.OnStartup`, `EntityTracker.CurrentUserNamed`), whose server is filled in when a list names them. Rows are
   dragged to a new place (HTML drag and drop, `Move`), hidden with the x (shown again from "Show hidden"), and one per
   server is starred as the main.
-- **Columns:** `ChecklistActivities.All`: Ascension Trial 3, Shugo event 9 (rewards at 3/6/9; from the game since
+- **Columns:** `ChecklistActivities.All`: Ascension Trial 3 (from the game since v0.2.65), Shugo event 9 (rewards at 3/6/9; from the game since
   v0.2.65), Transcendence 10
-  (3/6/10), Battlefield 3 wins, Daily Duty 5 (daily, per server), Weekly commands 12 and Abyss commands 20 (per
+  (3/6/10; from the game), Battlefield 3 wins (from the game), Daily Duty 5 (daily, per server), Weekly commands 12 and Abyss commands 20 (per
   server), Morph Odyle and Buy Odyle 4 (20 on the main: the server's 16 extra), Collect Odyle 30 (rewards at 10/20/30,
   read from the game since v0.2.65; a tick before),
   supply requests daily and weekly (10 each, counted since v0.2.46; a tick before),
@@ -472,8 +472,12 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   `0x5684` (`QuestUpdateProcessor`, `OdyleTracker.OnQuestUpdate`) goes to the character you are on. Both raise
   `OdyleTracker.QuestsRead` > `WeeklyChecklist.OnGameQuests`, which stores the count with the game's time of the last
   change (`FromGame`), so last week's number reads as 0 after the reset; written to the history day of that time. Clicks
-  still work and last until the next reading. The box tip says "From the game, <day time>". So far Collect Odyle
-  (234211300) and the Shugo Event (234211700). Old ticks (1) became 30 once (`Data.CollectCounts`). Logged as `[QUEST]` and `[CHECKLIST] ... from
+  still work and last until the next reading. The box tip says "From the game, <day time>". Every WEEKLY
+  column but Supply Requests: Ascension Trial (234210800), Shugo Event (234211700), Transcendence (232210900),
+  Battlefield wins (234211600), Collect Odyle (234211300); and Daily Dungeon, which is not a quest but counter 101 of
+  0x610B/0x610C (white entries left, read like Nightmare's tickets: `CountersProcessor` > `OdyleTracker` pending reading
+  or `OnDailyDungeonUpdate` > `DailyDungeonRead` > `WeeklyChecklist.OnGameDailyDungeon`, shown as 14 minus that, one
+  count per server; blue ones only logged). `ChecklistActivities.FromGame` says which columns the game fills. Old ticks (1) became 30 once (`Data.CollectCounts`). Logged as `[QUEST]` and `[CHECKLIST] ... from
   the game`.
 
 ## 6j. Sounds (v0.2.51)

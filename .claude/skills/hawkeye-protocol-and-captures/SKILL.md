@@ -119,8 +119,15 @@ the Nightmare page sends nothing. **A ticket used** (v0.2.48): counter update `0
 (the owner's main after a run, 5 before; recorded on the instance's own connection, not the main one). The same
 moment brought counter 12 = 14 (`...040C0000000E02`). Odyle's updates use the other entry form ([flags][entry u8]
 [key varint]). A Nightmare run opens its own connections: record and parse every stream key in the file. Counters
-10, 12, 14, 15 held 14 on several characters (maybe the Daily Dungeon's 14 entries; unchecked). Fixtures:
+10, 12, 14, 15 held 14 on several characters (not the Daily Dungeon: that is 101). Fixtures:
 `Hawkeye.Tests/Fixtures/counters-nightmare-*.hex`.
+**Counter 101 = Daily Dungeon entries, server wide** (2026-12-10, v0.2.65): value = white entries LEFT of the week's
+14, extra = blue rechargeable ones. Owner "I am at 0(+18)/14": the login list read 0 (+18); after one blue run ("should
+be now 0(+17)") `0E0C610008650000001103` = counter 101 is 0 (+17), at 16:18:49. The 2026-12-06 lists: the same value on
+four characters at 21:05 to 21:09; blue 15 down to 3 over the day. White seen only at 0 so far: the first login after
+a weekly reset should read 14 (`NightmareParser.DailyDungeonNo`, `ParseCounter`, `ParseCounterUpdate`). Counters 102
+and 103 read 7 on every character and day: unknown. Counter 1 in the numbered form (not Odyle's keyed entry) went
+3 (+24) to 2 (+24) right after a Shugo run (16:05:29): unknown.
 
 **Counter update `0x610C`** (proven 2026-11-21, a double cube loot): `[0x00][one entry, same layout
 as 0x610B][0x03]`, sent the moment a counter changes. Odyle = entry 1 WITH Odyle's key (51591 on all
@@ -272,6 +279,17 @@ Owner gathering Odyle for the weekly Abyss quest and calling out the count (14, 
   0x5684 came at 16:05:24 as the run ended. The 2026-12-06 recordings agree: every change at five past an hour (the
   event runs on the hour), the main 5 to 6, alts 4 and 3, one 9 with 3 claimed. After the weekly reset the list sends
   0 with time 0 (seen 2026-12-10), so the game clears these itself.
+- **Ascension Trial (weekly) = 234210800.** Owner, 2026-12-10: "ascension trial is 0/3", then "1 trial completed": 0 to 1
+  at 16:15:34 as it ended. In the same instant 234111300 went 8 to 9 (keeps its value across weeks: not the weekly one).
+- **Transcendence = 232210900, Battlefield = 234211600** (weekly, both cleared to 0/0 in the 2026-12-10 lists). Found
+  by matching the 2026-12-06 login lists (characters told apart by their Shugo and Odyle numbers) against the owner's
+  own checklist ticks that week: Transcendence 10 with 3 claimed on four characters, last change on the very days
+  ticked (main, two alts 12-03; a third alt 12-06 19:14, which read 0 earlier that day); Battlefield 3 with 3 claimed
+  on three alts (12-03 18:46, 12-04 19:09, 12-04 19:41), all ticked 3 on 12-04, the main 0 (first battlefield ticked
+  12-08). Not seen live. Whether a lost battlefield counts: not known (the column is wins).
+- The weekly quests sit together: 2342109xx to 2342117xx (234210900 and 234211000 moved on the main with Abyss play
+  on 12-06, not identified), plus 2322109xx to 2322112xx around Transcendence. Counters in 2321129xx to 2321134xx and
+  2341113xx to 2341118xx keep their values across the weekly reset: not weekly.
 - **0x568A** (23 to 28 bytes) arrives when a reward tier is claimed: `... E4C7F50D 01` at the 10 reward, `.. 02` at
   the 20 (2026-12-10 15:54:15 and 15:58:26). Not read; the next 0x5684/0x5683 carries the claimed number anyway.
 - Other counters: 230111000 and 230210900 tick every minute online (play time?), 301100300 too; not used.
@@ -300,4 +318,5 @@ Owner gathering Odyle for the weekly Abyss quest and calling out the count (14, 
 - 2026-11-26: group members' CP in 0x9702; 0x3656 read.
 - 2026-11-26: buff message layout corrected (caster, 0x382B), no-damage Theostone procs, potions.
 - 2026-12-06: pets and the Black Cloud Merchant (0x9000, 0x900D/E, 0x9010, 0x5691, 0x5695).
-- 2026-12-10: quest counters 0x5683 / 0x5684 (Collect Odyle 234211300, Shugo Event 234211700), 0x568A seen.
+- 2026-12-10: quest counters 0x5683 / 0x5684 (Collect Odyle 234211300, Shugo Event 234211700,
+  Transcendence 232210900, Battlefield 234211600, Ascension 234210800), 0x568A seen.

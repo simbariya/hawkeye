@@ -21,7 +21,18 @@ namespace Hawkeye.Engine.Services.Checklist
     {
         public const int CounterNo = 4;
 
-        public static (int Current, int Extra)? Parse(byte[] data)
+        /// <summary>
+        /// Daily Dungeon entries (v0.2.65), server wide: value = white entries left of the week's 14, extra = the blue
+        /// "(+N)" rechargeable ones. Owner, 2026-12-10: "you are given 14 white entries a week, mine are already done so I
+        /// am at 0(+18)/14"; that login's list read counter 101 = 0 (+18). The 2026-12-06 lists: blue 15 down to 3 over the
+        /// day, the same on four characters at 21:05 to 21:09 (one count for the server). White seen only at 0 so far.
+        /// </summary>
+        public const int DailyDungeonNo = 101;
+
+        public static (int Current, int Extra)? Parse(byte[] data) => ParseCounter(data, CounterNo);
+
+        /// <summary>Counter <paramref name="counterNo"/> of the login list (0x610B): its value and extra; null when not in the list.</summary>
+        public static (int Current, int Extra)? ParseCounter(byte[] data, int counterNo)
         {
             try
             {
@@ -40,9 +51,9 @@ namespace Hawkeye.Engine.Services.Checklist
                     int value = 0, extra = 0;
                     if ((flags & 4) != 0 && !TryVarint(data, ref p, out value)) return null;
                     if ((flags & 8) != 0 && !TryVarint(data, ref p, out extra)) return null;
-                    if (no == CounterNo)
+                    if (no == counterNo)
                         return value is >= 0 and <= 1000 && extra is >= 0 and <= 1000 ? (value, extra) : null;
-                    if (no > CounterNo) return null;              // numbered in order: 4 was not sent
+                    if (no > counterNo) return null;              // numbered in order: it was not sent
                 }
             }
             catch (ArgumentException) { }
@@ -50,7 +61,10 @@ namespace Hawkeye.Engine.Services.Checklist
         }
 
         /// <summary>A counter update (0x610C) for counter 4: the tickets now, for the character you are on.</summary>
-        public static (int Current, int Extra)? ParseUpdate(byte[] data)
+        public static (int Current, int Extra)? ParseUpdate(byte[] data) => ParseCounterUpdate(data, CounterNo);
+
+        /// <summary>A counter update (0x610C) for counter <paramref name="counterNo"/>: its value and extra now.</summary>
+        public static (int Current, int Extra)? ParseCounterUpdate(byte[] data, int counterNo)
         {
             try
             {
@@ -59,7 +73,7 @@ namespace Hawkeye.Engine.Services.Checklist
                 p += 1 + 2;                                      // length varint, opcode
                 if (p + 6 > data.Length || data[p] != 0x00) return null;
                 byte flags = data[p + 1];
-                if (flags > 0x0F || BitConverter.ToInt32(data, p + 2) != CounterNo) return null;
+                if (flags > 0x0F || BitConverter.ToInt32(data, p + 2) != counterNo) return null;
                 p += 6;
                 if ((flags & 1) != 0) p += 8;
                 if ((flags & 2) != 0) p += 8;

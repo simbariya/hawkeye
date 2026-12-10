@@ -39,7 +39,7 @@ namespace Hawkeye.Engine.Services.Odyle
         private readonly Lock gate = new();
         private readonly Func<DateTime> now;
         private List<CharacterOdyle> characters = new();
-        private (int Current, int Pool, DateTime At, (int Current, int Extra)? Nightmare)? pending;
+        private (int Current, int Pool, DateTime At, (int Current, int Extra)? Nightmare, (int Current, int Extra)? Dungeon)? pending;
         private (IReadOnlyList<QuestProgress> Quests, DateTime At)? pendingQuests;
         private readonly Timer settleTimer;
 
@@ -50,6 +50,12 @@ namespace Hawkeye.Engine.Services.Odyle
         /// when read (UTC). Raised once the reading is matched to a character, off the packet thread.
         /// </summary>
         public event Action<string, int, int, DateTime>? NightmareRead;
+
+        /// <summary>
+        /// Daily Dungeon entries read with the Odyle reading or changed by a run (counter 101, v0.2.65): character name,
+        /// white entries left, blue extra, when read (UTC). One count for the server; off the packet thread.
+        /// </summary>
+        public event Action<string, int, int, DateTime>? DailyDungeonRead;
 
         /// <summary>
         /// Quest counters a checklist column follows (v0.2.65): character name and the counters. The login list (0x5683,
@@ -149,6 +155,16 @@ namespace Hawkeye.Engine.Services.Odyle
             ThreadPool.QueueUserWorkItem(_ => NightmareRead?.Invoke(name, current, extra, atUtc));
         }
 
+        /// <summary>Daily Dungeon entries changed (0x610C counter 101, a run): the character you are on.</summary>
+        public void OnDailyDungeonUpdate(int white, int blue)
+        {
+            var name = entities.CurrentUserName;
+            if (string.IsNullOrEmpty(name) || name.StartsWith("Player_")) return;
+            var atUtc = now().ToUniversalTime();
+            logger.LogInformation("[DUNGEON] {Name}: {White} (+{Blue}) daily dungeon entries now", name, white, blue);
+            ThreadPool.QueueUserWorkItem(_ => DailyDungeonRead?.Invoke(name, white, blue, atUtc));
+        }
+
         /// <summary>The quest list at a login or switch (0x5683): waits for the character's name, as the Odyle reading does.</summary>
         public void OnQuestList(IReadOnlyList<QuestProgress> quests)
         {
@@ -178,16 +194,16 @@ namespace Hawkeye.Engine.Services.Odyle
         }
 
         /// <summary>The login/switch message (0x610B), with the key that marks Odyle in later updates and the Nightmare tickets in it.</summary>
-        public void OnReading(int current, int pool, int key, (int Current, int Extra)? nightmare = null)
+        public void OnReading(int current, int pool, int key, (int Current, int Extra)? nightmare = null, (int Current, int Extra)? dungeon = null)
         {
             OdyleKey = key;
-            OnReading(current, pool, nightmare);
+            OnReading(current, pool, nightmare, dungeon);
         }
 
         /// <summary>Called by the packet reader with a fresh reading.</summary>
-        public void OnReading(int current, int pool, (int Current, int Extra)? nightmare = null)
+        public void OnReading(int current, int pool, (int Current, int Extra)? nightmare = null, (int Current, int Extra)? dungeon = null)
         {
-            lock (gate) pending = (current, pool, now(), nightmare);
+            lock (gate) pending = (current, pool, now(), nightmare, dungeon);
             logger.LogInformation("[ODYLE] Read {Current} (+{Pool}), waiting for the character name", current, pool);
         }
 
@@ -197,7 +213,7 @@ namespace Hawkeye.Engine.Services.Odyle
             {
                 if (pending is { } r && now() - r.At <= MatchWindow)
                 {
-                    Store(name, r.Current, r.Pool, r.At, r.Nightmare);
+                    Store(name, r.Current, r.Pool, r.At, r.Nightmare, r.Dungeon);
                     pending = null;
                 }
                 if (pendingQuests is { } q && now() - q.At <= MatchWindow)
@@ -222,7 +238,7 @@ namespace Hawkeye.Engine.Services.Odyle
                     pendingQuests = null;
                 }
                 if (pending is not { } r || now() - r.At <= MatchWindow) return;
-                if (known) Store(name!, r.Current, r.Pool, r.At, r.Nightmare);
+                if (known) Store(name!, r.Current, r.Pool, r.At, r.Nightmare, r.Dungeon);
                 pending = null;
             }
         }
@@ -246,12 +262,18 @@ namespace Hawkeye.Engine.Services.Odyle
             ThreadPool.QueueUserWorkItem(_ => Changed?.Invoke(this, EventArgs.Empty));
         }
 
-        private void Store(string name, int current, int pool, DateTime at, (int Current, int Extra)? nightmare = null)
+        private void Store(string name, int current, int pool, DateTime at, (int Current, int Extra)? nightmare = null,
+            (int Current, int Extra)? dungeon = null)
         {
             if (nightmare is { } n)
             {
                 var atUtc = at.ToUniversalTime();
                 ThreadPool.QueueUserWorkItem(_ => NightmareRead?.Invoke(name, n.Current, n.Extra, atUtc));
+            }
+            if (dungeon is { } d)
+            {
+                var atUtc = at.ToUniversalTime();
+                ThreadPool.QueueUserWorkItem(_ => DailyDungeonRead?.Invoke(name, d.Current, d.Extra, atUtc));
             }
             var c = characters.FirstOrDefault(x => x.Name == name);
             if (c is null) characters.Add(c = new CharacterOdyle { Name = name });

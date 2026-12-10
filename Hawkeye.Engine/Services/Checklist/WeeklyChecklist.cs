@@ -271,6 +271,30 @@ namespace Hawkeye.Engine.Services.Checklist
             if (changed) Changed?.Invoke(this, EventArgs.Empty);
         }
 
+        /// <summary>
+        /// Daily Dungeon entries read from the game (counter 101, v0.2.65; owner: "we wanna track only the white, not the
+        /// +(blue rechargeable ones)"): the game counts the white entries LEFT, the column counts runs done, so it shows
+        /// 14 minus that, as one count for the character's server. The blue extra is only logged.
+        /// </summary>
+        public void OnGameDailyDungeon(string name, int whiteLeft, int blue, DateTime atUtc)
+        {
+            if (string.IsNullOrWhiteSpace(name) || name.StartsWith("Player_", StringComparison.Ordinal)) return;
+            if (ChecklistActivities.Find(ChecklistActivities.DailyDungeonId) is not { } a) return;
+            int done = Math.Clamp(a.Goal - whiteLeft, 0, a.Goal);
+            lock (gate)
+            {
+                var c = data.Characters.FirstOrDefault(x => x.Name == name);
+                if (c is null) data.Characters.Add(c = new ChecklistCharacter { Name = name });
+                var key = Key(c, a);
+                if (data.Marks.TryGetValue(key, out var old) && old.FromGame && old.Value == done && old.At >= ChecklistResets.Start(a.Reset, atUtc)) return;
+                data.Marks[key] = new ChecklistMark { Value = done, At = atUtc, FromGame = true };
+                TodayLocked(atUtc).Values[key] = done;
+                QueueSave();
+            }
+            logger.LogInformation("[CHECKLIST] {Name}: Daily Dungeon {Done} of {Goal} done from the game ({White} white left, +{Blue} blue)", name, done, a.Goal, whiteLeft, blue);
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
         /// <summary>Adds <paramref name="delta"/> (click +1, right click -1), kept between 0 and the goal.</summary>
         public void Step(Guid character, string activityId, int delta)
         {

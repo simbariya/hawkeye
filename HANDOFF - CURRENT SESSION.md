@@ -528,9 +528,12 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 
 ## CHECKPOINT (2026-12-10, v0.2.65) - supersedes the ones above
 
-- 0.2.65: the checklist's Collect Odyle (now 0/30, rewards 10/20/30) and Shugo Event fill in from the game's quest
-  counters 0x5683 (list at login/switch) / 0x5684 (each change); ids 234211300 and 234211700 (protocol skill "Quest
-  counters", SYSTEMS 6i "From the game"). Owner's ground truth: Collect 14 then 20 (recording
+- 0.2.65: the checklist's Ascension (234210800), Shugo (234211700), Transcendence (232210900), Battlefield
+  (234211600) and Collect Odyle (234211300, now 0/30, rewards 10/20/30) fill in from the game's quest counters 0x5683
+  (list at login/switch) / 0x5684 (each change); Daily Dungeon from counter 101 of 0x610B/0x610C (white entries left;
+  14 minus that, per server). Protocol skill "Quest counters" and "Counter 101", SYSTEMS 6i "From the game".
+  Transcendence and Battlefield were matched to the owner's own ticks of the 12-02 week, not seen live; Daily Dungeon's
+  white seen only at 0 (check the first login after Wednesday's reset reads 14 left = 0/14). Owner's ground truth: Collect 14 then 20 (recording
   `PacketLogs\packets_20261210_155323.txt`), Shugo 0 to 1 at 16:05. Replay harness: scratchpad `qreplay/` (real
   TcpStreamBuffer + PacketProcessor + QuestProgressParser over the recordings) and `qreplay/all.py` (every counter that
   moved, list-to-list diffs; drop the minute tickers). The same method maps any other checklist column: the owner

@@ -42,17 +42,30 @@ namespace Hawkeye.Engine.Services.Checklist
     {
         public const string Weekly = "WEEKLY", Odyle = "ODYLE (WEEKLY)", Daily = "DAILY", MainOnly = "MAIN ONLY", Siege = "SIEGE";
 
+        /// <summary>Filled from the game's counter 101 (v0.2.65), not a quest: <see cref="WeeklyChecklist.OnGameDailyDungeon"/>.</summary>
+        public const string DailyDungeonId = "daily-dungeon";
+
+        /// <summary>A column the game fills in (v0.2.65): a quest counter, or Daily Dungeon's entries.</summary>
+        public static bool FromGame(ChecklistActivity a) => a.QuestId > 0 || a.Id == DailyDungeonId;
+
         public static readonly IReadOnlyList<ChecklistActivity> All =
         [
-            new("ascension", Weekly, "Ascension Trial", "Ascension Trial: 3 entries", ChecklistReset.Weekly, ChecklistScope.Character, 3),
+            // v0.2.65: quest 234210800 (owner, 2026-12-10: "ascension trial is 0/3"; "1 trial completed": it moved 0 to 1
+            // at 16:15:34 as the trial ended).
+            new("ascension", Weekly, "Ascension Trial", "Ascension Trial: 3 entries. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 3, QuestId: 234210800),
             // v0.2.65: read from the game's quest counter 234211700 (owner, 2026-12-10: "should go from 0/3 to 1/3. The
             // missions go in 3 batches /3 /6 and /9"; it moved 0 to 1 as the run ended).
             new("shugo", Weekly, "Shugo Event", "Shugo event runs: 20k AP at 3, 6 and 9. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 9, Milestones: [3, 6, 9], QuestId: 234211700),
-            new("transcendence", Weekly, "Transcen­dence", "Transcendence runs: 4 sync stones each at 3, 6 and 10", ChecklistReset.Weekly, ChecklistScope.Character, 10, Milestones: [3, 6, 10]),
-            new("battlefield", Weekly, "Battlefield Wins", "Battlefield: 3 wins for AP and medals", ChecklistReset.Weekly, ChecklistScope.Character, 3),
+            // v0.2.65: Transcendence = quest 232210900, Battlefield = 234211600 (owner, 2026-12-10: "transcendence is
+            // 0/3-6-10, battlfield wins are probably all trackable the same way"). Matched on the 2026-12-06 recordings'
+            // login lists against the owner's own ticks that week: Transcendence 10 (3 claimed) on four characters on
+            // the days ticked (three on 12-03, one on 12-06); Battlefield 3 (3 claimed) on three alts ticked 3 on 12-04,
+            // the main 0. Not yet seen live.
+            new("transcendence", Weekly, "Transcen­dence", "Transcendence runs: 4 sync stones each at 3, 6 and 10. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 10, Milestones: [3, 6, 10], QuestId: 232210900),
+            new("battlefield", Weekly, "Battlefield Wins", "Battlefield: 3 wins for AP and medals. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 3, QuestId: 234211600),
             // Owner, 2026-11-28: "there are always 10 daily and 10 weekly ... have a tracker for 0/10" (v0.2.46; a tick before).
             // Owner, 2026-11-28: "daily dungeon which is 14/14 entries renewed every week, so it's a weekly check to do all 14".
-            new("daily-dungeon", Weekly, "Daily Dungeon", "Daily Dungeon: 14 entries a week for the server, shared by all your characters there", ChecklistReset.Weekly, ChecklistScope.Shared, 14),
+            new("daily-dungeon", Weekly, "Daily Dungeon", "Daily Dungeon: 14 white entries a week for the server, shared by all your characters there (blue ones not counted). Read from the game", ChecklistReset.Weekly, ChecklistScope.Shared, 14),
             new("supply-week", Weekly, "Supply Requests", "Weekly supply requests: 10", ChecklistReset.Weekly, ChecklistScope.Character, 10),
             new("morph", Odyle, "Morph", "Morph Odyle: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
             new("shop", Odyle, "Buy", "Buy Odyle from the shop: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
