@@ -578,6 +578,6 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   RecordPackets still ON: turn it OFF when the owner next closes Hawkeye (he is done with the cube).
 - 0.2.67 RELEASED (pushed, GitHub v0.2.67). START HERE.md refreshed. Not done (refused by the permission check, needs
   the owner's explicit word for deletions): deleting the GitHub releases v0.2.64 to v0.2.66, and the old local release
-  folders (9.1 GB: 0.2.28 to 0.2.65 public and every dev-* folder). Keep `release .2.66-github` (the owner runs it; it
+  folders (9.1 GB: 0.2.28 to 0.2.65 public and every dev-* folder). Keep `release\0.2.66-github` (the owner runs it; it
   updates in place) and `0.2.67-github`.
 
