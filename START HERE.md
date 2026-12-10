@@ -1,6 +1,6 @@
 # START HERE - Hawkeye, cold pickup
 
-Updated 2026-11-21 evening (v0.2.15). If this date looks old, trust `HAWKEYE - CHANGELOG.md` and the
+Updated 2026-12-10 evening (v0.2.67). If this date looks old, trust `HAWKEYE - CHANGELOG.md` and the
 CHECKPOINT at the end of `HANDOFF - CURRENT SESSION.md` over it.
 
 ## What this is
@@ -13,21 +13,19 @@ them). Repo: `C:\Users\Bison\Documents\Aion 2 DPS meter\my-meter`.
 The owner streams Aion 2 on Twitch and plays a Ranger. Requests come in plain language, often
 several at once; treat a list as one batch. Explain results without jargon.
 
-## Where things stand (2026-11-21 evening)
+## Where things stand (2026-12-10 evening, v0.2.67)
 
-- **Released on GitHub, public:** https://github.com/simbariya/hawkeye (standalone repo; the old fork is
-  no longer pushed). Latest release v0.2.15, two zips each (full with .NET, small without). Copies from
-  0.2.7 on update themselves from GitHub; 0.2.9 and 0.2.10 were broken (no window, I15) and need a
-  manual unzip once.
-- **What it does now:** DPS meter (boss and dummy fights, group fit, deaths), three looks, skill
-  tracker (cooldown or buff per skill, on/off tick), fight history + combat analysis, Odyle on every
-  character, streamer mode (OBS page with every window), auto-update, and PvP mode: kills, deaths,
-  assists, AP and rank points, End session + PvP history, who-was-it lists, shugo.gg profile popup.
-- **Verified:** 77 unit tests; every release is started from its packaged exe before publishing
-  (build-and-run skill, step 4). PvP numbers matched the owner's called-out kills exactly.
-- **Open (needs the owner in game):** exact AP/rank for the first kill (record a login: the totals
-  are probably in the login data); target combat power / gear score (needs one target's exact numbers).
-  See the HANDOFF checkpoint.
+- **Released on GitHub, public:** https://github.com/simbariya/hawkeye. Latest release v0.2.67, two zips (full with
+  .NET, small without); copies update themselves from GitHub. Since v0.2.66 there is NO dev build: the cube finder's
+  direction tool is retired, replaced by a public, direction-free "Cube nearby" alert (owner's choice).
+- **What it does now:** DPS meter (boss and dummy fights, group fit, deaths), three looks, skill tracker, fight
+  history + combat analysis, streamer mode, auto-update, PvP and arena modes, Theostone/debuff alerts, sounds, pets
+  and the Black Cloud Merchant (card labels), and Extras: a weekly checklist that fills itself in from the game
+  (Ascension, Shugo, Transcendence, Battlefield, Daily Dungeon, Supply Requests, Collect Odyle) with each character's
+  Odyle, plus History and Pets. Settings > Alerts: Shugo Event countdown, Cube nearby, Theostones, Defiance, sounds.
+- **Verified:** 246 unit tests; every release is started from its packaged exe before publishing.
+- **Open:** Daily Duty and the weekly commands from the game (owner will do one while recording); thousands of
+  0x3804 damage parse errors a day since 2026-12-07 (not looked into yet). See the HANDOFF checkpoint.
 
 ## The files that matter, in reading order
 
