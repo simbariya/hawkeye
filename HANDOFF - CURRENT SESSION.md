@@ -568,4 +568,10 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 - OPEN: underwater cubes (owner: "fix that cubes underwater have not been showing before"): code unknown; needs the
   owner near one with RecordPackets on (it is still ON since 15:53: turn it OFF when done).
 - OPEN: the 0x3804 damage parse errors (thousands a day since 12-07).
+- 17:10: the owner runs the NOT-YET-RELEASED 0.2.66 from `release\0.2.66-github\full\Hawkeye` (never delete that
+  folder while he runs it); its log is `hawkeye-20261210_001.txt`. After a teleport the quest columns filled ("ok all
+  updated, looks good"). Lesson: after Hawkeye starts mid-session, nothing is read until the first zone change or switch.
+- NEXT (owner): Daily Duty "tomorrow" (2026-12-11) and the weekly commands after the next reset (Wed 2026-12-16), the
+  same way: record, the owner does one and calls out the count, diff the quest counters (`qreplay/all.py`).
+- 0.2.66 commit ccce1af is local only: push and publish on the owner's word.
 
