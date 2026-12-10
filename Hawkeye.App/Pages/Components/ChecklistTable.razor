@@ -64,7 +64,7 @@ else
                     }
                     int goal = a.GoalFor(main);
                     int v = Math.Min(Checklist.Value(c.Id, a), goal);
-                    <button type="button" class="ck-box @State(a, v, goal)" title="@BoxTip(a, v, goal)"
+                    <button type="button" class="ck-box @State(a, v, goal)" title="@BoxTip(a, v, goal, a.QuestId > 0 ? Checklist.Mark(c.Id, a) : null)"
                             @onclick="() => Checklist.Step(c.Id, a.Id, 1)"
                             @oncontextmenu="() => Checklist.Step(c.Id, a.Id, -1)" @oncontextmenu:preventDefault="true">@BoxText(v, goal)</button>
                 }
@@ -151,10 +151,14 @@ else
     private static string HeadTip(ChecklistActivity a) =>
         $"{a.Tip} ({ResetText(a.Reset)})" + (a.Milestones is { } m ? $". Rewards at {string.Join(", ", m)}" : "");
 
-    private static string BoxTip(ChecklistActivity a, int v, int goal)
+    private static string BoxTip(ChecklistActivity a, int v, int goal, ChecklistMark? mark = null)
     {
         string next = a.Milestones?.FirstOrDefault(m => m > v) is int n && n > 0 ? $", next reward at {n}" : "";
-        return $"{a.Tip}: {v} of {goal}{next}. Click +1, right click -1";
+        // Columns the game fills in (v0.2.65): say where the count came from; clicking still works until the next reading.
+        string source = a.QuestId <= 0 ? ""
+            : mark is { FromGame: true } ? $". From the game, {mark.At.ToLocalTime().ToString("ddd HH:mm", CultureInfo.InvariantCulture)}"
+            : ". Counted by the game when you log in, switch character or gather";
+        return $"{a.Tip}: {v} of {goal}{next}{source}. Click +1, right click -1";
     }
 
     private static string GroupWhen(string group) => group switch

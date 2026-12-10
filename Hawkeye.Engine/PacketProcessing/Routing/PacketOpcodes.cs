@@ -40,4 +40,6 @@ public static class PacketOpcodes
     public const ushort PetLevel = 0x9010;           // 10 90  (a pet's level now)
     public const ushort ShopTab = 0x5691;            // 91 56  (a Black Cloud Merchant tab: its items and refresh time)
     public const ushort ShopBought = 0x5695;         // 95 56  (an item bought from that shop)
+    public const ushort QuestList = 0x5683;          // 83 56  (every quest counter, at login / switch; v0.2.65)
+    public const ushort QuestUpdate = 0x5684;        // 84 56  (a quest counter moved, e.g. an Odyle gathered)
 }

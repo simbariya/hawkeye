@@ -64,6 +64,26 @@ public sealed class OdyleTests : IDisposable
     }
 
     [Fact]
+    public void QuestCounters_WaitForTheName_AndAGatherGoesToYou()
+    {
+        // v0.2.65: the quest list 0x5683 comes with the Odyle reading, before the name; 0x5684 when one moves.
+        var entities = new EntityTracker();
+        var odyle = new OdyleTracker(entities, path, clock: () => clock);
+        var got = new List<(string, int)>();
+        using var done = new SemaphoreSlim(0);
+        odyle.QuestsRead += (name, q) => { lock (got) got.Add((name, q.Single().Count)); done.Release(); };
+
+        odyle.OnQuestList([new(234211300, 14, 1, null)]);
+        odyle.OnQuestUpdate([new(234211300, 99, 0, null)]);       // nobody named yet: dropped
+        clock = clock.AddSeconds(4);
+        entities.SetSessionPlayerName(1, "AltB", 0, isUser: true);
+        Assert.True(done.Wait(2000));
+        odyle.OnQuestUpdate([new(234211300, 15, 1, null)]);
+        Assert.True(done.Wait(2000));
+        Assert.Equal([("AltB", 14), ("AltB", 15)], got);
+    }
+
+    [Fact]
     public void Reading_GoesToTheCharacterNamedRightAfter_AndIsRemembered()
     {
         var entities = new EntityTracker();

@@ -112,7 +112,7 @@ public class ChecklistTests : IDisposable
 
     // History (v0.2.50). One character on a server is its main: daily = Kinah 1 + Supply 10 + Duty 5 = 16; weekly =
     // Ascension 3 + Shugo 9 + Transcendence 10 + Battlefield 3 + Daily Dungeon 14 + Supply 10 + Morph 20 + Buy 20 +
-    // Collect 1 + Commands 12 + Abyss 20 = 122. Corridor and Nightmare are not scored.
+    // Collect 30 (a tick before v0.2.65) + Commands 12 + Abyss 20 = 151. Corridor and Nightmare are not scored.
     [Fact]
     public void History_ScoresEachDay_CarriesTheWeekForward_AndOutlivesTheReset()
     {
@@ -132,18 +132,18 @@ public class ChecklistTests : IDisposable
         Assert.Equal(2, weeks.Count);                            // nothing before the first saved day
         Assert.True(weeks[0].Current);
         Assert.Equal(new ChecklistScore(0, 16), weeks[0].Days[0].Daily);
-        Assert.Equal(new ChecklistScore(0, 122), weeks[0].Weekly);
+        Assert.Equal(new ChecklistScore(0, 151), weeks[0].Weekly);
 
         var last = weeks[1];
         Assert.Equal(new DateTime(2026, 11, 25, 7, 0, 0, DateTimeKind.Utc), last.Start);
         Assert.Equal([false, false, false, true, true, true, true], last.Days.Select(d => d.Known));   // Wed to Fri before the first record
         Assert.Equal(new ChecklistScore(11, 16), last.Days[3].Daily);       // Saturday: 68%
         Assert.Equal(68, last.Days[3].Daily.Percent);
-        Assert.Equal(new ChecklistScore(3, 122), last.Days[3].Weekly);
+        Assert.Equal(new ChecklistScore(3, 151), last.Days[3].Weekly);
         Assert.Equal(new ChecklistScore(5, 16), last.Days[4].Daily);        // Sunday: only Sunday's own daily
-        Assert.Equal(new ChecklistScore(3, 122), last.Days[4].Weekly);      // the week carried forward
+        Assert.Equal(new ChecklistScore(3, 151), last.Days[4].Weekly);      // the week carried forward
         Assert.Equal(new ChecklistScore(0, 16), last.Days[6].Daily);        // Tuesday: nothing done
-        Assert.Equal(new ChecklistScore(3, 122), last.Weekly);
+        Assert.Equal(new ChecklistScore(3, 151), last.Weekly);
         Assert.Equal("Alpha", last.Days[3].Characters.Single().Name);
 
         Assert.Equal(0, c.Value(id, ChecklistActivities.Find("ascension")!));  // the live count did reset
@@ -325,5 +325,113 @@ public class ChecklistTests : IDisposable
         c.AddKnown("Player_123");                                // a placeholder: never a row
         c.OnCharacterList(CharacterListParser.Parse(List(("Alpha", 1304, 45), ("Bravo", 1304, 40))));
         Assert.Equal([("Alpha", 1304), ("Bravo", 1304)], c.Characters.Select(x => (x.Name, x.Server)));
+    }
+
+    // Quest counters (v0.2.65). Real messages from the owner's 2026-12-10 recording (numbers and times only): the Collect
+    // Odyle quest 234211300 at 14 (rewards claimed 0) and at 20 (1 claimed, after the 10 reward).
+    private const string Collect14 = "18845601E4C7F50D0E0000005851A960A201000000";
+    private const string Collect20 = "18845601E4C7F50D14000000961EAD60A201000001";
+    private const string PlayTime = "188456011837B70D0F0100008407A960A201000000";   // another counter: 271, a minute apart
+
+    private static byte[] QuestList(params (int Id, int Count, long Ms, byte Claimed)[] records)
+    {
+        var b = new List<byte> { 0xDC, 0xBB, 0x02, 0x83, 0x56 };
+        int n = records.Length;
+        do { byte x = (byte)(n & 0x7F); n >>= 7; b.Add(n > 0 ? (byte)(x | 0x80) : x); } while (n > 0);
+        foreach (var r in records)
+        {
+            b.AddRange(BitConverter.GetBytes(r.Id)); b.AddRange(BitConverter.GetBytes(r.Count));
+            b.AddRange(BitConverter.GetBytes(r.Ms)); b.Add(r.Claimed);
+        }
+        b.AddRange(new byte[131]);                                // the list's unread tail
+        return b.ToArray();
+    }
+
+    private static long Ms(DateTime utc) => new DateTimeOffset(utc).ToUnixTimeMilliseconds();
+
+    [Fact]
+    public void AQuestUpdate_IsRead_AndOnlyTrackedQuestsAreKept()
+    {
+        var q = QuestProgressParser.Parse(Convert.FromHexString(Collect14))!.Single();
+        Assert.Equal((234211300, 14, 0), (q.Id, q.Count, q.Claimed));
+        Assert.Equal(new DateTime(2026, 12, 10, 15, 53, 58, 872, DateTimeKind.Utc), q.AtUtc);
+        var q20 = QuestProgressParser.Parse(Convert.FromHexString(Collect20), ChecklistActivities.QuestTracked)!.Single();
+        Assert.Equal((20, 1), (q20.Count, q20.Claimed));
+        Assert.Empty(QuestProgressParser.Parse(Convert.FromHexString(PlayTime), ChecklistActivities.QuestTracked)!);
+        Assert.True(ChecklistActivities.QuestTracked(ChecklistActivities.Find("collect")!.QuestId));
+    }
+
+    [Fact]
+    public void TheQuestList_IsRead_AndOtherMessagesAreNot()
+    {
+        var list = QuestProgressParser.Parse(QuestList((230111000, 2765, Ms(now), 2), (234211300, 0, 0, 0), (234211700, 5, Ms(now), 1)))!;
+        Assert.Equal([(230111000, 2765), (234211300, 0), (234211700, 5)], list.Select(x => (x.Id, x.Count)));
+        Assert.Null(list[1].AtUtc);                              // never started: time 0
+        Assert.Null(QuestProgressParser.Parse(Convert.FromHexString("0E0C610004040000000403")));   // a Nightmare update
+        Assert.Null(QuestProgressParser.Parse(new byte[64]));
+        var badTime = Convert.FromHexString(Collect14);
+        badTime[19] = 0x7F;                                      // a time far past 2100: not this layout
+        Assert.Null(QuestProgressParser.Parse(badTime));
+    }
+
+    [Fact]
+    public void CollectOdyle_FollowsTheGame_ToThirty_AndLastWeeksCountReadsZero()
+    {
+        // Owner, 2026-12-10: "the quest is 14/20 but there are 3 levels /10 /20 and /30"; "ideally the tracker tracks 1 by 1".
+        var c = New();
+        var collect = ChecklistActivities.Find("collect")!;
+        Assert.Equal(30, collect.Goal);
+        Assert.Equal([10, 20, 30], collect.Milestones!);
+        c.OnGameQuests("Alpha", [new(234211300, 14, 1, now.AddHours(-1))]);
+        var id = c.Characters.Single(x => x.Name == "Alpha").Id;
+        Assert.Equal(14, c.Value(id, collect));
+        Assert.Equal(10, collect.MilestoneAt(14));
+        Assert.True(c.Mark(id, collect)!.FromGame);
+        c.OnGameQuests("Alpha", [new(234211300, 15, 1, now)]);   // one gathered
+        Assert.Equal(15, c.Value(id, collect));
+        c.OnGameQuests("Alpha", [new(234211300, 31, 3, now)]);   // kept to the goal
+        Assert.Equal(30, c.Value(id, collect));
+
+        c.OnGameQuests("Bravo", [new(234211300, 0, 0, null)]);   // never started: 0
+        Assert.Equal(0, c.Value(c.Characters.Single(x => x.Name == "Bravo").Id, collect));
+        c.OnGameQuests("Charlie", [new(234211300, 30, 3, new DateTime(2026, 11, 24, 20, 0, 0, DateTimeKind.Utc))]);
+        Assert.Equal(0, c.Value(c.Characters.Single(x => x.Name == "Charlie").Id, collect));   // last week's 30
+
+        c.OnGameQuests("Player_12", [new(234211300, 5, 0, now)]);  // a placeholder name: never a row
+        Assert.DoesNotContain(c.Characters, x => x.Name == "Player_12");
+        Assert.Equal(30, c.History(1)[0].Days[3].Characters.Single(x => x.Name == "Alpha").Weekly.Done);   // in today's history
+    }
+
+    [Fact]
+    public void TheShugoEvent_FollowsTheGame()
+    {
+        // Owner, 2026-12-10: a run took the event "from 0/3 to 1/3"; quest 234211700 went 0 to 1 at 16:05:24 in the
+        // recording (the message as sent).
+        var q = QuestProgressParser.Parse(Convert.FromHexString("1884560174C9F50D0100000004C0B360A201000000"), ChecklistActivities.QuestTracked);
+        Assert.Equal((234211700, 1), (q!.Single().Id, q.Single().Count));
+        var c = New();
+        c.OnGameQuests("Alpha", [new(234211700, 1, 0, now), new(234211300, 20, 2, now)]);
+        var id = c.Characters.Single().Id;
+        Assert.Equal(1, c.Value(id, ChecklistActivities.Find("shugo")!));
+        Assert.Equal(20, c.Value(id, ChecklistActivities.Find("collect")!));
+    }
+
+    [Fact]
+    public void AnOldCollectTick_IsThirtyNow()
+    {
+        var id = Guid.NewGuid();
+        File.WriteAllText(path, $$"""
+            { "Characters": [ { "Id": "{{id}}", "Name": "Alpha", "Server": 1304 } ],
+              "Marks": { "c:{{id}}:collect": { "Value": 1, "At": "2026-11-28T10:00:00Z" } },
+              "History": { "2026-11-28": { "Values": { "c:{{id}}:collect": 1 }, "Characters": [] } } }
+            """);
+        var c = New();
+        Assert.Equal(30, c.Value(id, ChecklistActivities.Find("collect")!));
+        c.FlushAsync().Wait();
+        var again = New();                                       // migrated once: a later 1 from the game stays 1
+        again.OnGameQuests("Alpha", [new(234211300, 1, 0, now)]);
+        Assert.Equal(1, again.Value(id, ChecklistActivities.Find("collect")!));
+        again.FlushAsync().Wait();
+        Assert.Equal(1, New().Value(id, ChecklistActivities.Find("collect")!));
     }
 }

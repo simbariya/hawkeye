@@ -443,9 +443,11 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   into (`App.OnStartup`, `EntityTracker.CurrentUserNamed`), whose server is filled in when a list names them. Rows are
   dragged to a new place (HTML drag and drop, `Move`), hidden with the x (shown again from "Show hidden"), and one per
   server is starred as the main.
-- **Columns:** `ChecklistActivities.All`: Ascension Trial 3, Shugo event 9 (rewards at 3/6/9), Transcendence 10
+- **Columns:** `ChecklistActivities.All`: Ascension Trial 3, Shugo event 9 (rewards at 3/6/9; from the game since
+  v0.2.65), Transcendence 10
   (3/6/10), Battlefield 3 wins, Daily Duty 5 (daily, per server), Weekly commands 12 and Abyss commands 20 (per
-  server), Morph Odyle and Buy Odyle 4 (20 on the main: the server's 16 extra), Collect 30 Odyle (weekly assumed),
+  server), Morph Odyle and Buy Odyle 4 (20 on the main: the server's 16 extra), Collect Odyle 30 (rewards at 10/20/30,
+  read from the game since v0.2.65; a tick before),
   supply requests daily and weekly (10 each, counted since v0.2.46; a tick before),
   Corridor Thursday and Saturday; plus Nightmare tickets (`NightmareTickets`: set by hand, then +2 per daily reset,
   at most 14; amber at 12, red at 14).
@@ -463,6 +465,16 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   ones carry the latest value from earlier days of the same week. A day with no record uses the last earlier record's
   rows (0 daily done). Shown in Extras > History (`Pages/Components/ChecklistHistoryView.razor` + `.razor.css`).
   An older Hawkeye (0.2.49 or before) saving checklist.json drops the History it does not know.
+- **From the game (v0.2.65)** (owner, 2026-12-10: "can we make it more automated to track certain activities? For example
+  gather 30 odyle is a quest for abyss"; "ideally the tracker tracks 1 by 1"; "this quest is abyss only"): a column with
+  `ChecklistActivity.QuestId` follows the game's own quest counter (protocol skill "Quest counters"). The list `0x5683`
+  (`QuestListProcessor`) waits in `OdyleTracker.OnQuestList` for the character's name like the Odyle reading; a change
+  `0x5684` (`QuestUpdateProcessor`, `OdyleTracker.OnQuestUpdate`) goes to the character you are on. Both raise
+  `OdyleTracker.QuestsRead` > `WeeklyChecklist.OnGameQuests`, which stores the count with the game's time of the last
+  change (`FromGame`), so last week's number reads as 0 after the reset; written to the history day of that time. Clicks
+  still work and last until the next reading. The box tip says "From the game, <day time>". So far Collect Odyle
+  (234211300) and the Shugo Event (234211700). Old ticks (1) became 30 once (`Data.CollectCounts`). Logged as `[QUEST]` and `[CHECKLIST] ... from
+  the game`.
 
 ## 6j. Sounds (v0.2.51)
 

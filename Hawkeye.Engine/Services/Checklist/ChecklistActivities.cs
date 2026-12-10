@@ -15,9 +15,11 @@ namespace Hawkeye.Engine.Services.Checklist
     /// One column of the checklist. <paramref name="Name"/> is its heading (short, may wrap to two lines) under the group
     /// heading <paramref name="Group"/>. <paramref name="Goal"/> is the full count; <paramref name="MainGoal"/> (when
     /// above 0) replaces it on your main. <paramref name="Milestones"/> are counts that pay a reward on the way.
+    /// <paramref name="QuestId"/> (when above 0, v0.2.65): the game's quest counter that fills it in by itself
+    /// (<see cref="QuestProgressParser"/>).
     /// </summary>
     public sealed record ChecklistActivity(string Id, string Group, string Name, string Tip, ChecklistReset Reset,
-        ChecklistScope Scope, int Goal, int MainGoal = 0, int[]? Milestones = null)
+        ChecklistScope Scope, int Goal, int MainGoal = 0, int[]? Milestones = null, int QuestId = 0)
     {
         public int GoalFor(bool main) => main && MainGoal > 0 ? MainGoal : Goal;
 
@@ -43,7 +45,9 @@ namespace Hawkeye.Engine.Services.Checklist
         public static readonly IReadOnlyList<ChecklistActivity> All =
         [
             new("ascension", Weekly, "Ascension Trial", "Ascension Trial: 3 entries", ChecklistReset.Weekly, ChecklistScope.Character, 3),
-            new("shugo", Weekly, "Shugo Event", "Shugo event runs: 20k AP at 3, 6 and 9", ChecklistReset.Weekly, ChecklistScope.Character, 9, Milestones: [3, 6, 9]),
+            // v0.2.65: read from the game's quest counter 234211700 (owner, 2026-12-10: "should go from 0/3 to 1/3. The
+            // missions go in 3 batches /3 /6 and /9"; it moved 0 to 1 as the run ended).
+            new("shugo", Weekly, "Shugo Event", "Shugo event runs: 20k AP at 3, 6 and 9. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 9, Milestones: [3, 6, 9], QuestId: 234211700),
             new("transcendence", Weekly, "Transcen­dence", "Transcendence runs: 4 sync stones each at 3, 6 and 10", ChecklistReset.Weekly, ChecklistScope.Character, 10, Milestones: [3, 6, 10]),
             new("battlefield", Weekly, "Battlefield Wins", "Battlefield: 3 wins for AP and medals", ChecklistReset.Weekly, ChecklistScope.Character, 3),
             // Owner, 2026-11-28: "there are always 10 daily and 10 weekly ... have a tracker for 0/10" (v0.2.46; a tick before).
@@ -52,7 +56,9 @@ namespace Hawkeye.Engine.Services.Checklist
             new("supply-week", Weekly, "Supply Requests", "Weekly supply requests: 10", ChecklistReset.Weekly, ChecklistScope.Character, 10),
             new("morph", Odyle, "Morph", "Morph Odyle: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
             new("shop", Odyle, "Buy", "Buy Odyle from the shop: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
-            new("collect", Odyle, "Collect 30", "Collect 30 Odyle", ChecklistReset.Weekly, ChecklistScope.Character, 1),
+            // v0.2.65 (owner, 2026-12-10: "can we make it more automated ... gather 30 odyle is a quest for abyss"; "there
+            // are 3 levels /10 /20 and /30"): a count to 30, read from the game's quest counter 234211300.
+            new("collect", Odyle, "Collect", "Collect Odyle quest: 30, rewards at 10, 20 and 30. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 30, Milestones: [10, 20, 30], QuestId: 234211300),
             new("kinah", Daily, "Kinah 1M", "Farmed the daily 1 million Kinah cap", ChecklistReset.Daily, ChecklistScope.Character, 1),
             new("supply-day", Daily, "Supply Requests", "Daily supply requests: 10", ChecklistReset.Daily, ChecklistScope.Character, 10),
             new("duty", MainOnly, "Daily Duty", "Daily Duty quests: 5 a day for the server", ChecklistReset.Daily, ChecklistScope.Server, 5),
@@ -62,6 +68,11 @@ namespace Hawkeye.Engine.Services.Checklist
         ];
 
         public static ChecklistActivity? Find(string id) => All.FirstOrDefault(a => a.Id == id);
+
+        private static readonly HashSet<int> QuestIds = All.Where(a => a.QuestId > 0).Select(a => a.QuestId).ToHashSet();
+
+        /// <summary>A quest counter some column follows (v0.2.65).</summary>
+        public static bool QuestTracked(int questId) => QuestIds.Contains(questId);
     }
 
     /// <summary>

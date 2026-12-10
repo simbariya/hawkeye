@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Hawkeye.Engine.Services.Checklist;
 using Hawkeye.Engine.Services.Entity;
 using Hawkeye.Engine.Settings;
 using Microsoft.Extensions.Logging;
@@ -39,6 +40,7 @@ namespace Hawkeye.Engine.Services.Odyle
         private readonly Func<DateTime> now;
         private List<CharacterOdyle> characters = new();
         private (int Current, int Pool, DateTime At, (int Current, int Extra)? Nightmare)? pending;
+        private (IReadOnlyList<QuestProgress> Quests, DateTime At)? pendingQuests;
         private readonly Timer settleTimer;
 
         public event EventHandler? Changed;
@@ -48,6 +50,13 @@ namespace Hawkeye.Engine.Services.Odyle
         /// when read (UTC). Raised once the reading is matched to a character, off the packet thread.
         /// </summary>
         public event Action<string, int, int, DateTime>? NightmareRead;
+
+        /// <summary>
+        /// Quest counters a checklist column follows (v0.2.65): character name and the counters. The login list (0x5683,
+        /// sent with the Odyle reading) is raised once matched to a character like Odyle; a live change (0x5684) at once,
+        /// for the character you are on. Raised off the packet thread.
+        /// </summary>
+        public event Action<string, IReadOnlyList<QuestProgress>>? QuestsRead;
 
         public OdyleTracker(EntityTracker entities, ILogger<OdyleTracker> logger)
             : this(entities, Path.Combine(SettingsService.DataDirectory, "characters.json"), logger, null) { }
@@ -140,6 +149,26 @@ namespace Hawkeye.Engine.Services.Odyle
             ThreadPool.QueueUserWorkItem(_ => NightmareRead?.Invoke(name, current, extra, atUtc));
         }
 
+        /// <summary>The quest list at a login or switch (0x5683): waits for the character's name, as the Odyle reading does.</summary>
+        public void OnQuestList(IReadOnlyList<QuestProgress> quests)
+        {
+            lock (gate) pendingQuests = (quests, now());
+        }
+
+        /// <summary>A quest counter moved (0x5684, e.g. an Odyle gathered): the character you are on.</summary>
+        public void OnQuestUpdate(IReadOnlyList<QuestProgress> quests)
+        {
+            var name = entities.CurrentUserName;
+            if (string.IsNullOrEmpty(name) || name.StartsWith("Player_")) return;
+            RaiseQuests(name, quests);
+        }
+
+        private void RaiseQuests(string name, IReadOnlyList<QuestProgress> quests)
+        {
+            logger.LogInformation("[QUEST] {Name}: {Quests}", name, string.Join(", ", quests.Select(q => $"{q.Id} = {q.Count} ({q.Claimed} claimed)")));
+            ThreadPool.QueueUserWorkItem(_ => QuestsRead?.Invoke(name, quests));
+        }
+
         /// <summary>A live change (0x610C, e.g. a cube loot): it is the character you are on, right now.</summary>
         public void OnUpdate(int current, int pool)
         {
@@ -171,6 +200,11 @@ namespace Hawkeye.Engine.Services.Odyle
                     Store(name, r.Current, r.Pool, r.At, r.Nightmare);
                     pending = null;
                 }
+                if (pendingQuests is { } q && now() - q.At <= MatchWindow)
+                {
+                    RaiseQuests(name, q.Quests);
+                    pendingQuests = null;
+                }
             }
         }
 
@@ -180,9 +214,15 @@ namespace Hawkeye.Engine.Services.Odyle
             FillInClass();
             lock (gate)
             {
-                if (pending is not { } r || now() - r.At <= MatchWindow) return;
                 var name = entities.CurrentUserName;
-                if (!string.IsNullOrEmpty(name) && !name.StartsWith("Player_")) Store(name, r.Current, r.Pool, r.At, r.Nightmare);
+                bool known = !string.IsNullOrEmpty(name) && !name.StartsWith("Player_");
+                if (pendingQuests is { } q && now() - q.At > MatchWindow)
+                {
+                    if (known) RaiseQuests(name!, q.Quests);
+                    pendingQuests = null;
+                }
+                if (pending is not { } r || now() - r.At <= MatchWindow) return;
+                if (known) Store(name!, r.Current, r.Pool, r.At, r.Nightmare);
                 pending = null;
             }
         }

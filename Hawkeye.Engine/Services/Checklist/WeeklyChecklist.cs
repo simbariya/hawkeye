@@ -59,6 +59,11 @@ namespace Hawkeye.Engine.Services.Checklist
             public Dictionary<string, ChecklistMark> Marks { get; set; } = new();
             /// <summary>Every game day's counts (v0.2.50), by <see cref="ChecklistHistory.DayKey"/>. Kept a year.</summary>
             public Dictionary<string, ChecklistDay> History { get; set; } = new();
+            /// <summary>
+            /// Collect Odyle counts to 30 (v0.2.65); before, it was a tick (1 = done). Set once the old ticks were turned
+            /// into 30 (<see cref="MigrateCollectLocked"/>).
+            /// </summary>
+            public bool CollectCounts { get; set; }
         }
 
         private const int HistoryDays = 400;
@@ -90,6 +95,20 @@ namespace Hawkeye.Engine.Services.Checklist
             }
             data.History ??= new();
             if (data.History.Count == 0) SeedHistoryLocked();
+            if (!data.CollectCounts) MigrateCollectLocked();
+        }
+
+        /// <summary>A Collect Odyle tick (1, done) saved before v0.2.65 is the full 30 now, so past weeks still score as done.</summary>
+        private void MigrateCollectLocked()
+        {
+            const string suffix = ":collect";
+            foreach (var m in data.Marks.Where(kv => kv.Key.EndsWith(suffix, StringComparison.Ordinal) && kv.Value.Value >= 1).Select(kv => kv.Value))
+                m.Value = 30;
+            foreach (var day in data.History.Values)
+                foreach (var k in day.Values.Keys.Where(k => k.EndsWith(suffix, StringComparison.Ordinal) && day.Values[k] >= 1).ToList())
+                    day.Values[k] = 30;
+            data.CollectCounts = true;
+            if (data.Marks.Count > 0 || data.History.Count > 0) QueueSave();
         }
 
         /// <summary>
@@ -200,6 +219,56 @@ namespace Hawkeye.Engine.Services.Checklist
         public int Value(Guid character, ChecklistActivity a)
         {
             lock (gate) return data.Characters.FirstOrDefault(x => x.Id == character) is { } c ? ValueLocked(c, a, UtcNow()) : 0;
+        }
+
+        /// <summary>The saved count behind a box (a copy), or null; with <see cref="ChecklistMark.FromGame"/> when the game set it.</summary>
+        public ChecklistMark? Mark(Guid character, ChecklistActivity a)
+        {
+            lock (gate)
+                return data.Characters.FirstOrDefault(x => x.Id == character) is { } c && data.Marks.TryGetValue(Key(c, a), out var m)
+                    ? new ChecklistMark { Value = m.Value, At = m.At, FromGame = m.FromGame } : null;
+        }
+
+        /// <summary>
+        /// Quest counters read from the game (v0.2.65; <see cref="QuestProgressParser"/>): each column that follows one
+        /// takes its count. The count is kept with the time the game last moved it, so a count from before the reset reads
+        /// as 0 (the game may still send last week's number); a quest never started is 0 from now. The character is added
+        /// if new. Nothing is saved when nothing changed (the list comes at every switch).
+        /// </summary>
+        public void OnGameQuests(string name, IReadOnlyList<QuestProgress> quests)
+        {
+            if (string.IsNullOrWhiteSpace(name) || name.StartsWith("Player_", StringComparison.Ordinal)) return;
+            bool changed = false;
+            var notes = new List<string>();
+            lock (gate)
+            {
+                var c = data.Characters.FirstOrDefault(x => x.Name == name);
+                if (c is null) { data.Characters.Add(c = new ChecklistCharacter { Name = name }); changed = true; }
+                var now = UtcNow();
+                foreach (var q in quests)
+                {
+                    foreach (var a in ChecklistActivities.All.Where(a => a.QuestId == q.Id))
+                    {
+                        int value = Math.Clamp(q.Count, 0, a.GoalFor(IsMainLocked(c)));
+                        var at = q.AtUtc ?? now;
+                        if (at > now) at = now;
+                        var key = Key(c, a);
+                        if (data.Marks.TryGetValue(key, out var old) && old.FromGame && old.Value == value && old.At == at) continue;
+                        data.Marks[key] = new ChecklistMark { Value = value, At = at, FromGame = true };
+                        if (at >= now.AddDays(-HistoryDays))
+                        {
+                            var day = DayLocked(ChecklistResets.DailyStart(at));
+                            day.Values[key] = value;
+                            if (day.Characters.Count == 0) day.Characters = ShownLocked();
+                        }
+                        notes.Add($"{a.Id} {value}" + (at < ChecklistResets.Start(a.Reset, now) ? " (before the reset: 0 now)" : ""));
+                        changed = true;
+                    }
+                }
+                if (changed) QueueSave();
+            }
+            if (notes.Count > 0) logger.LogInformation("[CHECKLIST] {Name}: from the game, {Notes}", name, string.Join(", ", notes));
+            if (changed) Changed?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>Adds <paramref name="delta"/> (click +1, right click -1), kept between 0 and the goal.</summary>

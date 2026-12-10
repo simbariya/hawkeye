@@ -53,6 +53,7 @@ it. Everything marked "unknown" in the code is genuinely unknown. Verify, never 
 | `0x8D04` | EntityDeath | Deaths |
 | `0x9702` | PartyInfo | Party members |
 | `0x5100` | SkillList | Your skills with their levels (v0.2.34) |
+| `0x5683`, `0x5684` | QuestList, QuestUpdate | Quest counters: Collect Odyle on the checklist (v0.2.65) |
 
 ## 4. Known layouts (after length + opcode)
 
@@ -254,6 +255,29 @@ Owner's recording with screenshots of the shop's Pets tab and the Pets window, a
   do not exist: those items are other pets. Table in `Services/Pets/PetItems.cs`. No names in the traffic; the 200
   names and numbers come from the public Global pet data (NotMeter-Pet manifest.json), which matches 0x9000's numbers.
 
+### Quest counters `0x5683` / `0x5684` (found 2026-12-10, v0.2.65)
+
+Owner gathering Odyle for the weekly Abyss quest and calling out the count (14, then 20 of 30, rewards at 10/20/30).
+- **0x5683, the whole list** (~40 KB, 2,369 counters), at every login, switch and some zone changes, in the same instant
+  as the counters 0x610B and just before it (so it is matched to the character the same way, `OdyleTracker`).
+- **0x5684, one counter moved**, the moment it moves (one per Odyle gathered).
+- Layout of both: `[len][opcode][record count varint]` then 17-byte records `[u32 quest id][u32 count]
+  [u64 unix ms of the last change, 0 = never][u8 reward tiers claimed]`; the list has ~130 trailing bytes, not read.
+  `Services/Checklist/QuestProgressParser.cs`.
+- **Collect Odyle (Abyss, weekly) = 234211300.** Checked: the 2026-12-06 recording counts 1 to 30 one gather at a time on
+  the main (claimed 0, 1 after the 10 reward, 2, then 3 in the next list); alts read 0 with time 0; 2026-12-10 updates 14
+  to 20 match the owner's screen. The count is the game's own quest count, so Odyle gathered outside the Abyss should
+  not move it (owner: "this quest is abyss only"); NOT yet seen: a gather outside the Abyss in a recording.
+- **Shugo Event (weekly) = 234211700.** Owner, 2026-12-10: a run took it "from 0/3 to 1/3" (rewards at 3/6/9); the
+  0x5684 came at 16:05:24 as the run ended. The 2026-12-06 recordings agree: every change at five past an hour (the
+  event runs on the hour), the main 5 to 6, alts 4 and 3, one 9 with 3 claimed. After the weekly reset the list sends
+  0 with time 0 (seen 2026-12-10), so the game clears these itself.
+- **0x568A** (23 to 28 bytes) arrives when a reward tier is claimed: `... E4C7F50D 01` at the 10 reward, `.. 02` at
+  the 20 (2026-12-10 15:54:15 and 15:58:26). Not read; the next 0x5684/0x5683 carries the claimed number anyway.
+- Other counters: 230111000 and 230210900 tick every minute online (play time?), 301100300 too; not used.
+- Whether every character and faction uses the same quest id: the owner's alts (same account) do. Not checked: the other
+  faction.
+
 ## 5. Record a fight, replay it, test a decoder
 
 1. Set `"RecordPackets": true` in `%AppData%\Hawkeye\settings.json`, start Hawkeye, fight.
@@ -276,3 +300,4 @@ Owner's recording with screenshots of the shop's Pets tab and the Pets window, a
 - 2026-11-26: group members' CP in 0x9702; 0x3656 read.
 - 2026-11-26: buff message layout corrected (caster, 0x382B), no-damage Theostone procs, potions.
 - 2026-12-06: pets and the Black Cloud Merchant (0x9000, 0x900D/E, 0x9010, 0x5691, 0x5695).
+- 2026-12-10: quest counters 0x5683 / 0x5684 (Collect Odyle 234211300, Shugo Event 234211700), 0x568A seen.

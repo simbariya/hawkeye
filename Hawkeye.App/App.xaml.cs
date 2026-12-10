@@ -128,6 +128,8 @@ namespace Hawkeye.App
             you.CurrentUserNamed += checklist.AddKnown;
             // Nightmare tickets read at every login or switch (v0.2.47).
             services.GetRequiredService<Hawkeye.Engine.Services.Odyle.OdyleTracker>().NightmareRead += checklist.OnGameNightmare;
+            // Quest counters (v0.2.65): Collect Odyle read at every login or switch and counted as you gather.
+            services.GetRequiredService<Hawkeye.Engine.Services.Odyle.OdyleTracker>().QuestsRead += checklist.OnGameQuests;
             // Sound alerts (v0.2.51), each off until switched on in Settings > Sounds.
             var sounds = services.GetRequiredService<SoundService>();
             services.GetRequiredService<Hawkeye.Engine.Services.Arena.ArenaTracker>().DefianceUsed +=

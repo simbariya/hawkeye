@@ -3,6 +3,22 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.65 (2026-12-10)
+
+Added (owner: "on the weekly checklist - can we make it more automated to track certain activities? For example gather
+30 odyle is a quest for abyss"; "ideally the tracker tracks 1 by 1"; "this quest is abyss only"; Shugo "should go from
+0/3 to 1/3. The missions go in 3 batches /3 /6 and /9"):
+- **Collect Odyle and the Shugo Event fill in by themselves.** Hawkeye reads the game's own quest counters: the whole
+  list at every login and character switch (`0x5683`), and each change the moment it happens (`0x5684`, one per Odyle
+  gathered, one at the end of a Shugo run). Because it is the game's count, Odyle gathered outside the Abyss does not
+  move it. Clicking still works and lasts until the next reading; the box tip says when the game last set it.
+- **Collect is a count to 30** with rewards at 10, 20 and 30 (it was a single tick). Ticks saved before count as 30,
+  so past weeks still score as done. In History, Collect now weighs 30 in the week's total instead of 1.
+Checked: unit tests; the owner's recordings replayed through the new reader: 2026-12-06 Collect 1 to 30 one gather at a
+time on the main, alts 0; 2026-12-10 14 to 20 as the owner called them out; Shugo 0 to 1 at the end of today's run, and
+the 12-06 runs (5 to 6, alts 4, 9 with all three rewards). Not checked: a gather outside the Abyss (expected: no
+change), the other faction's quest numbers, the boxes in the real window.
+
 ## v0.2.64 (2026-12-07)
 
 Fixed (owner: "the pet layour wont go away on the cleric now - the overlay is annoying", "its randomly appearing on

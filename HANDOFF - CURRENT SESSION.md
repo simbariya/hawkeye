@@ -524,3 +524,27 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   icons less "AI": mock options and let him choose.
 - 0.2.62 (2026-12-07): icon set A (hairline) and header buttons only on hover (owner's picks from scratchpad `mock/buttons.html`). Hover not checked by hand. RecordPackets switched OFF at 10:25 while the owner's Hawkeye was closed (backup `settings-before-recoff.json`).
 - 0.2.63 (2026-12-07): header hover from Windows' cursor position (MeterHover; :hover stuck on), buttons keep their space, lock always shown when locked, X removed (Settings > Close Hawkeye), Settings edit outlines per tab (new Pets tab for the shop card labels). Not checked by hand: hover hiding, per-tab outlines (the owner was active, so no test window was put under the cursor).
+- 0.2.64 (2026-12-07): shop card labels stay closed after the shop closes (CHANGELOG). Released.
+
+## CHECKPOINT (2026-12-10, v0.2.65) - supersedes the ones above
+
+- 0.2.65: the checklist's Collect Odyle (now 0/30, rewards 10/20/30) and Shugo Event fill in from the game's quest
+  counters 0x5683 (list at login/switch) / 0x5684 (each change); ids 234211300 and 234211700 (protocol skill "Quest
+  counters", SYSTEMS 6i "From the game"). Owner's ground truth: Collect 14 then 20 (recording
+  `PacketLogs\packets_20261210_155323.txt`), Shugo 0 to 1 at 16:05. Replay harness: scratchpad `qreplay/` (real
+  TcpStreamBuffer + PacketProcessor + QuestProgressParser over the recordings) and `qreplay/all.py` (every counter that
+  moved, list-to-list diffs; drop the minute tickers). The same method maps any other checklist column: the owner
+  does it once and calls out the count, then diff the counters.
+- Packaged 0.2.65 built (`release\0.2.65-github`, zips 70.9 / 13.0 MB, no CubeExtra; dev build `release\dev-0.2.65`)
+  and smoke-started: LOCKED, SYNCHRONIZED, settings restored; checklist.json backed up in the scratchpad.
+- RecordPackets is ON (turned on 15:53 with Hawkeye closed; backup scratchpad `settings-before-odylerec.json`). TURN IT
+  OFF when the owner next closes Hawkeye (or when the update restarts it: check settings.json after).
+- NOT verified: a gather outside the Abyss (owner says the quest is Abyss only; expected no 0x5684), the boxes in the
+  real window, the other faction's ids.
+- FOUND, not fixed: `Error processing packet for opcode 0x3804` (DamagePacketProcessor.Parse, "Need 1 bytes but only 0
+  remain (offset 33)") thousands a day since 2026-12-07 (0 in the 12-07 first log, 1,882 in the third, 8,313 on 12-10).
+  Some damage messages are shorter than the parser expects: possibly a game patch. Next: find those messages in the
+  12-10 recording, check whether hits are lost from the meter.
+- Next asked features: more checklist columns from the game (Ascension, Transcendence, battlefield, supply requests,
+  Daily Duty, commands); the checklist mismatch highlight is mostly moot for columns the game fills.
+- UpdateInstallerTests.WaitsForTheAppToExit failed 2 of 3 runs alone while the game ran (timing, pre-existing).
