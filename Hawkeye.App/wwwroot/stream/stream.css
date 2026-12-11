@@ -94,3 +94,13 @@ html, body {
 
 /* ================= Hawkeye's own windows (pictures) ================= */
 .win { position: absolute; display: block; z-index: 2; }
+
+/* ================= Event alerts (v0.2.68): Shugo Event and Cube nearby, Theostone look, colour per tile ================= */
+.ev-alerts { z-index: 6; }
+.ev-alert .theo-tag { color: var(--ev); }
+.ev-alert .theo-dmg { color: var(--ev); }
+.ev-alert .theo-name { color: #E6E8EC; }
+.ev-alert .ev-bg { fill: none; stroke: rgba(255, 255, 255, 0.25); stroke-width: 3; }
+.ev-alert .ev-arc { fill: none; stroke: var(--ev); stroke-width: 3; }
+.ev-glyph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; color: var(--ev); }

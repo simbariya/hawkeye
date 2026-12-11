@@ -53,6 +53,12 @@ namespace Hawkeye.App.Views
         /// <summary>One tile. <paramref name="Fraction"/>: how much of the ring is drawn.</summary>
         public readonly record struct Tile(string Kind, string Tag, string Word, string Main, Brush Colour, double Fraction, string Glyph);
 
+        /// <summary>The tiles showing for real (not the Settings samples), for the stream page (v0.2.68).</summary>
+        public IReadOnlyList<Tile> Showing { get; private set; } = [];
+        public double ContentLeft => Left + Pad;
+        public double ContentTop => Top + Pad + LabelRoom;
+        public double Scale => Math.Clamp(settings.Current.EventAlertScale, 0.6, 2);
+
         public EventAlertWindow(ISettingsService settings, CubeWatcher cubes, SoundService sounds)
         {
             this.settings = settings;
@@ -149,6 +155,7 @@ namespace Hawkeye.App.Views
 
             if (s.ShugoAlert && ShugoTile(nowUtc, s.ShugoAlertMinutes) is { } shugo) list.Add(shugo);
             if (s.CubeAlert && cubes.InView > 0) list.Add(CubeTile());
+            Showing = list.ToArray();
             if (list.Count == 0 && isEditMode)
                 list = [ShugoTile(nowUtc.Date.AddHours(nowUtc.Hour + 1).AddMinutes(-2).AddSeconds(-41), 3)!.Value, CubeTile()];
 

@@ -608,3 +608,6 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 - Fix before the owner ran it: the board at a login comes before the character name, so it now waits for the name
   like the quest list (`OdyleTracker.OnDailyDutyBoard`, `DailyDutyRead`). 249 tests pass. Local package
   `release\0.2.68-github` built for the owner to try (not published). The owner now runs `release\0.2.67-github`.
+- Daily Duty CONFIRMED in the app (owner ran the local 0.2.68 at 15:45: 3, 4, 5 of 5 logged; an alt's board from
+  12-08 ignored, so boards look per character). Added to 0.2.68: Settings > Streaming ALERTS ON STREAM switches
+  (Theostones, pet shop, Shugo, cube; Shugo and cube new on the stream page). Defiance stays off (v0.2.45).

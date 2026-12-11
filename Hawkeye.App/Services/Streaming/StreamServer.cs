@@ -292,8 +292,9 @@ namespace Hawkeye.App.Services.Streaming
                         }),
                     },
                     windows = BuildWindows(s),
-                    theo = BuildTheostones(s),
-                    shop = BuildShop(),
+                    theo = s.StreamShowTheostones ? BuildTheostones(s) : null,
+                    shop = s.StreamShowShop ? BuildShop() : null,
+                    events = BuildEvents(s),
                     icons = !s.StreamShowIcons || !overlays.IconsVisible ? Array.Empty<object>() : overlays.IconWindows.Where(w => w.IsVisible).Select(object (w) =>   // pop-up icons only while up (v0.2.38)
 
                     {
@@ -398,6 +399,33 @@ namespace Hawkeye.App.Services.Streaming
             {
                 scale = w.LabelScale,
                 cards = w.Shown.Select(c => new { left = c.Box.Left, top = c.Box.Top, width = c.Box.Width, name = c.Name, line = c.Line, kind = c.Kind }).ToArray(),
+            };
+        }
+
+        /// <summary>
+        /// The event alert tiles (v0.2.68; owner: "let the stream select what he wants to display on his overlay"): the
+        /// Shugo Event and Cube nearby, each only with its stream switch on, where they are on screen. Null when none.
+        /// </summary>
+        private object? BuildEvents(HawkeyeSettings s)
+        {
+            if (overlays.EventWindow is not { } w) return null;
+            var tiles = w.Showing.Where(t => t.Kind == "shugo" ? s.StreamShowShugo : t.Kind == "cube" && s.StreamShowCube).ToArray();
+            if (tiles.Length == 0) return null;
+            return new
+            {
+                left = w.ContentLeft,
+                top = w.ContentTop,
+                scale = w.Scale,
+                items = tiles.Select(t => new
+                {
+                    kind = t.Kind,
+                    tag = t.Tag,
+                    word = t.Word,
+                    main = t.Main,
+                    colour = t.Colour is System.Windows.Media.SolidColorBrush b ? $"#{b.Color.R:X2}{b.Color.G:X2}{b.Color.B:X2}" : "#FFFFFF",
+                    fraction = Math.Round(t.Fraction, 3),
+                    glyph = t.Glyph,
+                }).ToArray(),
             };
         }
 

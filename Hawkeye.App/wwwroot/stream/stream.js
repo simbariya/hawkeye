@@ -330,6 +330,33 @@
         if (shopEl._html !== html) { shopEl.innerHTML = html; shopEl._html = html; }
     }
 
+    // ------------------------------------------------------------------ Event alerts (v0.2.68)
+    // Drawn from /state.events: the Shugo Event and Cube nearby tiles, at the streamer's spot, in the Theostone look.
+
+    var evEl = null;
+
+    function renderEvents(ev) {
+        if (!ev || !ev.items || !ev.items.length) {
+            if (evEl) { evEl.remove(); evEl = null; }
+            return;
+        }
+        if (!evEl) evEl = el('div', 'theo-alerts theo-float ev-alerts', stage);
+        evEl.style.left = ev.left + 'px';
+        evEl.style.top = ev.top + 'px';
+        evEl.style.transform = 'scale(' + ev.scale + ')';
+        var html = ev.items.map(function (t) {
+            var f = Math.max(0, Math.min(1, t.fraction));
+            return '<div class="theo-alert ev-alert is-' + esc(t.kind) + '" style="--ev:' + esc(t.colour) + '">' +
+                '<div class="theo-ring"><svg viewBox="0 0 44 44"><circle class="ev-bg" cx="22" cy="22" r="20"/>' +
+                '<circle class="ev-arc" cx="22" cy="22" r="20" stroke-dasharray="125.66" transform="rotate(-90 22 22)" stroke-dashoffset="' +
+                (125.66 * (1 - f)).toFixed(2) + '"/></svg><span class="ev-glyph">' + esc(t.glyph) + '</span></div>' +
+                '<div class="theo-text"><span class="theo-tag">' + esc(t.tag) + '</span>' +
+                '<span class="theo-name">' + esc(t.word) + '</span>' +
+                '<span class="theo-num"><b class="theo-dmg">' + esc(t.main) + '</b></span></div></div>';
+        }).join('');
+        if (evEl._html !== html) { evEl.innerHTML = html; evEl._html = html; }
+    }
+
     // ------------------------------------------------------------------ frame
 
     function frame() {
@@ -343,9 +370,11 @@
             renderIcons(state.icons || [], performance.now() - receivedAt);
             renderTheo(state.theo);
             renderShop(state.shop);
+            renderEvents(state.events);
         } else {
             renderTheo(null);
             renderShop(null);
+            renderEvents(null);
             renderMeter(null);
             renderWindows([]);
             renderIcons([], 0);

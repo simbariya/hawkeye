@@ -242,7 +242,10 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
 - **Self-reload:** `/state.instance` is new per Hawkeye run; the page reloads when it changes, because
   OBS keeps the first page it loaded.
 - **Settings:** `StreamerMode` (off), `StreamerPort` (7777, file only), `StreamShowMeter`,
-  `StreamShowIcons`, `StreamShowDetails` (= "Hawkeye windows on stream"; all on).
+  `StreamShowIcons`, `StreamShowDetails` (= "Hawkeye windows on stream"; all on). ALERTS ON STREAM (v0.2.68; owner:
+  "let the stream select what he wants to display on his overlay, just switches in that section"):
+  `StreamShowTheostones`, `StreamShowShop`, `StreamShowShugo`, `StreamShowCube` (all on). An alert is on stream only
+  while it shows on screen. Enemy Defiance is never on stream (v0.2.45).
 
 ## 6d. Odyle and Extras (v0.1.7)
 
@@ -568,7 +571,8 @@ visual cue".
 - **Shows:** `Views/EventAlertWindow` (plain WPF, topmost, click-through, Theostone "Scope" tiles: ring, tag, word,
   main): Shugo amber "Starts in m:ss" with the ring running down, green "Open now m:ss to enter"; cube blue "Hidden
   cube / Look around". Edit mode (Settings > Alerts, `OverlayManager.EditArea.Alerts`) shows samples, drag saves
-  `EventAlertLeft/Top`. Not on the stream page.
+  `EventAlertLeft/Top`. Stream page since v0.2.68: `EventAlertWindow.Showing` as `/state.events`
+  (`StreamServer.BuildEvents`), drawn by stream.js `renderEvents` (`.ev-*` in stream.css).
 - **Settings:** `ShugoAlert` (on), `ShugoAlertMinutes` (3), `CubeAlert` (on), `EventAlertScale` (1), `SoundShugo`
   (bell), `SoundCube` (ping).
 

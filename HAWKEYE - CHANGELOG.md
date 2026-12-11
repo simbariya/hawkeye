@@ -10,8 +10,15 @@ Added (owner, 2026-12-10: "we can automate daily duty tomorrow"; 2026-12-11: "im
   count completed today. The checklist's Daily Duty column (5 a day, one count for the server) now takes that count,
   marked "From the game". The board sent at login still shows yesterday's count until you open today's; it carries its
   own expiry time, so it is ignored. The count never goes down within a day, in case an alt's board shows only its own.
-Checked: unit tests with the owner's real boards (login: yesterday's 5, expired; after the second completion: 2).
-Not checked: in the app; and whether an alt sees the server's count.
+- **Stream overlay: you choose which alerts are on it** (owner: "let the stream select what he wants to display on
+  his overlay, just switches in that section"). Settings > Streaming has a new ALERTS ON STREAM section with a switch
+  each for Theostones and debuffs, the pet shop labels, the Shugo Event and Cube nearby. Shugo and the cube tile are
+  new on stream, in the same look as on screen. An alert is on stream only while it shows on your screen. Enemy
+  Defiance stays off stream (v0.2.45).
+Checked: Daily Duty in the owner's app (3, 4, 5 of 5 as he completed them; an alt's board from 12-08 ignored); unit
+tests with his real boards. The stream tiles rendered from sample data in headless Edge.
+Not checked: whether an alt sees the server's Daily Duty count (an alt's board had its own expiry, so probably not);
+the stream tiles and the new switches in the real app and OBS.
 
 ## v0.2.67 (2026-12-10)
 

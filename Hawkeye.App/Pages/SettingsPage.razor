@@ -390,6 +390,23 @@
                 <SettingRow Title="Hawkeye windows on stream" Description="While open, Settings, History, Extras and the combat analysis show on stream exactly as on your screen">
                     <ValueSlot><ToggleSwitch Checked="S.StreamShowDetails" CheckedChanged="v => Settings.Update(s => s.StreamShowDetails = v)" /></ValueSlot>
                 </SettingRow>
+
+                <div class="hs-section">ALERTS ON STREAM</div>
+                <SettingRow Title="Theostones and debuffs" Description="Your Theostone procs and debuffs on you, as on your screen">
+                    <ValueSlot><ToggleSwitch Checked="S.StreamShowTheostones" CheckedChanged="v => Settings.Update(s => s.StreamShowTheostones = v)" /></ValueSlot>
+                </SettingRow>
+                <SettingRow Title="Pet shop labels" Description="The Black Cloud Merchant's pet labels while the shop is open">
+                    <ValueSlot><ToggleSwitch Checked="S.StreamShowShop" CheckedChanged="v => Settings.Update(s => s.StreamShowShop = v)" /></ValueSlot>
+                </SettingRow>
+                <SettingRow Title="Shugo Event" Description="The countdown and the open entry tile">
+                    <ValueSlot><ToggleSwitch Checked="S.StreamShowShugo" CheckedChanged="v => Settings.Update(s => s.StreamShowShugo = v)" /></ValueSlot>
+                </SettingRow>
+                <SettingRow Title="Cube nearby" Description="The hidden cube tile while one is in view">
+                    <ValueSlot><ToggleSwitch Checked="S.StreamShowCube" CheckedChanged="v => Settings.Update(s => s.StreamShowCube = v)" /></ValueSlot>
+                </SettingRow>
+                <div class="hs-actions">
+                    <span class="hs-hint">An alert shows on stream only while it shows on your screen: switch it on in Alerts too. Enemy Defiance stays off stream.</span>
+                </div>
             }
         }
     </div>

@@ -230,6 +230,16 @@ namespace Hawkeye.Engine.Settings
         public bool StreamShowIcons { get; set; } = true;
         /// <summary>Mirror the combat analysis window on stream while it is open.</summary>
         public bool StreamShowDetails { get; set; } = true;
+        /// <summary>
+        /// Which alerts go on stream (v0.2.68; owner: "let the stream select what he wants to display on his overlay,
+        /// just switches in that section"). Theostones and the pet shop labels were always on stream before; the Shugo
+        /// and cube tiles are new there. Each shows on stream only while it shows on your screen. Enemy Defiance never
+        /// goes on stream (v0.2.45, "a grey area").
+        /// </summary>
+        public bool StreamShowTheostones { get; set; } = true;
+        public bool StreamShowShop { get; set; } = true;
+        public bool StreamShowShugo { get; set; } = true;
+        public bool StreamShowCube { get; set; } = true;
 
         // ---- engine behaviour (no UI; edit the file if you ever need to) ----
         /// <summary>Only open a fight for bosses / training dummies, not trash mobs.</summary>
