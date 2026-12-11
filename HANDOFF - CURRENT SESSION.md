@@ -611,3 +611,7 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 - Daily Duty CONFIRMED in the app (owner ran the local 0.2.68 at 15:45: 3, 4, 5 of 5 logged; an alt's board from
   12-08 ignored, so boards look per character). Added to 0.2.68: Settings > Streaming ALERTS ON STREAM switches
   (Theostones, pet shop, Shugo, cube; Shugo and cube new on the stream page). Defiance stays off (v0.2.45).
+- 0.2.68 RELEASED (pushed, GitHub v0.2.68 from `release\0.2.68-github-b`). Lesson: `gh release create` without
+  `--repo` targeted the UPSTREAM fork parent (Kuroukihime/AIon2-Dps-Meter) and failed with a misleading "workflow
+  scope" message; `gh repo set-default simbariya/hawkeye` is now set, and always pass `--repo simbariya/hawkeye`.
+- The owner runs `release\0.2.68-github\full` (started 15:45); RecordPackets still ON (flip only while closed).
