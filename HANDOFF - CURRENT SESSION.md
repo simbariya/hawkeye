@@ -605,3 +605,6 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   wrote 4 to 6 GB per 45 s until "not the game" let go, four times (19 GB, deleted on the owner's word). Write a
   recording only once the game is confirmed, or cap its size.
 - Users: no telemetry; GitHub downloads are 2 to 8 per release (one is the owner's updater), so about 1 to 4 others.
+- Fix before the owner ran it: the board at a login comes before the character name, so it now waits for the name
+  like the quest list (`OdyleTracker.OnDailyDutyBoard`, `DailyDutyRead`). 249 tests pass. Local package
+  `release .2.68-github` built for the owner to try (not published). The owner now runs `release .2.67-github`.

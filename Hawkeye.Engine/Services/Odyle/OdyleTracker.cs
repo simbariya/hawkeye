@@ -41,6 +41,7 @@ namespace Hawkeye.Engine.Services.Odyle
         private List<CharacterOdyle> characters = new();
         private (int Current, int Pool, DateTime At, (int Current, int Extra)? Nightmare, (int Current, int Extra)? Dungeon)? pending;
         private (IReadOnlyList<QuestProgress> Quests, DateTime At)? pendingQuests;
+        private (DailyDutyBoard Board, DateTime At)? pendingDuty;
         private readonly Timer settleTimer;
 
         public event EventHandler? Changed;
@@ -63,6 +64,9 @@ namespace Hawkeye.Engine.Services.Odyle
         /// for the character you are on. Raised off the packet thread.
         /// </summary>
         public event Action<string, IReadOnlyList<QuestProgress>>? QuestsRead;
+
+        /// <summary>The Daily Duty board was read (v0.2.68): character name, done today, the board's expiry (UTC).</summary>
+        public event Action<string, int, DateTime>? DailyDutyRead;
 
         public OdyleTracker(EntityTracker entities, ILogger<OdyleTracker> logger)
             : this(entities, Path.Combine(SettingsService.DataDirectory, "characters.json"), logger, null) { }
@@ -171,6 +175,32 @@ namespace Hawkeye.Engine.Services.Odyle
             lock (gate) pendingQuests = (quests, now());
         }
 
+        /// <summary>
+        /// The Daily Duty board (0x8D1C, v0.2.68). During a login or switch (a quest list is waiting, or no name yet) it
+        /// waits for the character's name like the quest list, as it comes before the name; otherwise (taking or
+        /// completing one) it is the character you are on.
+        /// </summary>
+        public void OnDailyDutyBoard(DailyDutyBoard board)
+        {
+            string? name;
+            lock (gate)
+            {
+                name = entities.CurrentUserName;
+                if (pendingQuests is not null || string.IsNullOrEmpty(name) || name.StartsWith("Player_"))
+                {
+                    pendingDuty = (board, now());
+                    return;
+                }
+            }
+            RaiseDuty(name, board);
+        }
+
+        private void RaiseDuty(string name, DailyDutyBoard board)
+        {
+            logger.LogInformation("[DUTY] {Name}: {Done} done, {Accepted} accepted, board until {Expiry:MM-dd HH:mm} UTC", name, board.Done, board.Accepted, board.ExpiresUtc);
+            ThreadPool.QueueUserWorkItem(_ => DailyDutyRead?.Invoke(name, board.Done, board.ExpiresUtc));
+        }
+
         /// <summary>A quest counter moved (0x5684, e.g. an Odyle gathered): the character you are on.</summary>
         public void OnQuestUpdate(IReadOnlyList<QuestProgress> quests)
         {
@@ -221,6 +251,11 @@ namespace Hawkeye.Engine.Services.Odyle
                     RaiseQuests(name, q.Quests);
                     pendingQuests = null;
                 }
+                if (pendingDuty is { } d && now() - d.At <= MatchWindow)
+                {
+                    RaiseDuty(name, d.Board);
+                    pendingDuty = null;
+                }
             }
         }
 
@@ -236,6 +271,11 @@ namespace Hawkeye.Engine.Services.Odyle
                 {
                     if (known) RaiseQuests(name!, q.Quests);
                     pendingQuests = null;
+                }
+                if (pendingDuty is { } d && now() - d.At > MatchWindow)
+                {
+                    if (known) RaiseDuty(name!, d.Board);
+                    pendingDuty = null;
                 }
                 if (pending is not { } r || now() - r.At <= MatchWindow) return;
                 if (known) Store(name!, r.Current, r.Pool, r.At, r.Nightmare, r.Dungeon);

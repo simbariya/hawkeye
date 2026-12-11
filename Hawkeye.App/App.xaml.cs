@@ -134,6 +134,7 @@ namespace Hawkeye.App
             services.GetRequiredService<Hawkeye.Engine.Services.Odyle.OdyleTracker>().QuestsRead += checklist.OnGameQuests;
             // Daily Dungeon's white entries (counter 101), one count per server.
             services.GetRequiredService<Hawkeye.Engine.Services.Odyle.OdyleTracker>().DailyDungeonRead += checklist.OnGameDailyDungeon;
+            services.GetRequiredService<Hawkeye.Engine.Services.Odyle.OdyleTracker>().DailyDutyRead += checklist.OnGameDailyDuty;
             // Sound alerts (v0.2.51), each off until switched on in Settings > Sounds.
             var sounds = services.GetRequiredService<SoundService>();
             services.GetRequiredService<Hawkeye.Engine.Services.Arena.ArenaTracker>().DefianceUsed +=

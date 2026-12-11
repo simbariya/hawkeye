@@ -1,4 +1,5 @@
 using Hawkeye.Engine.Services.Entity;
+using Hawkeye.Engine.Services.Checklist;
 using Hawkeye.Engine.Services.Odyle;
 
 namespace Hawkeye.Tests;
@@ -81,6 +82,27 @@ public sealed class OdyleTests : IDisposable
         odyle.OnQuestUpdate([new(234211300, 15, 1, null)]);
         Assert.True(done.Wait(2000));
         Assert.Equal([("AltB", 14), ("AltB", 15)], got);
+    }
+
+    [Fact]
+    public void DailyDutyBoard_AtALogin_WaitsForTheName_ThenCountsLive()
+    {
+        // The board comes with the quest list, before the name (owner's login 2026-12-11 15:09:43).
+        var entities = new EntityTracker();
+        var odyle = new OdyleTracker(entities, path, clock: () => clock);
+        var got = new List<(string, int)>();
+        using var done = new SemaphoreSlim(0);
+        odyle.DailyDutyRead += (name, n, _) => { lock (got) got.Add((name, n)); done.Release(); };
+        var until = new DateTime(2026, 12, 12, 7, 0, 0, DateTimeKind.Utc);
+
+        odyle.OnQuestList([new(234211300, 14, 1, null)]);
+        odyle.OnDailyDutyBoard(new DailyDutyBoard(6, 2, until));
+        clock = clock.AddSeconds(4);
+        entities.SetSessionPlayerName(1, "AltB", 0, isUser: true);
+        Assert.True(done.Wait(2000));
+        odyle.OnDailyDutyBoard(new DailyDutyBoard(6, 3, until));   // completing one: the character you are on
+        Assert.True(done.Wait(2000));
+        Assert.Equal([("AltB", 2), ("AltB", 3)], got);
     }
 
     [Fact]
