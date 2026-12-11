@@ -45,8 +45,11 @@ namespace Hawkeye.Engine.Services.Checklist
         /// <summary>Filled from the game's counter 101 (v0.2.65), not a quest: <see cref="WeeklyChecklist.OnGameDailyDungeon"/>.</summary>
         public const string DailyDungeonId = "daily-dungeon";
 
-        /// <summary>A column the game fills in (v0.2.65): a quest counter, Daily Dungeon's entries, or Supply Requests (counted as handed in).</summary>
-        public static bool FromGame(ChecklistActivity a) => a.QuestId > 0 || a.Id is DailyDungeonId or "supply-day" or "supply-week";
+        /// <summary>Filled from the game's Daily Duty board (v0.2.68): <see cref="WeeklyChecklist.OnGameDailyDuty"/>.</summary>
+        public const string DailyDutyId = "duty";
+
+        /// <summary>A column the game fills in (v0.2.65): a quest counter, Daily Dungeon's entries, Supply Requests (counted as handed in) or Daily Duty (v0.2.68).</summary>
+        public static bool FromGame(ChecklistActivity a) => a.QuestId > 0 || a.Id is DailyDungeonId or DailyDutyId or "supply-day" or "supply-week";
 
         public static readonly IReadOnlyList<ChecklistActivity> All =
         [
@@ -74,7 +77,7 @@ namespace Hawkeye.Engine.Services.Checklist
             new("collect", Odyle, "Collect", "Collect Odyle quest: 30, rewards at 10, 20 and 30. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 30, Milestones: [10, 20, 30], QuestId: 234211300),
             new("kinah", Daily, "Kinah 1M", "Farmed the daily 1 million Kinah cap", ChecklistReset.Daily, ChecklistScope.Character, 1),
             new("supply-day", Daily, "Supply Requests", "Daily supply requests (Emergency tab): 10. Each full card counts as you hand it in; click for ones done while Hawkeye was off", ChecklistReset.Daily, ChecklistScope.Character, 10),
-            new("duty", MainOnly, "Daily Duty", "Daily Duty quests: 5 a day for the server", ChecklistReset.Daily, ChecklistScope.Server, 5),
+            new("duty", MainOnly, "Daily Duty", "Daily Duty quests: 5 a day for the server. Read from the game as you complete them", ChecklistReset.Daily, ChecklistScope.Server, 5),
             new("commands", MainOnly, "Commands", "Weekly commands: 12 a week for the server", ChecklistReset.Weekly, ChecklistScope.Server, 12),
             new("abyss", MainOnly, "Abyss Commands", "Weekly Abyss commands: 20 a week for the server", ChecklistReset.Weekly, ChecklistScope.Server, 20),
             new("corridor", Siege, "Corridor", "Corridor done before the next siege", ChecklistReset.Siege, ChecklistScope.Character, 1),

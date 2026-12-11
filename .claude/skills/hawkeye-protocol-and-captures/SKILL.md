@@ -329,6 +329,16 @@ screenshots of the Emergency and Weekly tabs; "you only get reward with full car
   300100800 are achievements capped at 300 / 60 / 100 (the main sits at the caps).
 - 0xE262 (121 bytes) comes at login and as the board opens; it did not change with hand-ins.
 
+### Daily Duty board (0x8D1C) - 2026-12-11, v0.2.68
+
+- Sent at login and again after each Daily Duty taken or completed (1.4 to 1.7 KB): `[u32 accepted][u32 done]` right
+  after the opcode, the quests in between (not decoded), and the board's expiry as a u64 Unix ms 17 bytes from the end
+  (the next 07:00 UTC). Owner's recording 2026-12-11: login 15:09 "5, 5" expiring 12-11 07:00 (yesterday's board);
+  taking 5 dailies moved accepted 0 to 6 (6, not 5: unexplained); completions at 15:16:03 and 15:17:07 made done 1, 2,
+  each with a short 0x8D0F ([u16 0][u32 quest][u32 n]...). 0x8D1E (5 bytes) came before each board while taking.
+  `DailyDutyParser`, fixtures `Hawkeye.Tests/Fixtures/daily-duty-1211-*.hex`.
+- Not it: 0x5680/0x5681/0xE294 at 15:15:36 named quest 13010021 completed, but did not come with either completion.
+
 ### Your stats (0x3649 full table, 0x364A changes) - damage formula research, 2026-12-10
 
 - 0x3649 (about 5 s after login, and after zone changes): `[u16 0][varint count]` then count x `[u16 stat id][i32

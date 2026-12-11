@@ -446,10 +446,11 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   into (`App.OnStartup`, `EntityTracker.CurrentUserNamed`), whose server is filled in when a list names them. Rows are
   dragged to a new place (HTML drag and drop, `Move`), hidden with the x (shown again from "Show hidden"), and one per
   server is starred as the main.
-- **Columns:** `ChecklistActivities.All` (all but Kinah, Daily Duty, the commands, Morph, Buy and Corridor filled from
-  the game since v0.2.65): Ascension Trial 3 (from the game since v0.2.65), Shugo event 9 (rewards at 3/6/9; from the game since
+- **Columns:** `ChecklistActivities.All` (all but Kinah, the commands, Morph, Buy and Corridor filled from
+  the game since v0.2.65; Daily Duty since v0.2.68): Ascension Trial 3 (from the game since v0.2.65), Shugo event 9 (rewards at 3/6/9; from the game since
   v0.2.65), Transcendence 10
-  (3/6/10; from the game), Battlefield 3 wins (from the game), Daily Duty 5 (daily, per server), Weekly commands 12 and Abyss commands 20 (per
+  (3/6/10; from the game), Battlefield 3 wins (from the game), Daily Duty 5 (daily, per server; from the game since v0.2.68: `DailyDutyProcessor` reads the board 0x8D1C,
+  `WeeklyChecklist.OnGameDailyDuty` skips an expired board and never lowers the day's count), Weekly commands 12 and Abyss commands 20 (per
   server), Morph Odyle and Buy Odyle 4 (20 on the main: the server's 16 extra), Collect Odyle 30 (rewards at 10/20/30,
   read from the game since v0.2.65; a tick before),
   supply requests daily and weekly (10 each, counted since v0.2.46; a tick before),

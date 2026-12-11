@@ -535,4 +535,43 @@ public class ChecklistTests : IDisposable
         again.FlushAsync().Wait();
         Assert.Equal(1, New().Value(id, ChecklistActivities.Find("collect")!));
     }
+    // Daily Duty (v0.2.68). The board (0x8D1C) at the owner's login 2026-12-11 15:09 (yesterday's: 5 accepted, 5 done,
+    // expired 12-11 07:00) and after the second completion at 15:17:07 (6, 2, expires 12-12 07:00).
+    private static byte[] DutyFixture(string name) =>
+        Convert.FromHexString(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", $"daily-duty-1211-{name}.hex")).Trim());
+
+    [Fact]
+    public void DailyDutyBoard_IsRead()
+    {
+        Assert.Equal(new DailyDutyBoard(5, 5, new DateTime(2026, 12, 11, 7, 0, 0, DateTimeKind.Utc)), DailyDutyParser.Parse(DutyFixture("login-expired")));
+        Assert.Equal(new DailyDutyBoard(6, 2, new DateTime(2026, 12, 12, 7, 0, 0, DateTimeKind.Utc)), DailyDutyParser.Parse(DutyFixture("done-2")));
+        Assert.Null(DailyDutyParser.Parse(Convert.FromHexString("0C1C8D0100000002000000")));   // too short to be the board
+    }
+
+    [Fact]
+    public void DailyDuty_FillsTheServerCount_IgnoresAnExpiredBoard_AndNeverGoesDown()
+    {
+        // Owner, 2026-12-11: "ok i took 5 dailies", "completed one daily now", "finished one more just now".
+        now = new DateTime(2026, 12, 11, 15, 17, 7, DateTimeKind.Utc);
+        var c = New();
+        c.OnCharacterList(CharacterListParser.Parse(List(("Alpha", 1304, 45), ("Bravo", 1304, 40))));
+        var (a, b) = (c.Characters[0].Id, c.Characters[1].Id);
+        var duty = ChecklistActivities.Find(ChecklistActivities.DailyDutyId)!;
+        Assert.True(ChecklistActivities.FromGame(duty));
+
+        var today = new DateTime(2026, 12, 12, 7, 0, 0, DateTimeKind.Utc);
+        c.OnGameDailyDuty("Alpha", 5, today.AddDays(-1));       // the login board: yesterday's 5
+        Assert.Equal(0, c.Value(a, duty));
+        c.OnGameDailyDuty("Alpha", 1, today);
+        c.OnGameDailyDuty("Alpha", 2, today);
+        Assert.Equal((2, 2), (c.Value(a, duty), c.Value(b, duty)));   // one count for the server
+        Assert.True(c.Mark(a, duty)!.FromGame);
+        c.OnGameDailyDuty("Bravo", 0, today);                    // an alt's board: does not wipe it
+        Assert.Equal(2, c.Value(a, duty));
+        c.OnGameDailyDuty("Alpha", 9, today);                    // never more than 5
+        Assert.Equal(5, c.Value(a, duty));
+
+        now = today.AddMinutes(1);                               // after the reset: 0 until a new board
+        Assert.Equal(0, c.Value(a, duty));
+    }
 }

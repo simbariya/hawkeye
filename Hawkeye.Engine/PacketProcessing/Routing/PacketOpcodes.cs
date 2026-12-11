@@ -48,4 +48,5 @@ public static class PacketOpcodes
     public const ushort ObjectLeftView = 0x3635;     // 35 36  (an object left view or is gone)
     public const ushort ObjectOpened = 0x363A;       // 3A 36  (an object's opening finished, by anyone)
     public const ushort ObjectUsedUp = 0x8D6D;       // 6D 8D  (an object used up)
+    public const ushort DailyDutyBoard = 0x8D1C;     // 1C 8D  (the Daily Duty board: accepted, done, expiry)
 }

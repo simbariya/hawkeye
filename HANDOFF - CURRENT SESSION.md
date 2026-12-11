@@ -593,3 +593,15 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 - The parked stat efficiency calculator (`PARKED IDEAS.md`) is the obvious home for the overlay; `PlayerStatsProcessor`
   already parses 0x3649 (not 0x364A yet).
 - RecordPackets still ON: turn it OFF when the owner is done with the research runs.
+
+## CHECKPOINT (2026-12-11, v0.2.68 built, not released) - supersedes the ones above
+
+- Daily Duty fills itself (CHANGELOG v0.2.68; protocol skill "Daily Duty board"). 248 tests pass. Not released: push
+  and publish on the owner's word. Open: does an alt's board show the server's count (the count never goes down in a
+  day, so it is safe either way); why "accepted" reached 6 after taking 5.
+- Recording: the owner's RecordPackets is still ON. There is no switch in the UI: flip it in settings.json only while
+  Hawkeye is CLOSED (it saves its settings and would write it back). The owner agreed to switching it off.
+- BUG to fix: with RecordPackets on, a wrong capture lock (09:34 to 09:52 on 12-11, port 443, someone else's download)
+  wrote 4 to 6 GB per 45 s until "not the game" let go, four times (19 GB, deleted on the owner's word). Write a
+  recording only once the game is confirmed, or cap its size.
+- Users: no telemetry; GitHub downloads are 2 to 8 per release (one is the owner's updater), so about 1 to 4 others.

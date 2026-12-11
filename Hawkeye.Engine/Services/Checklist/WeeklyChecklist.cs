@@ -296,6 +296,37 @@ namespace Hawkeye.Engine.Services.Checklist
         }
 
         /// <summary>
+        /// Daily Duty read from the game's board (v0.2.68, <see cref="DailyDutyParser"/>): the count done today, as one count
+        /// for the character's server. A board that has expired (the one sent at login before you open today's: it still
+        /// shows yesterday's count) is ignored. The count is never lowered within the day: whether an alt's board shows
+        /// the server's count is not known yet, and an alt's 0 must not wipe the main's 5.
+        /// </summary>
+        public void OnGameDailyDuty(string name, int done, DateTime expiresUtc)
+        {
+            if (string.IsNullOrWhiteSpace(name) || name.StartsWith("Player_", StringComparison.Ordinal)) return;
+            if (ChecklistActivities.Find(ChecklistActivities.DailyDutyId) is not { } a) return;
+            int value;
+            lock (gate)
+            {
+                var now = UtcNow();
+                if (expiresUtc <= now)
+                {
+                    logger.LogInformation("[DUTY] {Name}: {Done} done on a board that expired {Expiry:MM-dd HH:mm} UTC: ignored", name, done, expiresUtc);
+                    return;
+                }
+                var c = data.Characters.FirstOrDefault(x => x.Name == name);
+                if (c is null) data.Characters.Add(c = new ChecklistCharacter { Name = name });
+                value = Math.Clamp(done, 0, a.GoalFor(IsMainLocked(c)));
+                if (value <= ValueLocked(c, a, now)) return;
+                data.Marks[Key(c, a)] = new ChecklistMark { Value = value, At = now, FromGame = true };
+                TodayLocked(now).Values[Key(c, a)] = value;
+                QueueSave();
+            }
+            logger.LogInformation("[CHECKLIST] {Name}: Daily Duty {Done} of {Goal} from the game", name, value, a.Goal);
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>
         /// One more done, seen in the game (a full Supply Request card's reward, v0.2.65): +1 like a click, marked as from
         /// the game, for the character you are on. Cards done while Hawkeye was not running are not known: clicks fill them.
         /// </summary>

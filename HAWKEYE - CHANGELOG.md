@@ -3,6 +3,16 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.68 (2026-12-11)
+
+Added (owner, 2026-12-10: "we can automate daily duty tomorrow"; 2026-12-11: "implement the daily auto fill"):
+- **Daily Duty fills itself.** The game resends its Daily Duty board each time you take or complete one, with the
+  count completed today. The checklist's Daily Duty column (5 a day, one count for the server) now takes that count,
+  marked "From the game". The board sent at login still shows yesterday's count until you open today's; it carries its
+  own expiry time, so it is ignored. The count never goes down within a day, in case an alt's board shows only its own.
+Checked: unit tests with the owner's real boards (login: yesterday's 5, expired; after the second completion: 2).
+Not checked: in the app; and whether an alt sees the server's count.
+
 ## v0.2.67 (2026-12-10)
 
 Fixed (owner: "fix that cubes underwater have not been showing before"; then "near one now, see it underwater"):
