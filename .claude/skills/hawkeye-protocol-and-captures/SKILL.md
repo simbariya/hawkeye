@@ -50,7 +50,7 @@ it. Everything marked "unknown" in the code is genuinely unknown. Verify, never 
 | `0x3641` | MobSummon | Summons and pets to owners |
 | `0x3649` | PlayerStats | Your full stat table (login, zone change); see 4, Your stats |
 | `0x364A` | (stat changes) | Your stats that changed, live (gear, titles, passives) |
-| `0x8D00` | RemainHp | Target HP |
+| `0x8D00` | RemainHp | An entity's values: kind 2 = `[count]` x `[id][u64]`, id 0 current HP, id 7 max HP (mobs: always kind 2). Kinds 1 and 3 (4-byte values) are players'. Sent for every mob near you, target or not (2026-12-12) |
 | `0x8D04` | EntityDeath | Deaths |
 | `0x9702` | PartyInfo | Party members |
 | `0x5100` | SkillList | Your skills with their levels (v0.2.34) |
@@ -321,6 +321,8 @@ screenshots of the Emergency and Weekly tabs; "you only get reward with full car
   messages). Tab ids change each period (12-06: 5402115 / 5402121; 12-10: 5402212 / 5402221); Craft 5403141 and Boss
   5403131 did not. The delivered count does NOT say if a card is full: cards need 2 to 20 items (screenshots: 3/3, 2/2,
   20/20, 0/7, 4/10), and nothing in the message gives the need.
+- **Every character gets the same cards** (2026-12-14: an alt's five rewards were cards the main handed in that
+  morning, same tab id, same card numbers). So never de-duplicate by card alone: key on (character, tab, card).
 - **0xE23E, a hand-in**: `[u16 0][u32 tab][u32 card][u32 items][01][u8 n][n x 13 bytes]`.
 - **0xE23F, the reward, only for a full card**: `[u32 tab][u32 card][u32 0][u8 n][n x (u32 item, u32 amount)]`.
   Emergency Blacksmith Weapon paid 390 and 1,530 (card "390 / 1.5K"). Hawkeye counts these (`SupplyRequests.cs`).

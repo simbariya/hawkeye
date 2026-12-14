@@ -114,6 +114,8 @@ namespace Hawkeye.Engine.Settings
         public bool ShowDeaths { get; set; } = true;
         /// <summary>Show combat power after each name (you and your group: the game sends it for no one else; v0.2.35).</summary>
         public bool ShowCombatPower { get; set; } = true;
+        /// <summary>A thin boss HP line under the meter's header: HP left, total and percent (v0.2.69).</summary>
+        public bool ShowBossHp { get; set; } = true;
 
         /// <summary>Flash a small alert on the meter when your Theostone procs (v0.2.17).</summary>
         public bool TheostoneAlertsYours { get; set; } = true;

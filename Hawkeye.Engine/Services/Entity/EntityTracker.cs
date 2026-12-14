@@ -129,10 +129,22 @@ namespace Hawkeye.Engine.Services.Entity
             }
 
             entity.HpCurrent = hpCurrent;
-            if (entity.HpCurrent > entity.HpTotal + 10_000_000)
+            // HP above the known max means the max was understated (some mobs' spawn message carries less than they
+            // get; 345 such messages on 2026-12-11/12). Until v0.2.69 this only raised the max above max + 10,000,000.
+            // A mob never seen appearing (Hawkeye started mid-fight) keeps 0, so the meter's HP line stays hidden
+            // rather than calling its HP when first seen "full".
+            if (entity.HpTotal > 0 && entity.HpCurrent > entity.HpTotal)
             {
                 entity.HpTotal = entity.HpCurrent;
             }
+            return true;
+        }
+
+        /// <summary>A mob's max HP changed after it appeared (some bosses raise theirs; v0.2.69, RemainHp).</summary>
+        public bool UpdateTargetEntityHpTotal(int entityId, long hpTotal)
+        {
+            if (hpTotal <= 0 || !targetEntities.TryGetValue(entityId, out var entity)) return false;
+            entity.HpTotal = hpTotal;
             return true;
         }
 

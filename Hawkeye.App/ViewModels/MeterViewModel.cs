@@ -74,6 +74,17 @@ namespace Hawkeye.App.ViewModels
         public string TargetName { get; private set; } = string.Empty;
         public string Duration { get; private set; } = "00:00";
         /// <summary>
+        /// The fight's boss HP, a thin line under the header (v0.2.69; owner: "very thin and not impactful, just so you can
+        /// see their total hp and how much left"). Null hides it: no fight, a dummy, history, PvP, or switched off.
+        /// </summary>
+        public BossHp? Hp { get; private set; }
+        public string HpText => Hp is { } h ? $"{Compact(h.Current)} / {Compact(h.Total)}" : string.Empty;
+        public string HpPercent => Hp is { } h ? h.Percent.ToString("0.0", CultureInfo.InvariantCulture) + "%" : string.Empty;
+        public string HpBarWidth => Hp is { } h ? h.Percent.ToString("0.##", CultureInfo.InvariantCulture) + "%" : "0%";
+        public string HpTitle => Hp is { } h
+            ? $"Boss HP: {h.Current.ToString("N0", CultureInfo.InvariantCulture)} of {h.Total.ToString("N0", CultureInfo.InvariantCulture)}. Live even when the boss is not your target"
+            : string.Empty;
+        /// <summary>
         /// Ping / FPS / CPU / RAM pieces, whichever are switched on. Since v0.2.61 (owner chose layout 6 of six mocks):
         /// the ping next to the fight timer (<see cref="Ping"/>), the rest in a small tab hanging under the meter's
         /// bottom-right corner (<see cref="TabItems"/>), shown only when one of them is switched on.
@@ -308,15 +319,18 @@ namespace Hawkeye.App.ViewModels
                 duration = elapsed.TotalHours >= 1 ? elapsed.ToString(@"h\:mm\:ss") : elapsed.ToString(@"mm\:ss");
                 target = "PvP";
             }
+            var hp = settings.Current.ShowBossHp && !arena.Showing && !pvp.Active ? data.Hp : null;
+            string hpKey = hp is { } h ? Compact(h.Current) + "/" + Compact(h.Total) + "/" + h.Percent.ToString("0.0", CultureInfo.InvariantCulture) : "";
             var current = data.Rows;
 
             int fitRows = Math.Clamp(Math.Max(current.Count, sessions.PartySize), 1, MaxFitRows);
 
-            var key = string.Join("|", status) + "|" + string.Join("|", notices) + $"|{duration}|{target}|{fitRows}|{AutoHeight}|{ShowTotals}|{ShowDeaths}|{ShowCombatPower}|{ShowDummyButton}|{sessions.DummyRun}|{ShowingHistory}|{settings.Current.Look}|{pvp.Active}|{pvp.Kills}|{pvp.Deaths}|{pvp.Assists}|{pvp.ApGained}|{pvp.RankGained}|{(pvp.Active ? RankKey() : "")}|{TheostoneKey()}|{arena.Showing}|{ArenaKey()}|{Locked}|{LockTip}|{Hover}";
+            var key = string.Join("|", status) + "|" + string.Join("|", notices) + $"|{duration}|{target}|{fitRows}|{AutoHeight}|{ShowTotals}|{ShowDeaths}|{ShowCombatPower}|{ShowDummyButton}|{sessions.DummyRun}|{ShowingHistory}|{settings.Current.Look}|{pvp.Active}|{pvp.Kills}|{pvp.Deaths}|{pvp.Assists}|{pvp.ApGained}|{pvp.RankGained}|{(pvp.Active ? RankKey() : "")}|{TheostoneKey()}|{arena.Showing}|{ArenaKey()}|{Locked}|{LockTip}|{Hover}|{hpKey}";
             if (key != stateKey)
             {
                 Duration = duration;
                 TargetName = target;
+                Hp = hp;
                 StatusItems = status;
                 Notices = notices;
                 FitRows = fitRows;

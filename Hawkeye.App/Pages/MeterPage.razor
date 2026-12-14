@@ -71,7 +71,17 @@
 
     <div class="meter">
         <div class="meter-header" @onmousedown="() => vm!.BeginDrag()">
-            <span class="meter-target" title="@vm!.TargetName">@vm.TargetName</span>
+            @if (vm!.Hp is not null)
+            {
+                <div class="meter-title">
+                    <span class="meter-target" title="@vm.TargetName">@vm.TargetName</span>
+                    <span class="meter-hp-text" title="@vm.HpTitle">@vm.HpText<b>@vm.HpPercent</b></span>
+                </div>
+            }
+            else
+            {
+                <span class="meter-target" title="@vm.TargetName">@vm.TargetName</span>
+            }
             @if (vm.ShowDummyButton)
             {
                 <button type="button" class="meter-run @(vm.DummyRunning ? "is-running" : "")"
@@ -98,6 +108,11 @@
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12h9" /></svg>
             </button>
             @* No close button since v0.2.63 (owner: "lose the X button"): Settings > Close Hawkeye, or the taskbar. *@
+            @* Boss HP (v0.2.69): small text under the name and a hairline along the header's bottom edge. *@
+            @if (vm.Hp is not null)
+            {
+                <div class="meter-hp" title="@vm.HpTitle"><i style="width:@vm.HpBarWidth"></i></div>
+            }
         </div>
 
         @if (vm.LockTip)
@@ -282,7 +297,7 @@
         if (vm is null) return;
         await MeasureSideAsync();
         if (!vm.AutoHeight) { measuredKey = string.Empty; return; }
-        var key = $"{vm.FitRows}|{vm.StatusItems.Count}|{vm.Notices.Count}|{vm.TargetName}|{vm.ShowDummyButton}|{vm.LookClass}|{vm.PvpMode}|{vm.ArenaMode}|{vm.ArenaFoes.Count}|{vm.HasArenaMatch}|{vm.SideExpanded}";
+        var key = $"{vm.FitRows}|{vm.StatusItems.Count}|{vm.Notices.Count}|{vm.TargetName}|{vm.ShowDummyButton}|{vm.LookClass}|{vm.PvpMode}|{vm.ArenaMode}|{vm.ArenaFoes.Count}|{vm.HasArenaMatch}|{vm.SideExpanded}|{vm.Hp is not null}";
         if (key == measuredKey) return;
         measuredKey = key;
         try

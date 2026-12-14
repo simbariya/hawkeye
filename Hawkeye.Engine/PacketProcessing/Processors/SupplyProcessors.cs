@@ -20,7 +20,7 @@ namespace Hawkeye.Engine.PacketProcessing.Processors
         {
             if (SupplyRequestParser.ParseReward(packet.Data) is not { } reward) return;
             var name = entities.CurrentUserName;
-            if (board.ColumnFor(reward.Tab, reward.Card) is { } column && !string.IsNullOrEmpty(name))
+            if (!string.IsNullOrEmpty(name) && board.ColumnFor(reward.Tab, reward.Card, name) is { } column)
                 checklist.OnGameDelivered(name, column);
             else
                 logger.LogInformation("[SUPPLY] full card {Card} on tab {Tab}: not counted ({Why})", reward.Card, reward.Tab,

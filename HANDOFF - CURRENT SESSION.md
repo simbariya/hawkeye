@@ -615,3 +615,15 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   `--repo` targeted the UPSTREAM fork parent (Kuroukihime/AIon2-Dps-Meter) and failed with a misleading "workflow
   scope" message; `gh repo set-default simbariya/hawkeye` is now set, and always pass `--repo simbariya/hawkeye`.
 - The owner runs `release\0.2.68-github\full` (started 15:45); RecordPackets still ON (flip only while closed).
+
+## CHECKPOINT (2026-12-12, v0.2.69 built, not released) - supersedes the ones above
+
+- Boss HP line on the meter (CHANGELOG v0.2.69; SYSTEMS "Boss HP"; protocol skill 0x8D00 row). 0x8D00 decoded
+  properly (`RemainHp.Parse`: kind 2, id 0 current, id 7 max). 251 tests pass; replay of three recordings clean;
+  header rendered (scratchpad `hpshot/`). Not checked: live in a boss fight. Not on the stream page (offer it).
+- Not released: push and publish on the owner's word. RecordPackets still ON (flip only while Hawkeye is closed).
+- Local test package built: `release\0.2.69-github` (full + small zips). The owner still runs `release\0.2.68-github\full`.
+- 2026-12-14: Supply Requests did not count on the owner's chanter: the dedup in `SupplyBoard` was by card only, and
+  every character gets the same cards. Now per (character, tab, card). In CHANGELOG v0.2.69. The owner runs the
+  0.2.69 test copy (`release\0.2.69-github`, started 12-13 15:03), so the rebuild goes to `release\0.2.69-github-b`.
+- RecordPackets still ON. 12-14 01:04 the wrong-lock bug struck again: an 800 MB recording in one minute.

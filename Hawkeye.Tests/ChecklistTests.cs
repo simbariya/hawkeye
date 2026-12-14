@@ -500,7 +500,7 @@ public class ChecklistTests : IDisposable
         // Owner: "on cleric i am currently at 5/10 done daily and 2/10 done weekly"; then one of each, another daily and
         // another weekly: 7/10 and 4/10 (both checked on the owner's screenshots).
         var board = new SupplyBoard();
-        Assert.Null(board.ColumnFor(5402212, 1));                 // no board seen yet: not placed
+        Assert.Null(board.ColumnFor(5402212, 1, "Alpha"));        // no board seen yet: not placed
         board.OnBoard(SupplyRequestParser.ParseBoard(SupplyBoardFixture()));
         var c = New();
         c.OnCharacterList(CharacterListParser.Parse(List(("Alpha", 1304, 45))));
@@ -510,11 +510,24 @@ public class ChecklistTests : IDisposable
         foreach (var hex in new[] { WeeklyReward1, DailyReward1, DailyReward2, WeeklyReward2, DailyReward2 })   // the last: a repeat
         {
             var r = SupplyRequestParser.ParseReward(Convert.FromHexString(hex))!.Value;
-            if (board.ColumnFor(r.Tab, r.Card) is { } column) c.OnGameDelivered("Alpha", column);
+            if (board.ColumnFor(r.Tab, r.Card, "Alpha") is { } column) c.OnGameDelivered("Alpha", column);
         }
         Assert.Equal(7, c.Value(id, ChecklistActivities.Find("supply-day")!));
         Assert.Equal(4, c.Value(id, ChecklistActivities.Find("supply-week")!));
         Assert.True(c.Mark(id, ChecklistActivities.Find("supply-week")!)!.FromGame);
+    }
+
+    [Fact]
+    public void AnAlt_HandingInTheSameCards_CountsToo()
+    {
+        // Owner, 2026-12-14: "daily supply requests dont count on chanter". Every character gets the same cards: the
+        // chanter's five rewards at 12:08 were cards the main had handed in at 11:11 (owner's recording).
+        var board = new SupplyBoard();
+        board.OnBoard(SupplyRequestParser.ParseBoard(SupplyBoardFixture()));
+        var r = SupplyRequestParser.ParseReward(Convert.FromHexString(DailyReward1))!.Value;
+        Assert.Equal("supply-day", board.ColumnFor(r.Tab, r.Card, "Main"));
+        Assert.Null(board.ColumnFor(r.Tab, r.Card, "Main"));                       // the same character again: a repeat
+        Assert.Equal("supply-day", board.ColumnFor(r.Tab, r.Card, "Chanter"));     // another character: counts
     }
 
     [Fact]

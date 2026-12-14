@@ -3,6 +3,31 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.69 (2026-12-12)
+
+Added (owner: "a boss total hp line and a % left currently, somehow very thin and not impactful ... as sometimes you
+die and dont have him in target but still wanna know how your team is doing"):
+- **Boss HP on the meter.** Under the boss name, in small text: HP left, total HP and the percent, with a 2px line
+  along the bottom of the header filled to the percent. Hover it for the exact numbers. It stays live while you are
+  dead or have something else in target: the game sends a boss's HP to everyone near it (in the owner's recordings a
+  mob he never hit got 188 HP updates while others fought it). Settings > Meter > Boss HP switches it off.
+Fixed:
+- **Bosses that raise their max HP after they appear.** Root cause: the HP message (0x8D00) carries several values,
+  and Hawkeye read the first one as current HP whatever it was. Some bosses appear with one max (17,544,000) and a
+  moment later the game sends a new max (20,175,600) as a separate value, which was taken as current HP. Now current
+  HP and max HP are read by their ids, and players' other values in the same message are no longer misread as HP.
+  Any current HP above the known max now raises the max (some small mobs appear with a lower max than they get).
+  A boss that appeared before Hawkeye started has no known max, so the line stays hidden for it rather than wrong.
+- **Supply Requests did not count on alts** (owner: "daily supply requests dont count on chanter for some reason").
+  Root cause: every character gets the same supply cards each day, and Hawkeye, to never count a card twice,
+  remembered the cards counted for all characters together. The chanter's five cards at 12:08 on 12-14 were the same
+  five the main handed in at 11:11, so they were taken for repeats. Now a card counts once per character. Hawkeye
+  knew it was on the chanter at the time (log), so these would have counted. Cards lost before this fix need a click.
+Checked: replayed three recordings (12-11 and 12-12): all 91,244 mob HP messages read, none refused; unit tests with
+the real messages (252 pass, with a test for the same card on two characters). The header rendered in all three looks from sample data in headless Edge: the name
+keeps its room, no extra height in Monolith and Aurora, about 1px in Graphite.
+Not checked: the line in the running app during a real boss fight.
+
 ## v0.2.68 (2026-12-11)
 
 Added (owner, 2026-12-10: "we can automate daily duty tomorrow"; 2026-12-11: "implement the daily auto fill"):

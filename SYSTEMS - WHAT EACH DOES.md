@@ -106,8 +106,15 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   (`MeterViewModel.LockPressed`), so letting Alt go before the button comes up still unlocks. If Alt is not seen while
   the game is in front, clicking the desktop first and then Alt + click works. Checked: a locked test copy was
   click-through (WindowFromPoint found the window beneath). Not checked by hand: Alt + click and the tip.
+- **Boss HP (v0.2.69):** under the boss name, small text "10.51M / 20.18M 52.1%", and a 2px line along the header's
+  bottom edge filled to the percent (`.meter-title`, `.meter-hp-text`, `.meter-hp`; tooltip has exact numbers). From
+  the fight's mob (`CombatSessionManager.GetActiveTargetInfo`) via `MeterData.Hp` / `BossHp.Of`: HpCurrent from
+  `0x8D00` id 0, HpTotal from the spawn `0x3641`, raised by `0x8D00` id 7 (some bosses raise their max after they
+  appear) or by any current HP above it. The game sends a mob's HP to everyone near it, so the line stays live while
+  you are dead or target something else. Hidden until the first HP message of the fight, for dummies, history, PvP
+  and Arena, and with the switch off. Not on the stream page.
 - **Settings:** `Opacity`, `AutoHeight` (on), `ShowTotalDamage` (off), `ShowDeaths` (on), `ShowCombatPower` (on),
-  `MeterLocked` (off), `WindowLeft/Top/Width/Height` (saved 1 s after you stop moving it).
+  `ShowBossHp` (on), `MeterLocked` (off), `WindowLeft/Top/Width/Height` (saved 1 s after you stop moving it).
 - **Files:** `Hawkeye.App/Views/MainWindow.xaml(.cs)`, `Pages/MeterPage.razor` + `.razor.css`
   (all colours at the top of the css), `ViewModels/MeterViewModel.cs`, `Services/Windowing/MeterLock.cs`.
 
@@ -488,7 +495,8 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   count per server; blue ones only logged). Supply Requests daily and weekly count +1 for each FULL card handed in
   (reward 0xE23F; `SupplyRewardProcessor` > `WeeklyChecklist.OnGameDelivered`), placed on Emergency (daily) or Weekly
   by the tab ids the board 0xE256 last gave (`SupplyBoard`, `SupplyBoardProcessor`; until a board is seen after
-  Hawkeye starts, a reward is only logged as `[SUPPLY] ... not counted`). Cards done while Hawkeye was off are not
+  Hawkeye starts, a reward is only logged as `[SUPPLY] ... not counted`). A card counts once per character (every
+  character gets the same cards each day; v0.2.69, before that alts' cards were taken for repeats). Cards done while Hawkeye was off are not
   known: clicks fill them. `ChecklistActivities.FromGame` says which columns the game fills. Old ticks (1) became 30 once (`Data.CollectCounts`). Logged as `[QUEST]` and `[CHECKLIST] ... from
   the game`.
 

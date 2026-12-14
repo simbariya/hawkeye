@@ -47,13 +47,16 @@ namespace Hawkeye.Engine.Services.Checklist
     /// <summary>
     /// Which supply tab is which right now (learned from the board 0xE256), so a full card's reward 0xE23F can count on
     /// the checklist: Emergency = Supply Requests daily, Weekly = weekly. Until a board has been seen (Hawkeye started
-    /// after the last zone change) a reward cannot be placed and is only logged. The same card is never counted twice.
+    /// after the last zone change) a reward cannot be placed and is only logged. The same card is never counted twice for
+    /// the same character. Every character gets the same cards each day (2026-12-14: the owner's chanter handed in five of
+    /// the cards his main had at 11:11), so until v0.2.69, when this was remembered for all characters together, an alt's
+    /// cards were taken for repeats and not counted.
     /// </summary>
     public sealed class SupplyBoard
     {
         private readonly Lock gate = new();
         private Dictionary<int, int> tabs = new();
-        private readonly Queue<int> counted = new();
+        private readonly Queue<(string Who, int Tab, int Card)> counted = new();
 
         public void OnBoard(Dictionary<int, int> board)
         {
@@ -61,16 +64,20 @@ namespace Hawkeye.Engine.Services.Checklist
             lock (gate) tabs = board;
         }
 
-        /// <summary>The checklist column a full card of <paramref name="tab"/> counts for, or null (another tab, unknown, or already counted).</summary>
-        public string? ColumnFor(int tab, int card)
+        /// <summary>
+        /// The checklist column a full card of <paramref name="tab"/> counts for on <paramref name="who"/>, or null
+        /// (another tab, unknown, or that character's card counted already).
+        /// </summary>
+        public string? ColumnFor(int tab, int card, string who)
         {
             lock (gate)
             {
                 string? column = tabs.GetValueOrDefault(SupplyRequestParser.Emergency) == tab ? "supply-day"
                     : tabs.GetValueOrDefault(SupplyRequestParser.Weekly) == tab ? "supply-week" : null;
-                if (column is null || counted.Contains(card)) return null;
-                counted.Enqueue(card);
-                if (counted.Count > 64) counted.Dequeue();
+                var key = (who.ToLowerInvariant(), tab, card);
+                if (column is null || counted.Contains(key)) return null;
+                counted.Enqueue(key);
+                if (counted.Count > 256) counted.Dequeue();
                 return column;
             }
         }

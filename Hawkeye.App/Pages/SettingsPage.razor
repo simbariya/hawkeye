@@ -77,6 +77,9 @@
             <SettingRow Title="Combat power" Description="CP after each name. The game sends it for you and your group only, so other players show none">
                 <ValueSlot><ToggleSwitch Checked="S.ShowCombatPower" CheckedChanged="v => Settings.Update(s => s.ShowCombatPower = v)" /></ValueSlot>
             </SettingRow>
+            <SettingRow Title="Boss HP" Description="A thin line under the header: the boss's HP left, its total and the percent. Live even when you are dead or have another target">
+                <ValueSlot><ToggleSwitch Checked="S.ShowBossHp" CheckedChanged="v => Settings.Update(s => s.ShowBossHp = v)" /></ValueSlot>
+            </SettingRow>
 
             <div class="hs-section">TRAINING DUMMY</div>
             <SettingRow Title="Mode" Description="Timed: starts on your first hit and stops by itself. Start/Stop: use the button on the meter">

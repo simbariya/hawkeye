@@ -10,7 +10,26 @@ namespace Hawkeye.App.Services
         int CombatPower = 0);
 
     /// <summary>What the meter shows right now. <see cref="Shown"/> is set when it is your last fight from history.</summary>
-    public sealed record MeterData(string Target, TimeSpan Duration, EncounterSnapshot? Shown, IReadOnlyList<MeterRowData> Rows);
+    public sealed record MeterData(string Target, TimeSpan Duration, EncounterSnapshot? Shown, IReadOnlyList<MeterRowData> Rows,
+        BossHp? Hp = null);
+
+    /// <summary>
+    /// The running fight's boss HP (v0.2.69; owner: "sometimes you die and dont have him in target but still wanna know
+    /// how your team is doing"). The game sends it to everyone near the boss, target or not. Null until the first HP
+    /// message after the boss appeared, for a dummy, and for a fight from history.
+    /// </summary>
+    public readonly record struct BossHp(long Current, long Total)
+    {
+        public double Percent => Total > 0 ? Math.Clamp(100.0 * Current / Total, 0, 100) : 0;
+
+        public static BossHp? Of(Hawkeye.Core.Models.Mob? mob)
+        {
+            if (mob is null || mob.IsDummy) return null;
+            long current = mob.HpCurrent, total = mob.HpTotal;
+            if (current <= 0 || total <= 0) return null;
+            return new BossHp(Math.Min(current, total), total);
+        }
+    }
 
     /// <summary>
     /// The single answer to "what is on the meter": your running fight, else (once you are known) your last fight
@@ -46,12 +65,14 @@ namespace Hawkeye.App.Services
             }
 
             var deaths = showDeaths ? sessions.GetActiveBossDeaths() : new Dictionary<int, int>();
+            var mob = sessions.GetActiveTargetInfo();
             return new MeterData(
-                sessions.GetActiveTargetInfo()?.Name ?? string.Empty,
+                mob?.Name ?? string.Empty,
                 sessions.GetCombatDuration(),
                 null,
                 live.Select(p => new MeterRowData(p.PlayerId, p.IsUser, p.ClassId, p.PlayerName, p.TotalDamage, p.DamagePerSecond,
-                    p.DamagePercentage, deaths.GetValueOrDefault((int)p.PlayerId), p.CombatPower)).ToList());
+                    p.DamagePercentage, deaths.GetValueOrDefault((int)p.PlayerId), p.CombatPower)).ToList(),
+                live.Count > 0 ? BossHp.Of(mob) : null);
         }
     }
 }

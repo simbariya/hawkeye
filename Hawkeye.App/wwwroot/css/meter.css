@@ -62,6 +62,25 @@
 .meter-timer { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
 .meter-timer.is-last { opacity: 0.55; }   /* your last fight from history: dimmed, never italic */
 
+/* Boss HP (v0.2.69; owner: "very thin and not impactful"): small text under the boss name and a 2px line along the
+   header's bottom edge, both inside the header's own height. Live even when the boss is not your target. */
+.meter-header { position: relative; }
+.meter-title { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.meter-title .meter-target { flex: 0 0 auto; line-height: 1.15; }
+.meter-hp-text { font-size: 9.5px; font-weight: 400; letter-spacing: 0.2px; line-height: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-family: "Segoe UI Variable Display", "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums; text-transform: none; color: #fff; opacity: 0.55; }
+.meter-hp-text b { margin-left: 5px; font-weight: 600; }
+.meter-hp {
+    position: absolute;
+    left: calc(var(--logo-size) - var(--logo-overhang) - 2px);
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.07);
+    pointer-events: none;
+}
+    .meter-hp i { display: block; height: 100%; background: var(--accent, #8CCFDF); opacity: 0.6; transition: width 0.3s linear; }
+
 .meter-btn {
     flex: 0 0 auto;
     width: 20px;
