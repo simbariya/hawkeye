@@ -309,11 +309,19 @@ Owner gathering Odyle for the weekly Abyss quest and calling out the count (14, 
   02:31), 5 at 02:35; proven live 12-18: an alt 0 to 1 at 12:46:52, then 0x568A `...18D7F80D 01` (tier 1 claimed) at
   12:48:58 as the owner claimed "1 field boss that gave a sync stone". Per character. How it was found: scratchpad `scan/q.py` lists every 0x5684 id with
   its counts and every login list's records changed this week (`moves`, `ids`, `week`, `ids-in-lists` modes).
-- **Morph and Buy Odyle: not found yet** (owner wants them tracked, 2026-12-18). Not quest counters: nothing in the
+- **Buy Odyle = purchase limit 100339, message 0x568E** (v0.2.72). `[len][8E 56][00 00][count varint]` then 16-byte
+  records `[u32 limit id][u32 bought][u64 unix ms of the next reset]`. The whole list (13 limits since Season 2: 1169,
+  1172, 1254, 1262, 100242, 100339, 100340, 100345 to 100348, 100354, 100355) comes around a login but not at every one
+  (once in three logins on 12-18); a purchase sends one record in 0x568E, the same in 0x568F `[id][total][reset]`, and
+  0x568C `[00 00][id][number just bought]`. Proven 12-18 14:07:14: "just bought 4 character odyle from the shop", 100339
+  0 to 4 in one message, reset Wed 12-23 07:00 UTC. The same week: one alt 4 at 12-17 23:30, another 4 at 12-18 03:13
+  (per character). 100347 reads 28 in every character's list (bought 28 at once 12-16 12:11; account or server wide,
+  unknown item). The main's 16 server-wide extra: not found (no other limit moved this week).
+- **Morph Odyle: not found yet** (owner wants it tracked, 2026-12-18). Not quest counters: nothing in the
   lists climbs to 4 or 20 this week, and no 0x610B numbered counter moves. Around the owner's Morph tick (an alt, 12-18
   01:08:22) the candidates are a 0x5641 (56 bytes) with 0x8D5C and 0x561B at 01:07:00.800 (a bulk craft: 910434600
-  toggled and 810441000 +10 about 37 times in the same instant), and 0x5643 at 01:07:32/38. Unproven: needs the owner
-  to Morph once and Buy once while recording, calling out the time and the count shown in game.
+  toggled and 810441000 +10 about 37 times in the same instant), and 0x5643 at 01:07:32/38. The same trio came at 12-18 14:06:29 (0x5641 + 0x8D5C, 0x5643 at 14:06:32/35), 45 s
+  before the Odyle purchase: a morph then? Unproven: needs the owner to Morph once while recording, calling out the time and the count shown in game.
 - Other counters: 230111000 and 230210900 tick every minute online (play time?), 301100300 too; not used.
 - Whether every character and faction uses the same quest id: the owner's alts (same account) do. Not checked: the other
   faction.
@@ -401,3 +409,4 @@ screenshots of the Emergency and Weekly tabs; "you only get reward with full car
 - 2026-12-10: quest counters 0x5683 / 0x5684 (Collect Odyle 234211300, Shugo Event 234211700,
   Transcendence 232210900, Battlefield 234211600, Ascension 234210800), 0x568A seen.
 - 2026-12-18: Season 2 quest numbers (2344xxxxx / 2324xxxxx, Ascension 234411200 likely); Morph and Buy candidates.
+- 2026-12-18: purchase limits 0x568E / 0x568F / 0x568C; Buy Odyle = limit 100339 (proven).

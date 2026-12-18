@@ -15,8 +15,8 @@ namespace Hawkeye.Engine.Services.Checklist
     /// One column of the checklist. <paramref name="Name"/> is its heading (short, may wrap to two lines) under the group
     /// heading <paramref name="Group"/>. <paramref name="Goal"/> is the full count; <paramref name="MainGoal"/> (when
     /// above 0) replaces it on your main. <paramref name="Milestones"/> are counts that pay a reward on the way.
-    /// <paramref name="QuestId"/> (when above 0, v0.2.65): the game's quest counter that fills it in by itself
-    /// (<see cref="QuestProgressParser"/>).
+    /// <paramref name="QuestId"/> (when not 0, v0.2.65): the game's quest counter that fills it in by itself
+    /// (<see cref="QuestProgressParser"/>); negative for a purchase limit (v0.2.72, <see cref="ShopLimitParser"/>).
     /// </summary>
     public sealed record ChecklistActivity(string Id, string Group, string Name, string Tip, ChecklistReset Reset,
         ChecklistScope Scope, int Goal, int MainGoal = 0, int[]? Milestones = null, int QuestId = 0)
@@ -49,7 +49,7 @@ namespace Hawkeye.Engine.Services.Checklist
         public const string DailyDutyId = "duty";
 
         /// <summary>A column the game fills in (v0.2.65): a quest counter, Daily Dungeon's entries, Supply Requests (counted as handed in) or Daily Duty (v0.2.68).</summary>
-        public static bool FromGame(ChecklistActivity a) => a.QuestId > 0 || a.Id is DailyDungeonId or DailyDutyId or "supply-day" or "supply-week";
+        public static bool FromGame(ChecklistActivity a) => a.QuestId != 0 || a.Id is DailyDungeonId or DailyDutyId or "supply-day" or "supply-week";
 
         /// <summary>
         /// The game's weekly quest numbers. Season 2 (patch of 2026-12-16) renumbered them: the third digit went from 2 to
@@ -75,7 +75,17 @@ namespace Hawkeye.Engine.Services.Checklist
             /// claimed. Still 5 after the 12-18 daily reset: weekly.
             /// </summary>
             public const int FieldBosses = 234411800;
+
+            /// <summary>
+            /// Odyle bought from the shop, 4 a week on each character (v0.2.72): the game's purchase limit 100339
+            /// (<see cref="ShopLimitParser"/>), not a quest; went 0 to 4 at 14:07:14 on 12-18 as the owner "just bought 4
+            /// character odyle from the shop".
+            /// </summary>
+            public const int BuyOdyle = -100339;
         }
+
+        /// <summary>A purchase limit as a column's <see cref="ChecklistActivity.QuestId"/>: negative, so it never meets a quest's number.</summary>
+        public static int ShopLimit(int limitId) => -limitId;
 
         public static readonly IReadOnlyList<ChecklistActivity> All =
         [
@@ -92,7 +102,9 @@ namespace Hawkeye.Engine.Services.Checklist
             new("daily-dungeon", Weekly, "Daily Dungeon", "Daily Dungeon: 14 white entries a week for the server, shared by all your characters there (blue ones not counted). Read from the game", ChecklistReset.Weekly, ChecklistScope.Shared, 14),
             new("supply-week", Weekly, "Supply Requests", "Weekly supply requests (Weekly tab): 10. Each full card counts as you hand it in; click for ones done while Hawkeye was off", ChecklistReset.Weekly, ChecklistScope.Character, 10),
             new("morph", Odyle, "Morph", "Morph Odyle: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
-            new("shop", Odyle, "Buy", "Buy Odyle from the shop: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
+            // v0.2.72: the 4 a character can buy are read from the game's purchase limit (Quests.BuyOdyle). The main's 16
+            // extra (server-wide) are not found yet: on the main the game's count never lowers what you clicked.
+            new("shop", Odyle, "Buy", "Buy Odyle from the shop: 4 on each character (read from the game), 20 on your main (click for the 16 extra)", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20, QuestId: Quests.BuyOdyle),
             // v0.2.65 (owner, 2026-12-10: "can we make it more automated ... gather 30 odyle is a quest for abyss"; "there
             // are 3 levels /10 /20 and /30"): a count to 30, read from the game's quest counter (Quests.CollectOdyle).
             new("collect", Odyle, "Collect", "Collect Odyle quest: 30, rewards at 10, 20 and 30. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 30, Milestones: [10, 20, 30], QuestId: Quests.CollectOdyle),
@@ -109,7 +121,7 @@ namespace Hawkeye.Engine.Services.Checklist
 
         public static ChecklistActivity? Find(string id) => All.FirstOrDefault(a => a.Id == id);
 
-        private static readonly HashSet<int> QuestIds = All.Where(a => a.QuestId > 0).Select(a => a.QuestId).ToHashSet();
+        private static readonly HashSet<int> QuestIds = All.Where(a => a.QuestId != 0).Select(a => a.QuestId).ToHashSet();
 
         /// <summary>A quest counter some column follows (v0.2.65).</summary>
         public static bool QuestTracked(int questId) => QuestIds.Contains(questId);

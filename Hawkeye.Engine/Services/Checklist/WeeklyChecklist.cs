@@ -252,10 +252,14 @@ namespace Hawkeye.Engine.Services.Checklist
                         // A server count (Ascension since v0.2.71) is done on the main: the alts' lists carry the same
                         // quest at 0 and would wipe it.
                         if (a.Scope != ChecklistScope.Character && !IsMainLocked(c)) continue;
-                        int value = Math.Clamp(q.Count, 0, a.GoalFor(IsMainLocked(c)));
+                        bool main = IsMainLocked(c);
+                        int value = Math.Clamp(q.Count, 0, a.GoalFor(main));
                         var at = q.AtUtc ?? now;
                         if (at > now) at = now;
                         var key = Key(c, a);
+                        // The main's extra (Buy: 16 more than the game's 4, v0.2.72) is not read from the game: on the
+                        // main the game's count fills in, but never lowers what you clicked this period.
+                        if (main && a.MainGoal > a.Goal && ValueLocked(c, a, now) > value && at >= ChecklistResets.Start(a.Reset, now)) continue;
                         if (data.Marks.TryGetValue(key, out var old) && old.FromGame && old.Value == value && old.At == at) continue;
                         data.Marks[key] = new ChecklistMark { Value = value, At = at, FromGame = true };
                         if (at >= now.AddDays(-HistoryDays))

@@ -3,6 +3,20 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.72 (2026-12-18)
+
+Added:
+- **Buy Odyle is read from the game** (owner: "I also want to track morphs and buys of odyle"; "just bought 4 character
+  odyle from the shop"). The game keeps a weekly purchase limit per character (limit 100339, message 0x568E); it went
+  0 to 4 at 14:07:14 as the owner bought 4, resetting Wednesday 07:00 UTC. The same limit showed 4 bought on two other
+  characters earlier this week. On the main the column's goal stays 20: the game fills the 4, and the 16 server-wide
+  extra are still clicked (not found in the game's messages yet); the game's count never lowers what was clicked there.
+  The game sends the list around a login, not at every one, so a character's count may show only after a later login
+  or its next purchase.
+Checked: the parser on the real messages (13-limit login list, the 14:07:14 purchase); every 0x568E recorded since
+11-21 (122 messages, 37 of them from 12-16 on) fits the layout; 261 tests pass.
+Not checked: the column filling in live in the packaged build. Morph is not tracked yet.
+
 ## v0.2.71 (2026-12-18)
 
 Added:

@@ -201,6 +201,24 @@ namespace Hawkeye.Engine.Services.Odyle
             ThreadPool.QueueUserWorkItem(_ => DailyDutyRead?.Invoke(name, board.Done, board.ExpiresUtc));
         }
 
+        /// <summary>
+        /// Purchase limits as counters (0x568E, v0.2.72; <see cref="ShopLimitParser.ToQuests"/>). The list comes a few
+        /// seconds after the login's quest list, before the character's name: while that list waits, these join it.
+        /// Otherwise (a purchase) they are the character you are on.
+        /// </summary>
+        public void OnShopLimits(IReadOnlyList<QuestProgress> limits)
+        {
+            lock (gate)
+            {
+                if (pendingQuests is { } q)
+                {
+                    pendingQuests = (q.Quests.Where(x => !limits.Any(l => l.Id == x.Id)).Concat(limits).ToList(), q.At);
+                    return;
+                }
+            }
+            OnQuestUpdate(limits);
+        }
+
         /// <summary>A quest counter moved (0x5684, e.g. an Odyle gathered): the character you are on.</summary>
         public void OnQuestUpdate(IReadOnlyList<QuestProgress> quests)
         {

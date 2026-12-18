@@ -85,6 +85,27 @@ public sealed class OdyleTests : IDisposable
     }
 
     [Fact]
+    public void PurchaseLimits_AtALogin_JoinTheQuestList_AndAPurchaseGoesToYou()
+    {
+        // v0.2.72: the limits came 9 s after the quest list on 2026-12-18 (13:47:48 / 13:47:57), the name later still.
+        var entities = new EntityTracker();
+        var odyle = new OdyleTracker(entities, path, clock: () => clock);
+        var got = new List<(string, string)>();
+        using var done = new SemaphoreSlim(0);
+        odyle.QuestsRead += (name, q) => { lock (got) got.Add((name, string.Join(",", q.Select(x => $"{x.Id}={x.Count}")))); done.Release(); };
+        const int Buy = ChecklistActivities.Quests.BuyOdyle;
+
+        odyle.OnQuestList([new(234411300, 14, 1, null)]);
+        odyle.OnShopLimits([new(Buy, 0, 0, null)]);
+        clock = clock.AddSeconds(4);
+        entities.SetSessionPlayerName(1, "AltB", 0, isUser: true);
+        Assert.True(done.Wait(2000));
+        odyle.OnShopLimits([new(Buy, 4, 0, null)]);
+        Assert.True(done.Wait(2000));
+        Assert.Equal([("AltB", $"234411300=14,{Buy}=0"), ("AltB", $"{Buy}=4")], got);
+    }
+
+    [Fact]
     public void DailyDutyBoard_AtALogin_WaitsForTheName_ThenCountsLive()
     {
         // The board comes with the quest list, before the name (owner's login 2026-12-11 15:09:43).

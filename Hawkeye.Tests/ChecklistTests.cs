@@ -450,6 +450,64 @@ public class ChecklistTests : IDisposable
         Assert.Equal(5, c.Value(c.Characters.Single().Id, a));
     }
 
+    // The purchase limits the game sent at a login on 2026-12-18 13:47:57 (Odyle bought: 0), and as the owner "just
+    // bought 4 character odyle from the shop" at 14:07:14 (limit 100339 = 4, until Wednesday 12-23 07:00 UTC).
+    private const string ShopList0 = "D9018E5600000D9104000000000000801DB3A1A20100009404000000000000801DB3A1A2010000E6040000000000008075D52ABB030000EE0400000000000080590CD0A201000092870100000000008075D52ABB030000F387010000000000801DB3A1A2010000F487010000000000801DB3A1A2010000F987010000000000801DB3A1A2010000FA87010000000000801DB3A1A2010000FB8701001C000000801DB3A1A2010000FC87010000000000801DB3A1A20100000288010000000000801DB3A1A20100000388010000000000801DB3A1A2010000";
+    private const string ShopBought4 = "198E56000001F387010004000000801DB3A1A2010000";
+
+    [Fact]
+    public void PurchaseLimits_AreRead_AndOtherMessagesAreNot()
+    {
+        var list = ShopLimitParser.Parse(Convert.FromHexString(ShopList0))!;
+        Assert.Equal(13, list.Count);
+        Assert.Equal((100339, 0), (list[5].Id, list[5].Count));
+        Assert.Equal((100347, 28), (list[9].Id, list[9].Count));
+        var bought = ShopLimitParser.Parse(Convert.FromHexString(ShopBought4))!.Single();
+        Assert.Equal((100339, 4, new DateTime(2026, 12, 23, 7, 0, 0, DateTimeKind.Utc)), (bought.Id, bought.Count, bought.ResetUtc));
+        Assert.Null(ShopLimitParser.Parse(Convert.FromHexString(ShopBought4)[..^1]));            // cut short
+        Assert.Null(ShopLimitParser.Parse(Convert.FromHexString("18845601B4D6F80D040000006D10F57EA201000001")));   // a quest update
+        Assert.Null(ShopLimitParser.Parse(new byte[64]));
+
+        // Only the Odyle limit is followed, as a counter for this week (Wednesday 12-16 07:00 on).
+        var at = new DateTime(2026, 12, 18, 14, 7, 14, DateTimeKind.Utc);
+        var q = ShopLimitParser.ToQuests(ShopLimitParser.Parse(Convert.FromHexString(ShopList0))!, at).Single();
+        Assert.Equal((ChecklistActivities.Quests.BuyOdyle, 0, new DateTime(2026, 12, 16, 7, 0, 0, DateTimeKind.Utc)), (q.Id, q.Count, q.AtUtc));
+        // Read after its reset has passed: 0 since then.
+        var late = ShopLimitParser.ToQuests([bought], new DateTime(2026, 12, 24, 9, 0, 0, DateTimeKind.Utc)).Single();
+        Assert.Equal((0, bought.ResetUtc), (late.Count, late.AtUtc));
+    }
+
+    [Fact]
+    public void BuyOdyle_FollowsTheGame_AndOnTheMain_NeverLowersTheExtraYouClicked()
+    {
+        // Owner, 2026-11-28: "buy 4 odyle from the shop on each alt and 16 extra that is server wide on the main".
+        var buy = ChecklistActivities.Find("shop")!;
+        Assert.True(ChecklistActivities.FromGame(buy));
+        var c = New();
+        c.OnCharacterList(CharacterListParser.Parse(List(("Alpha", 1304, 45), ("Bravo", 1304, 45))));
+        var (main, alt) = (c.Characters[0].Id, c.Characters[1].Id);
+        var reset = ChecklistResets.NextWeekly(now);
+        QuestProgress Bought(int n) => ShopLimitParser.ToQuests([new ShopLimit(100339, n, reset)], now).Single();
+
+        c.OnGameQuests("Bravo", [Bought(4)]);
+        Assert.Equal(4, c.Value(alt, buy));
+        Assert.True(c.Mark(alt, buy)!.FromGame);
+        c.OnGameQuests("Bravo", [Bought(0)]);                    // the game is followed down too on an alt
+        Assert.Equal(0, c.Value(alt, buy));
+
+        c.OnGameQuests("Alpha", [Bought(4)]);
+        Assert.Equal(4, c.Value(main, buy));
+        c.Step(main, "shop", 16);                                // the 16 extra, clicked
+        Assert.Equal(20, c.Value(main, buy));
+        c.OnGameQuests("Alpha", [Bought(4)]);                    // the next login's list: the extra stays
+        Assert.Equal(20, c.Value(main, buy));
+
+        now = reset.AddHours(1);                                 // next week: all back to 0, then the game again
+        Assert.Equal(0, c.Value(main, buy));
+        c.OnGameQuests("Alpha", [ShopLimitParser.ToQuests([new ShopLimit(100339, 2, ChecklistResets.NextWeekly(now))], now).Single()]);
+        Assert.Equal(2, c.Value(main, buy));
+    }
+
     [Fact]
     public void TheShugoEvent_FollowsTheGame()
     {

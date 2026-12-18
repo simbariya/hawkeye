@@ -28,4 +28,16 @@ namespace Hawkeye.Engine.PacketProcessing.Processors
                 odyle.OnQuestUpdate(list);
         }
     }
+
+    /// <summary>Purchase limits (0x568E, v0.2.72; e.g. Odyle bought from the shop): the ones a checklist column follows.</summary>
+    [PacketOpcode(PacketOpcodes.ShopLimits)]
+    public sealed class ShopLimitProcessor(OdyleTracker odyle) : IOpcodeProcessor
+    {
+        public void Process(Packet packet)
+        {
+            if (ShopLimitParser.Parse(packet.Data) is { Count: > 0 } limits
+                && ShopLimitParser.ToQuests(limits, DateTime.UtcNow) is { Count: > 0 } list)
+                odyle.OnShopLimits(list);
+        }
+    }
 }

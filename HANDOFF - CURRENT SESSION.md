@@ -671,3 +671,9 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   sorting on a copy of the owner's settings (6 Ranger skills to the main, 3 to the class 15 alt, 1 to the class 17
   alt); Settings tab drawn before any character is known. NOT seen: icons swapping on a real switch in game; ask the
   owner after the update. A test copy writes the shared settings.json: back it up and put it back (done 13:01).
+- 13:06 the owner started `release\0.2.71-github-c\full` themselves (pid 14528); it read field bosses live on an alt
+  (1 at 14:06:03, 2 at 14:10:01). Its log is `logs\hawkeye-20261218_001.txt` (the earlier instance held the main file).
+- v0.2.72: Buy Odyle from the game = purchase limit 100339 in 0x568E (proven: owner bought 4 at 14:07:14, 0 to 4).
+  Main keeps goal 20, the game fills 4, the 16 server-wide extra are clicked and never lowered by the game (not found).
+  261 tests. Morph still OPEN: the 0x5641 + 0x8D5C + 0x5643 trio came again at 14:06:29, 45 s before the purchase:
+  ask the owner whether they morphed then.
