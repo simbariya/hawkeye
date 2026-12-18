@@ -63,6 +63,7 @@ namespace Hawkeye.App
                     services.AddSingleton<CombatSessionManager>();
                     services.AddSingleton<Hawkeye.Engine.Services.Odyle.OdyleTracker>();
                     services.AddSingleton<Hawkeye.Engine.Services.Checklist.SupplyBoard>();
+                    services.AddSingleton<Hawkeye.Engine.Services.Timed.TrackerLayouts>();
                     services.AddSingleton(_ => new Hawkeye.Engine.Services.Alerts.CubeWatcher());
                     services.AddSingleton<Hawkeye.Engine.Services.Pets.PetTracker>();
                     services.AddSingleton<Hawkeye.Engine.Services.Pvp.PvpTracker>();
@@ -128,6 +129,8 @@ namespace Hawkeye.App
             var checklist = services.GetRequiredService<Hawkeye.Engine.Services.Checklist.WeeklyChecklist>();
             foreach (var c in services.GetRequiredService<Hawkeye.Engine.Services.Odyle.OdyleTracker>().Characters) checklist.AddKnown(c.Name);
             you.CurrentUserNamed += checklist.AddKnown;
+            // Skill tracker layouts per character (v0.2.71): follows your character switches from here on.
+            services.GetRequiredService<Hawkeye.Engine.Services.Timed.TrackerLayouts>();
             // Nightmare tickets read at every login or switch (v0.2.47).
             services.GetRequiredService<Hawkeye.Engine.Services.Odyle.OdyleTracker>().NightmareRead += checklist.OnGameNightmare;
             // Quest counters (v0.2.65): Collect Odyle read at every login or switch and counted as you gather.

@@ -298,7 +298,7 @@ namespace Hawkeye.App.Services.Streaming
                     icons = !s.StreamShowIcons || !overlays.IconsVisible ? Array.Empty<object>() : overlays.IconWindows.Where(w => w.IsVisible).Select(object (w) =>   // pop-up icons only while up (v0.2.38)
 
                     {
-                        var tracked = s.TrackedSkills.FirstOrDefault(t => t.SkillId == w.SkillId);
+                        var tracked = s.FindTracked(w.Character, w.SkillId);
                         var mode = tracked?.Mode ?? TrackMode.Cooldown;
                         var skill = GameDataProvider.Instance.GetSkillOrDefault(w.SkillId);
                         var timerState = (mode == TrackMode.Buff ? buffs : cooldowns).Get(unchecked((uint)w.SkillId));

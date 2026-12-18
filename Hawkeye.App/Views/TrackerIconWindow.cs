@@ -51,6 +51,9 @@ namespace Hawkeye.App.Views
         private static readonly Brush DimBrush = Frozen(new SolidColorBrush(Color.FromArgb(0xA0, 0, 0, 0)));
 
         private readonly int skillId;
+        /// <summary>Whose layout this icon is in (v0.2.71): its mode, timing, sound and spot are that character's.</summary>
+        private readonly string character;
+        public string Character => character;
         private readonly string skillName;
         private readonly int defaultSlot;
         private readonly ISettingsService settings;
@@ -86,10 +89,11 @@ namespace Hawkeye.App.Views
         /// <summary>A tracked skill's cooldown ended or its buff ran out (skill id; UI thread). For the sound alert.</summary>
         public static event Action<int>? Ready;
 
-        public TrackerIconWindow(int skillId, int defaultSlot, ISettingsService settings,
+        public TrackerIconWindow(int skillId, int defaultSlot, string character, ISettingsService settings,
             ITimedEventTracker cooldowns, ITimedEventTracker buffs)
         {
             this.skillId = skillId;
+            this.character = character;
             this.defaultSlot = defaultSlot;
             this.settings = settings;
             this.cooldowns = cooldowns;
@@ -205,14 +209,14 @@ namespace Hawkeye.App.Views
         }
 
         private TrackMode Mode =>
-            settings.Current.TrackedSkills.FirstOrDefault(t => t.SkillId == skillId)?.Mode ?? TrackMode.Cooldown;
+            settings.Current.FindTracked(character, skillId)?.Mode ?? TrackMode.Cooldown;
 
         private DateTime lastActiveUtc = DateTime.MinValue;   // last time a timer was running on this icon
 
         /// <summary>Whether the icon should be on screen now (<see cref="PopUp.OnScreen"/>).</summary>
         public bool WantsShown(DateTime nowUtc, bool settingsOpen, bool fightOrAlways)
         {
-            int popUp = settings.Current.TrackedSkills.FirstOrDefault(t => t.SkillId == skillId)?.PopUpSeconds ?? 0;
+            int popUp = settings.Current.FindTracked(character, skillId)?.PopUpSeconds ?? 0;
             return PopUp.OnScreen(settingsOpen, fightOrAlways, popUp,
                 (Mode == TrackMode.Buff ? buffs : cooldowns).Get(unchecked((uint)skillId))?.TimeLeft, lastActiveUtc, nowUtc);
         }
@@ -254,7 +258,7 @@ namespace Hawkeye.App.Views
 
             // The cooldown just ended or the buff just ran out: the "skill ready" sound (v0.2.51), if this skill has it on.
             if (wasActive && !active && mode == lastMode
-                && settings.Current.TrackedSkills.FirstOrDefault(t => t.SkillId == skillId)?.Sound != false)
+                && settings.Current.FindTracked(character, skillId)?.Sound != false)
                 Ready?.Invoke(skillId);
             wasActive = active;
             lastMode = mode;
@@ -387,7 +391,7 @@ namespace Hawkeye.App.Views
         private void RestorePosition()
         {
             double outer = iconSize + Pad * 2;
-            var saved = settings.Current.TrackedSkills.FirstOrDefault(t => t.SkillId == skillId);
+            var saved = settings.Current.FindTracked(character, skillId);
 
             if (saved?.Left is double left && saved.Top is double top && IsOnScreen(left, top, outer))
             {
@@ -416,7 +420,7 @@ namespace Hawkeye.App.Views
             double left = Left, top = Top;
             settings.Update(s =>
             {
-                var entry = s.TrackedSkills.FirstOrDefault(t => t.SkillId == skillId);
+                var entry = s.FindTracked(character, skillId);
                 if (entry is null) return;
                 entry.Left = left;
                 entry.Top = top;

@@ -12,6 +12,14 @@ Added:
   and Rotten Kutar (field bosses), then 5. Confirmed live on 12-18: an alt's count went 0 to 1 at 12:46:52 and the reward
   claim for it came at 12:48:58, as the owner claimed a field boss sync stone. Still 5 on the main after the daily reset,
   so it clears weekly.
+- **Skill tracker layouts per character** (owner: "per char layout for skill tracker? So for example when i switch to
+  alts i dont see all the chosen skills on my ranger when im on a cleric"). Each character has its own tracked skills
+  (up to 10 each, was 10 in all) with their own mode, timing, sound and icon spots; switching character swaps the icons.
+  Settings > Skill tracker edits the character you are on ("Skills for ..., Others: ..."). The last character is
+  remembered, so its icons show at start-up before the game names you. Skills tracked before this version go to the
+  first character of their class (a skill id's first two digits are its class), switched on, spots kept; potions go
+  with the first character that takes any. On the owner's list: the 6 Ranger skills to the main, the 3 class 15 skills and
+  the class 17 one to the two alts of those classes (dry run on a copy of the settings).
 Fixed:
 - **The checklist stopped filling Shugo, Transcendence, Collect Odyle and Ascension from the game** (owner: "the tracker
   seems to have broken. Not tracking supply requests, transcendence or shugo anymore"; "Odyle gather in abyss didnt
@@ -33,11 +41,14 @@ Battlefield 0 (no battlefield played since the patch). Live: the packaged build,
 switched to an alt, read "transcendence 10, collect 30, battlefield 0, shugo 5" from the game and left the alt's Ascension
 alone. The Extras window drawn from the packaged build (screenshot): Odyle column gone, Ascension under MAIN ONLY.
 Tests now use real Season 2 messages (Collect, Shugo, Field Bosses, the main's Ascension record) and check that an
-alt's list does not clear the main's Ascension; 255 pass. Field Bosses in the replay: 6 updates (1 to 5 on the main,
+alt's list does not clear the main's Ascension; tracker layouts: sorting the old list by class, the 10 cap, a switch
+between two characters and the saved last character; 258 pass. Settings > Skill tracker drawn from the build (before
+any character is known: the old list and the line asking to log in). Field Bosses in the replay: 6 updates (1 to 5 on the main,
 today's 1 on the alt). The final package drawn again: Field Bosses column in place, started cleanly and locked on.
 Supply Requests: no fault found. Every full card handed in from 12-16 to 12-18 (the recordings and the log) was
 counted, 7 daily and 6 weekly on the main today; nothing logged as "not counted" since 12-15.
-Not checked: that 234411200 is the trial (no trial seen live: fits the owner's one tick this week and "server wide");
+Not checked: the tracker swapping icons on a real character switch in game (the logic is tested, the screen is not);
+that 234411200 is the trial (no trial seen live: fits the owner's one tick this week and "server wide");
 a battlefield win after the patch. Not done yet: Morph and Buy Odyle from the game (the messages are not found yet:
 needs one of each while recording).
 

@@ -49,6 +49,14 @@ namespace Hawkeye.Engine.Settings
         public TrackMode Mode { get; set; } = TrackMode.Cooldown;
 
         /// <summary>
+        /// The character this icon belongs to (v0.2.71; owner, 2026-12-18: "per char layout for skill tracker ... when i
+        /// switch to alts i dont see all the chosen skills on my ranger when im on a cleric"). "" = tracked before
+        /// v0.2.71 (or before any character was known): <see cref="Services.Timed.TrackerLayouts"/> hands it to the
+        /// first character of the skill's class.
+        /// </summary>
+        public string Character { get; set; } = "";
+
+        /// <summary>
         /// Unticked: no icon and no timers, but it stays in the list with its mode and position (owner, 2026-11-21:
         /// switch skills off on another character instead of deleting them). Older settings files load as active.
         /// </summary>
@@ -214,6 +222,19 @@ namespace Hawkeye.Engine.Settings
         /// <summary>False (default): icons show only during a boss or dummy fight (and while Settings is open). True: always.</summary>
         public bool TrackerAlwaysVisible { get; set; } = false;
         public List<TrackedSkill> TrackedSkills { get; set; } = new();
+
+        /// <summary>
+        /// The character whose skills the tracker shows (v0.2.71): the last one you were on, kept so the right icons show
+        /// at start-up before the game names you. "" until a character is known.
+        /// </summary>
+        public string TrackerCharacter { get; set; } = "";
+
+        /// <summary>The skills <paramref name="character"/> tracks (each character has its own, v0.2.71).</summary>
+        public IEnumerable<TrackedSkill> TrackedFor(string character) => TrackedSkills.Where(t => t.Character == character);
+
+        /// <summary><paramref name="character"/>'s entry for <paramref name="skillId"/>, or null.</summary>
+        public TrackedSkill? FindTracked(string character, int skillId) =>
+            TrackedSkills.FirstOrDefault(t => t.Character == character && t.SkillId == skillId);
 
         /// <summary>
         /// The server you fight in PvP, as typed ("Triniel EU"); turns into shugo.gg profile links for players whose

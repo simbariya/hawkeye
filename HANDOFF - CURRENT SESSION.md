@@ -667,3 +667,7 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 - A packet log's size and time in Explorer/Get-ChildItem lag while Hawkeye holds it open: read its last line to see
   whether it is still being written (it was, 12:50).
 - Owner will Morph later today while recording: then find Morph / Buy (candidates above and in the protocol skill).
+- Later 12-18: skill tracker layouts per character (`TrackerLayouts`, SYSTEMS section 6). 258 tests; dry run of the
+  sorting on a copy of the owner's settings (6 Ranger skills to the main, 3 to the class 15 alt, 1 to the class 17
+  alt); Settings tab drawn before any character is known. NOT seen: icons swapping on a real switch in game; ask the
+  owner after the update. A test copy writes the shared settings.json: back it up and put it back (done 13:01).

@@ -61,6 +61,9 @@ namespace Hawkeye.App.Services.Windowing
         /// <summary>The icon windows, for streamer mode. UI thread only.</summary>
         public IReadOnlyCollection<TrackerIconWindow> IconWindows => icons.Values;
 
+        /// <summary>Whose layout the icons show (v0.2.71). UI thread only.</summary>
+        private string? iconsCharacter;
+
         /// <summary>The Theostone alert window (v0.2.19), for streamer mode. UI thread only.</summary>
         public TheostoneAlertWindow? TheostoneWindow { get; private set; }
         public DefianceAlertWindow? DefianceWindow { get; private set; }
@@ -276,7 +279,7 @@ namespace Hawkeye.App.Services.Windowing
         /// <summary>Fakes a timer on every tracked skill (4s, 7s, 10s, ...) to check the look without fighting.</summary>
         public void PreviewTimers()
         {
-            var tracked = settings.Current.TrackedSkills.Where(t => t.Active).ToList();
+            var tracked = settings.Current.TrackedFor(settings.Current.TrackerCharacter).Where(t => t.Active).ToList();
             for (int i = 0; i < tracked.Count; i++)
             {
                 var skill = GameDataProvider.Instance.GetSkillOrDefault(tracked[i].SkillId);
@@ -295,8 +298,16 @@ namespace Hawkeye.App.Services.Windowing
         private void SyncIcons()
         {
             var current = settings.Current;
+            // Each character has its own skills and spots (v0.2.71, TrackerLayouts): a switch rebuilds every icon.
+            var character = current.TrackerCharacter;
+            if (character != iconsCharacter)
+            {
+                foreach (var old in icons.Values.ToList()) old.Close();
+                icons.Clear();
+                iconsCharacter = character;
+            }
             var wanted = current.TrackerEnabled
-                ? current.TrackedSkills.Where(t => t.Active).Select(t => t.SkillId).Distinct().ToList()
+                ? current.TrackedFor(character).Where(t => t.Active).Select(t => t.SkillId).Distinct().ToList()
                 : new List<int>();
 
             foreach (var id in icons.Keys.Where(id => !wanted.Contains(id)).ToList())
@@ -311,7 +322,7 @@ namespace Hawkeye.App.Services.Windowing
                 var id = wanted[slot];
                 if (icons.ContainsKey(id)) continue;
 
-                var icon = new TrackerIconWindow(id, slot, settings, cooldowns, buffs);
+                var icon = new TrackerIconWindow(id, slot, character, settings, cooldowns, buffs);
                 icons[id] = icon;
                 icon.Show();
                 icon.SetEditMode(Editing(EditArea.Tracker));

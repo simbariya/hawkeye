@@ -200,7 +200,17 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   hit in the last 15 s), plus always while Settings is open. `OverlayManager` checks 4 times a second
   and hides or shows the icon windows (never taking focus). The timers keep running while hidden.
 - **Settings:** `TrackerEnabled`, `TrackerAlwaysVisible` (false), `TrackerIconSize` (24 to 96),
-  `TrackedSkills[]` (`SkillId`, `Mode`, `Active`, `Left`, `Top`). `Active` (v0.2.15, default on; the
+  `TrackedSkills[]` (`SkillId`, `Character`, `Mode`, `Active`, `Left`, `Top`), `TrackerCharacter`.
+- **Per character (v0.2.71;** owner: "per char layout for skill tracker ... when i switch to alts i dont see all the
+  chosen skills on my ranger when im on a cleric"): each entry names its character; `HawkeyeSettings.TrackedFor` /
+  `FindTracked(character, skillId)` are the only lookups (icons, stream page, Settings). `Engine/Services/Timed/
+  TrackerLayouts` sets `TrackerCharacter` from `EntityTracker.CurrentUserNamed` (saved, so the last one shows at
+  start-up) and hands entries with no character (tracked before v0.2.71) to the first character of the skill's class
+  (`id / 1,000,000`, class from `OdyleTracker.Characters`), switched on; class-less ones (potions) go with the first
+  that takes any. Up to `MaxPerCharacter` (10) each. `OverlayManager.SyncIcons` rebuilds every icon when the character
+  changes; `TrackerIconWindow.Character`. Timers (`CombatSessionManager.RefreshTrackedIds`) still follow every
+  character's active skills. Until a character is known, the entries with no character show, as before.
+- `Active` (v0.2.15, default on; the
   tick box in Settings): off = no icon and no timers (`OverlayManager.SyncIcons`,
   `CombatSessionManager.RefreshTrackedIds`), mode and position kept.
 - **Files:** `Hawkeye.App/Views/TrackerIconWindow.cs`, `Services/Windowing/OverlayManager.cs`,

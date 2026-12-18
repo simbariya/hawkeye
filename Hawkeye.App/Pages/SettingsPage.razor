@@ -151,8 +151,23 @@
                 </ValueSlot>
             </SettingRow>
 
+            @* v0.2.71: one layout per character (TrackerLayouts); this list is the character you are on. *@
+            <div class="hs-hint hs-tracked-for">
+                @if (Ch.Length > 0)
+                {
+                    <span>Skills for <b>@Ch</b>. Each character has its own skills and icon spots; they switch when you change character.</span>
+                    @if (OtherLayouts.Count > 0)
+                    {
+                        <span> Others: @string.Join(", ", OtherLayouts.Select(o => $"{o.Name} ({o.Count})"))</span>
+                    }
+                }
+                else
+                {
+                    <span>Log in or change character while Hawkeye runs: each character then gets its own skills and icon spots.</span>
+                }
+            </div>
             <div class="hs-tracked">
-                @foreach (var t in S.TrackedSkills.ToList())
+                @foreach (var t in Mine)
                 {
                     var skill = GameDataProvider.Instance.GetSkillOrDefault(t.SkillId);
                     <div class="hs-tracked-row @(t.Active ? "" : "is-off")">
@@ -196,7 +211,7 @@
                     </div>
                 }
 
-                @if (S.TrackedSkills.Count < MaxTracked)
+                @if (Mine.Count < MaxTracked)
                 {
                     <div class="hs-add">
                         <input type="text" placeholder="+ Add a skill: type its name…" value="@query" @oninput="e => query = e.Value?.ToString() ?? string.Empty" />
@@ -440,7 +455,13 @@
 </div>
 
 @code {
-    private const int MaxTracked = 10;
+    private const int MaxTracked = Hawkeye.Engine.Services.Timed.TrackerLayouts.MaxPerCharacter;   // per character since v0.2.71
+
+    /// <summary>The character whose skills this tab edits (v0.2.71): the one you are on, or the last one.</summary>
+    private string Ch => S.TrackerCharacter;
+    private List<TrackedSkill> Mine => S.TrackedFor(Ch).ToList();
+    private List<(string Name, int Count)> OtherLayouts => S.TrackedSkills.Where(t => t.Character.Length > 0 && t.Character != Ch)
+        .GroupBy(t => t.Character).Select(g => (g.Key, g.Count())).OrderBy(x => x.Key).ToList();
     private string query = string.Empty;
 
     private HawkeyeSettings S => Settings.Current;
@@ -476,7 +497,7 @@
     // owner picked 14230000, which the game never sends, so its icon never showed a cooldown). When the game's skill
     // list for that class has been seen, a skill not in it is dropped if a same-named one is in it (v0.2.70).
     private IEnumerable<Skill> SearchResults => AllSkills
-        .Where(s => S.TrackedSkills.All(t => t.SkillId != s.Id))
+        .Where(s => Mine.All(t => t.SkillId != s.Id))
         .Where(s => s.Name.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase))
         .Where(s => YoursInstead(s.Id) is null)
         .Take(30);
@@ -486,8 +507,8 @@
     /// <summary>Tracks <paramref name="to"/> in place of <paramref name="from"/>, keeping its mode, timing, sound and spot.</summary>
     private void SwitchTo(int from, int to) => Settings.Update(s =>
     {
-        if (s.TrackedSkills.Any(t => t.SkillId == to)) { s.TrackedSkills.RemoveAll(t => t.SkillId == from); return; }
-        var t = s.TrackedSkills.FirstOrDefault(x => x.SkillId == from);
+        if (s.FindTracked(Ch, to) is not null) { s.TrackedSkills.RemoveAll(t => t.Character == Ch && t.SkillId == from); return; }
+        var t = s.FindTracked(Ch, from);
         if (t is not null) t.SkillId = to;
     });
 
@@ -509,17 +530,17 @@
     {
         Settings.Update(s =>
         {
-            if (s.TrackedSkills.Count < MaxTracked && s.TrackedSkills.All(t => t.SkillId != skillId))
-                s.TrackedSkills.Add(new TrackedSkill { SkillId = skillId });
+            if (s.TrackedFor(Ch).Count() < MaxTracked && s.FindTracked(Ch, skillId) is null)
+                s.TrackedSkills.Add(new TrackedSkill { SkillId = skillId, Character = Ch });
         });
         query = string.Empty;
     }
 
-    private void Remove(int skillId) => Settings.Update(s => s.TrackedSkills.RemoveAll(t => t.SkillId == skillId));
+    private void Remove(int skillId) => Settings.Update(s => s.TrackedSkills.RemoveAll(t => t.Character == Ch && t.SkillId == skillId));
 
     private void SetActive(int skillId, bool on) => Settings.Update(s =>
     {
-        var t = s.TrackedSkills.FirstOrDefault(x => x.SkillId == skillId);
+        var t = s.FindTracked(Ch, skillId);
         if (t is not null) t.Active = on;
     });
 
@@ -621,7 +642,7 @@
 
     private void SetSkillSound(int skillId, bool on) => Settings.Update(s =>
     {
-        var t = s.TrackedSkills.FirstOrDefault(x => x.SkillId == skillId);
+        var t = s.FindTracked(Ch, skillId);
         if (t is not null) t.Sound = on;
     });
     private static SettingsTab tab = SettingsTab.General;
@@ -631,7 +652,7 @@
 
     private void SetPopUp(int skillId, int seconds) => Settings.Update(s =>
     {
-        var t = s.TrackedSkills.FirstOrDefault(x => x.SkillId == skillId);
+        var t = s.FindTracked(Ch, skillId);
         if (t is not null) t.PopUpSeconds = seconds;
     });
 
@@ -649,7 +670,7 @@
 
     private void SetMode(int skillId, TrackMode mode) => Settings.Update(s =>
     {
-        var t = s.TrackedSkills.FirstOrDefault(x => x.SkillId == skillId);
+        var t = s.FindTracked(Ch, skillId);
         if (t is not null) t.Mode = mode;
     });
 
