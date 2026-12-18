@@ -13,9 +13,16 @@ Added:
   extra are still clicked (not found in the game's messages yet); the game's count never lowers what was clicked there.
   The game sends the list around a login, not at every one, so a character's count may show only after a later login
   or its next purchase.
-Checked: the parser on the real messages (13-limit login list, the 14:07:14 purchase); every 0x568E recorded since
-11-21 (122 messages, 37 of them from 12-16 on) fits the layout; 261 tests pass.
-Not checked: the column filling in live in the packaged build. Morph is not tracked yet.
+- **Morph Odyle is read from the game** (owner: "just morphed 4 on sorc"). A morph's result (0x8D8B) carries the
+  recipe and its count this week: recipe 31070002, 4 made, 4 this week at 14:42:38. The same 4 were morphed at 12-17
+  23:42 and 12-18 03:13 on two alts, each minutes after their 4 Odyle were bought. Opening the morph window (0x8D8F)
+  sends every recipe's count too, so a character's Morph fills in when you open it. On the main, as for Buy, the
+  game fills the 4 and the 16 extra are clicked.
+Changed: a count read from the game that has not changed this week is no longer saved again at every reading.
+Checked: the parsers on the real messages (13-limit login list, the 14:07:14 purchase, the 14:42:38 morph, a morph
+window listing 160 recipes with 31070002 = 4); every 0x568E recorded since 11-21 (122) and every 0x8D8F list (29) and
+0x8D8B (37) since 12-06 fit the layouts; 262 tests pass.
+Not checked: the columns filling in live in the packaged build. The main's 16 extra for Morph and Buy are not found.
 
 ## v0.2.71 (2026-12-18)
 

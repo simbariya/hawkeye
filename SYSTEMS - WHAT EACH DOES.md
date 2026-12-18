@@ -479,7 +479,7 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   v0.2.65), Transcendence 10
   (3/6/10; from the game), Field Bosses 5 (v0.2.71, for sync stones; from the game), Battlefield 3 wins (from the game), Daily Duty 5 (daily, per server; from the game since v0.2.68: `DailyDutyProcessor` reads the board 0x8D1C,
   `WeeklyChecklist.OnGameDailyDuty` skips an expired board and never lowers the day's count), Weekly commands 12 and Abyss commands 20 (per
-  server), Morph Odyle and Buy Odyle 4 (20 on the main: the server's 16 extra; Buy read from the game since v0.2.72,
+  server), Morph Odyle and Buy Odyle 4 (20 on the main: the server's 16 extra; both read from the game since v0.2.72,
   the main's extra clicked and never lowered by the game), Collect Odyle 30 (rewards at 10/20/30,
   read from the game since v0.2.65; a tick before),
   supply requests daily and weekly (10 each, counted since v0.2.46; a tick before),
@@ -512,7 +512,9 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   v0.2.71): the numbers live in `ChecklistActivities.Quests` (Ascension 234411200, Shugo 234411700, Transcendence
   232410900, Battlefield 234411600, Collect 234411300, Field Bosses 234411800). Buy Odyle (v0.2.72) is not a quest but the game's purchase limit 100339 (0x568E, `ShopLimitParser`;
   `ShopLimitProcessor` > `OdyleTracker.OnShopLimits`, which joins a waiting login quest list or goes to the character
-  you are on), carried as quest id -100339 (`ChecklistActivities.ShopLimit`). A server column (Ascension) takes only the main's reading
+  you are on), carried as quest id -100339 (`ChecklistActivities.ShopLimit`). Morph Odyle (v0.2.72) is morph recipe
+  31070002's weekly count: 0x8D8B (a morph done, `MorphDoneProcessor`) and 0x8D8F (the morph window's counts,
+  `MorphCountsProcessor`), `MorphParser`, carried as -31070002 (`ChecklistActivities.MorphRecipe`), same route. A server column (Ascension) takes only the main's reading
   (`IsMainLocked` in `OnGameQuests`): the alts' lists carry the quest at 0. And Daily Dungeon, which is not a quest but counter 101 of
   0x610B/0x610C (white entries left, read like Nightmare's tickets: `CountersProcessor` > `OdyleTracker` pending reading
   or `OnDailyDungeonUpdate` > `DailyDungeonRead` > `WeeklyChecklist.OnGameDailyDungeon`, shown as 14 minus that, one

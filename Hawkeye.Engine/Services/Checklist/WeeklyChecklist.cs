@@ -257,10 +257,14 @@ namespace Hawkeye.Engine.Services.Checklist
                         var at = q.AtUtc ?? now;
                         if (at > now) at = now;
                         var key = Key(c, a);
-                        // The main's extra (Buy: 16 more than the game's 4, v0.2.72) is not read from the game: on the
-                        // main the game's count fills in, but never lowers what you clicked this period.
-                        if (main && a.MainGoal > a.Goal && ValueLocked(c, a, now) > value && at >= ChecklistResets.Start(a.Reset, now)) continue;
-                        if (data.Marks.TryGetValue(key, out var old) && old.FromGame && old.Value == value && old.At == at) continue;
+                        var start = ChecklistResets.Start(a.Reset, now);
+                        // The main's extra (Morph and Buy: 16 more than the game's 4, v0.2.72) is not read from the
+                        // game: on the main the game's count fills in, but never lowers what you clicked this period.
+                        if (main && a.MainGoal > a.Goal && ValueLocked(c, a, now) > value && at >= start) continue;
+                        // The same count this period: kept as it was (a purchase limit or morph count is read with the
+                        // time of reading, v0.2.72, and would otherwise be saved again at every list).
+                        if (data.Marks.TryGetValue(key, out var old) && old.FromGame && old.Value == value
+                            && (old.At == at || (old.At >= start && at >= start))) continue;
                         data.Marks[key] = new ChecklistMark { Value = value, At = at, FromGame = true };
                         if (at >= now.AddDays(-HistoryDays))
                         {

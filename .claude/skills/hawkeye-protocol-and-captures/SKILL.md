@@ -317,11 +317,14 @@ Owner gathering Odyle for the weekly Abyss quest and calling out the count (14, 
   0 to 4 in one message, reset Wed 12-23 07:00 UTC. The same week: one alt 4 at 12-17 23:30, another 4 at 12-18 03:13
   (per character). 100347 reads 28 in every character's list (bought 28 at once 12-16 12:11; account or server wide,
   unknown item). The main's 16 server-wide extra: not found (no other limit moved this week).
-- **Morph Odyle: not found yet** (owner wants it tracked, 2026-12-18). Not quest counters: nothing in the
-  lists climbs to 4 or 20 this week, and no 0x610B numbered counter moves. Around the owner's Morph tick (an alt, 12-18
-  01:08:22) the candidates are a 0x5641 (56 bytes) with 0x8D5C and 0x561B at 01:07:00.800 (a bulk craft: 910434600
-  toggled and 810441000 +10 about 37 times in the same instant), and 0x5643 at 01:07:32/38. The same trio came at 12-18 14:06:29 (0x5641 + 0x8D5C, 0x5643 at 14:06:32/35), 45 s
-  before the Odyle purchase: a morph then? Unproven: needs the owner to Morph once while recording, calling out the time and the count shown in game.
+- **Morph Odyle = morph recipe 31070002's weekly count** (v0.2.72, proven 12-18: "just morphed 4 on sorc"). 0x8D87
+  is the request `[len][87 8D][00 00][01][u32 recipe][51 05][u32 recipe][u32 count][...][u32 weekly before]`, 0x8D8B
+  the result, same 44 bytes with `50 05`: `[u32 made][u32 made][12 bytes][u32 other count][u32 weekly after]`; the
+  other count (daily?) went 1 then 3 for a recipe made 1 then 2 minutes apart. 14:42:38: 31070002, 4 made, weekly 4.
+  The same 4 on two alts at 12-17 23:42 and 12-18 03:13, each minutes after their 4 Odyle were bought. 0x8D8F, as the
+  morph window opens: `[u32 0][varint n][n x (u32 recipe, u32 count)][varint m][m x ...]` (62 + 98 records; 31070002 in
+  the second list: 4 after a morph, 0 before, 0 after the Wednesday reset); a 9-byte 0x8D8F as you pick a recipe. The
+  earlier candidates 0x5641 / 0x8D5C / 0x5643 (12-18 01:07, 14:06:29) are something else. The main's 16 extra: not found.
 - Other counters: 230111000 and 230210900 tick every minute online (play time?), 301100300 too; not used.
 - Whether every character and faction uses the same quest id: the owner's alts (same account) do. Not checked: the other
   faction.
@@ -410,3 +413,4 @@ screenshots of the Emergency and Weekly tabs; "you only get reward with full car
   Transcendence 232210900, Battlefield 234211600, Ascension 234210800), 0x568A seen.
 - 2026-12-18: Season 2 quest numbers (2344xxxxx / 2324xxxxx, Ascension 234411200 likely); Morph and Buy candidates.
 - 2026-12-18: purchase limits 0x568E / 0x568F / 0x568C; Buy Odyle = limit 100339 (proven).
+- 2026-12-18: morphs 0x8D87 / 0x8D8B / 0x8D8F; Morph Odyle = recipe 31070002 weekly count (proven).

@@ -96,11 +96,11 @@ public sealed class OdyleTests : IDisposable
         const int Buy = ChecklistActivities.Quests.BuyOdyle;
 
         odyle.OnQuestList([new(234411300, 14, 1, null)]);
-        odyle.OnShopLimits([new(Buy, 0, 0, null)]);
+        odyle.OnGameCounters([new(Buy, 0, 0, null)]);
         clock = clock.AddSeconds(4);
         entities.SetSessionPlayerName(1, "AltB", 0, isUser: true);
         Assert.True(done.Wait(2000));
-        odyle.OnShopLimits([new(Buy, 4, 0, null)]);
+        odyle.OnGameCounters([new(Buy, 4, 0, null)]);
         Assert.True(done.Wait(2000));
         Assert.Equal([("AltB", $"234411300=14,{Buy}=0"), ("AltB", $"{Buy}=4")], got);
     }

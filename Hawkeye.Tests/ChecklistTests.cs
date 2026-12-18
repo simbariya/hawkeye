@@ -468,10 +468,10 @@ public class ChecklistTests : IDisposable
         Assert.Null(ShopLimitParser.Parse(Convert.FromHexString("18845601B4D6F80D040000006D10F57EA201000001")));   // a quest update
         Assert.Null(ShopLimitParser.Parse(new byte[64]));
 
-        // Only the Odyle limit is followed, as a counter for this week (Wednesday 12-16 07:00 on).
+        // Only the Odyle limit is followed, as read now.
         var at = new DateTime(2026, 12, 18, 14, 7, 14, DateTimeKind.Utc);
         var q = ShopLimitParser.ToQuests(ShopLimitParser.Parse(Convert.FromHexString(ShopList0))!, at).Single();
-        Assert.Equal((ChecklistActivities.Quests.BuyOdyle, 0, new DateTime(2026, 12, 16, 7, 0, 0, DateTimeKind.Utc)), (q.Id, q.Count, q.AtUtc));
+        Assert.Equal((ChecklistActivities.Quests.BuyOdyle, 0, at), (q.Id, q.Count, q.AtUtc));
         // Read after its reset has passed: 0 since then.
         var late = ShopLimitParser.ToQuests([bought], new DateTime(2026, 12, 24, 9, 0, 0, DateTimeKind.Utc)).Single();
         Assert.Equal((0, bought.ResetUtc), (late.Count, late.AtUtc));
@@ -506,6 +506,36 @@ public class ChecklistTests : IDisposable
         Assert.Equal(0, c.Value(main, buy));
         c.OnGameQuests("Alpha", [ShopLimitParser.ToQuests([new ShopLimit(100339, 2, ChecklistResets.NextWeekly(now))], now).Single()]);
         Assert.Equal(2, c.Value(main, buy));
+    }
+
+    // The morph as the owner "just morphed 4 on sorc", 2026-12-18 14:42:35 (request) and 14:42:38 (done: recipe
+    // 31070002, 4 made, 4 this week); and one of another recipe on 12-13 (2 made, 3 in the other count, 0 weekly).
+    private const string MorphAsked4 = "2F878D0000013217DA0151053217DA0104000000000000000000000000000000000000000000000000000000";
+    private const string MorphDone4 = "2F8B8D0000013217DA0150053217DA0104000000040000000000000000000000000000000000000004000000";
+    private const string MorphDoneOther = "2F8B8D0000010E564B0450050E564B0402000000020000000000000000000000000000000300000000000000";
+
+    [Fact]
+    public void Morphs_AreRead_FromTheGame()
+    {
+        Assert.Equal((31070002, 4, 4), MorphParser.ParseDone(Convert.FromHexString(MorphDone4)));
+        Assert.Equal((72046094, 2, 0), MorphParser.ParseDone(Convert.FromHexString(MorphDoneOther)));
+        Assert.Null(MorphParser.ParseDone(Convert.FromHexString(MorphAsked4)));                  // the request is not the result
+        Assert.Null(MorphParser.ParseDone(Convert.FromHexString(ShopBought4)));
+        Assert.Null(MorphParser.ParseCounts(Convert.FromHexString("0C8F8D000001000000")));       // picking a recipe: no counts
+
+        // The morph window on a character that had morphed its 4 this week (12-18 13:08:20): 160 recipes.
+        var counts = MorphParser.ParseCounts(Convert.FromHexString(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "morph-counts-4.hex")).Trim()))!;
+        Assert.Equal(160, counts.Count);
+        Assert.Contains((31070002, 4), counts);
+        var q = MorphParser.ToQuests(counts, now).Single();                                      // only Odyle is followed
+        Assert.Equal((ChecklistActivities.Quests.MorphOdyle, 4, (DateTime?)now), (q.Id, q.Count, q.AtUtc));
+
+        var morph = ChecklistActivities.Find("morph")!;
+        Assert.True(ChecklistActivities.FromGame(morph));
+        var c = New();
+        c.OnGameQuests("Alpha", MorphParser.ToQuests([(31070002, 4)], now));
+        Assert.Equal(4, c.Value(c.Characters.Single().Id, morph));
+        Assert.True(c.Mark(c.Characters.Single().Id, morph)!.FromGame);
     }
 
     [Fact]

@@ -82,10 +82,23 @@ namespace Hawkeye.Engine.Services.Checklist
             /// character odyle from the shop".
             /// </summary>
             public const int BuyOdyle = -100339;
+
+            /// <summary>
+            /// Odyle morphed, 4 a week on each character (v0.2.72): the weekly count of morph recipe 31070002
+            /// (<see cref="MorphParser"/>), not a quest; 4 made and 4 this week at 14:42:38 on 12-18 as the owner "just
+            /// morphed 4 on sorc".
+            /// </summary>
+            public const int MorphOdyle = -31070002;
         }
 
-        /// <summary>A purchase limit as a column's <see cref="ChecklistActivity.QuestId"/>: negative, so it never meets a quest's number.</summary>
+        /// <summary>
+        /// A purchase limit as a column's <see cref="ChecklistActivity.QuestId"/>: negative, so it never meets a quest's
+        /// number. Limits have 6 digits and morph recipes 8 (<see cref="MorphRecipe"/>), so those never meet either.
+        /// </summary>
         public static int ShopLimit(int limitId) => -limitId;
+
+        /// <summary>A morph recipe's weekly count as a column's <see cref="ChecklistActivity.QuestId"/>: negative, like <see cref="ShopLimit"/>.</summary>
+        public static int MorphRecipe(int recipe) => -recipe;
 
         public static readonly IReadOnlyList<ChecklistActivity> All =
         [
@@ -101,9 +114,9 @@ namespace Hawkeye.Engine.Services.Checklist
             // Owner, 2026-11-28: "daily dungeon which is 14/14 entries renewed every week, so it's a weekly check to do all 14".
             new("daily-dungeon", Weekly, "Daily Dungeon", "Daily Dungeon: 14 white entries a week for the server, shared by all your characters there (blue ones not counted). Read from the game", ChecklistReset.Weekly, ChecklistScope.Shared, 14),
             new("supply-week", Weekly, "Supply Requests", "Weekly supply requests (Weekly tab): 10. Each full card counts as you hand it in; click for ones done while Hawkeye was off", ChecklistReset.Weekly, ChecklistScope.Character, 10),
-            new("morph", Odyle, "Morph", "Morph Odyle: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
-            // v0.2.72: the 4 a character can buy are read from the game's purchase limit (Quests.BuyOdyle). The main's 16
-            // extra (server-wide) are not found yet: on the main the game's count never lowers what you clicked.
+            // v0.2.72: the 4 a character can morph and buy are read from the game (Quests.MorphOdyle, Quests.BuyOdyle). The
+            // main's 16 extra (server-wide) are not found yet: on the main the game's count never lowers what you clicked.
+            new("morph", Odyle, "Morph", "Morph Odyle: 4 on each character (read from the game as you morph, or open the morph window), 20 on your main (click for the 16 extra)", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20, QuestId: Quests.MorphOdyle),
             new("shop", Odyle, "Buy", "Buy Odyle from the shop: 4 on each character (read from the game), 20 on your main (click for the 16 extra)", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20, QuestId: Quests.BuyOdyle),
             // v0.2.65 (owner, 2026-12-10: "can we make it more automated ... gather 30 odyle is a quest for abyss"; "there
             // are 3 levels /10 /20 and /30"): a count to 30, read from the game's quest counter (Quests.CollectOdyle).

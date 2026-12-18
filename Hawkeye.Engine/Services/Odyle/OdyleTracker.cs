@@ -202,11 +202,12 @@ namespace Hawkeye.Engine.Services.Odyle
         }
 
         /// <summary>
-        /// Purchase limits as counters (0x568E, v0.2.72; <see cref="ShopLimitParser.ToQuests"/>). The list comes a few
+        /// Counters that are not quests (v0.2.72): purchase limits (0x568E, <see cref="ShopLimitParser.ToQuests"/>) and
+        /// morph counts (0x8D8B / 0x8D8F, <see cref="MorphParser.ToQuests"/>). The purchase limits' list comes a few
         /// seconds after the login's quest list, before the character's name: while that list waits, these join it.
-        /// Otherwise (a purchase) they are the character you are on.
+        /// Otherwise (a purchase, a morph, the morph window) they are the character you are on.
         /// </summary>
-        public void OnShopLimits(IReadOnlyList<QuestProgress> limits)
+        public void OnGameCounters(IReadOnlyList<QuestProgress> limits)
         {
             lock (gate)
             {

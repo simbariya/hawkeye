@@ -47,14 +47,14 @@ namespace Hawkeye.Engine.Services.Checklist
 
         /// <summary>
         /// The limits a checklist column follows, as counters for <see cref="WeeklyChecklist.OnGameQuests"/>: the id made
-        /// negative (<see cref="ChecklistActivities.ShopLimit"/>) so it never meets a quest's number. A weekly limit counts
-        /// from the week before its reset; one whose reset has passed is 0 since then (the game may still send the old
-        /// number).
+        /// negative (<see cref="ChecklistActivities.ShopLimit"/>) so it never meets a quest's number. A count read before
+        /// its reset holds now (<paramref name="nowUtc"/>); one whose reset has passed is 0 since then (the game may still
+        /// send the old number).
         /// </summary>
         public static IReadOnlyList<QuestProgress> ToQuests(IEnumerable<ShopLimit> limits, DateTime nowUtc) =>
             limits.Where(l => ChecklistActivities.QuestTracked(ChecklistActivities.ShopLimit(l.Id)))
                   .Select(l => l.ResetUtc > nowUtc
-                      ? new QuestProgress(ChecklistActivities.ShopLimit(l.Id), l.Count, 0, l.ResetUtc.AddDays(-7))
+                      ? new QuestProgress(ChecklistActivities.ShopLimit(l.Id), l.Count, 0, nowUtc)
                       : new QuestProgress(ChecklistActivities.ShopLimit(l.Id), 0, 0, l.ResetUtc))
                   .ToList();
 

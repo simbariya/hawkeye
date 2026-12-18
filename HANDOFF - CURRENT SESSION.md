@@ -677,3 +677,6 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   Main keeps goal 20, the game fills 4, the 16 server-wide extra are clicked and never lowered by the game (not found).
   261 tests. Morph still OPEN: the 0x5641 + 0x8D5C + 0x5643 trio came again at 14:06:29, 45 s before the purchase:
   ask the owner whether they morphed then.
+- v0.2.72 also: Morph Odyle from the game = recipe 31070002's weekly count (0x8D8B on a morph, 0x8D8F as the morph
+  window opens), proven 14:42:38 ("just morphed 4 on sorc"). 262 tests. OPEN: the main's 16 server-wide extra for
+  Morph and Buy (clicked for now); whether the columns fill live (ask the owner after the update).

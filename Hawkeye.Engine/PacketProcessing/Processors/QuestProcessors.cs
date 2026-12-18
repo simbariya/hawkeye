@@ -37,7 +37,31 @@ namespace Hawkeye.Engine.PacketProcessing.Processors
         {
             if (ShopLimitParser.Parse(packet.Data) is { Count: > 0 } limits
                 && ShopLimitParser.ToQuests(limits, DateTime.UtcNow) is { Count: > 0 } list)
-                odyle.OnShopLimits(list);
+                odyle.OnGameCounters(list);
+        }
+    }
+
+    /// <summary>A morph done (0x8D8B, v0.2.72; e.g. 4 Odyle): its recipe's count this week, if a checklist column follows it.</summary>
+    [PacketOpcode(PacketOpcodes.MorphDone)]
+    public sealed class MorphDoneProcessor(OdyleTracker odyle) : IOpcodeProcessor
+    {
+        public void Process(Packet packet)
+        {
+            if (MorphParser.ParseDone(packet.Data) is { } done
+                && MorphParser.ToQuests([(done.Recipe, done.Week)], DateTime.UtcNow) is { Count: > 0 } list)
+                odyle.OnGameCounters(list);
+        }
+    }
+
+    /// <summary>The morph window's counts (0x8D8F, v0.2.72): the recipes a checklist column follows.</summary>
+    [PacketOpcode(PacketOpcodes.MorphCounts)]
+    public sealed class MorphCountsProcessor(OdyleTracker odyle) : IOpcodeProcessor
+    {
+        public void Process(Packet packet)
+        {
+            if (MorphParser.ParseCounts(packet.Data) is { } counts
+                && MorphParser.ToQuests(counts, DateTime.UtcNow) is { Count: > 0 } list)
+                odyle.OnGameCounters(list);
         }
     }
 }
