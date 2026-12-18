@@ -5,7 +5,7 @@ using Hawkeye.Engine.Services.Entity;
 namespace Hawkeye.Engine.PacketProcessing.Processors
 {
     [PacketOpcode(PacketOpcodes.MobSummon)]
-    internal sealed class MobPacketProcessor(EntityTracker entityTracker) : IOpcodeProcessor
+    public sealed class MobPacketProcessor(EntityTracker entityTracker) : IOpcodeProcessor
     {
 
         public void Process(Packet packet)
@@ -18,6 +18,10 @@ namespace Hawkeye.Engine.PacketProcessing.Processors
 
             var entityId = r.ReadVarInt();
             var mask = r.ReadU16();
+            // Season 2 (patch of 2026-12-16): two new bytes here, 00 00 in all 230 spawns of the first recording after
+            // it. Until v0.2.70 they were read as the mob code, so no mob was known, none was a boss, and with "boss
+            // only" on the meter showed no fight at all.
+            r.ReadU16();
 
             var isPlayerSummon = (mask & 0x0010) != 0;
 

@@ -140,7 +140,21 @@ namespace Hawkeye.App.Views
             };
         }
 
-        private static Tile CubeTile() => new("cube", "NEARBY", "Hidden cube", "Look around", CubeBrush, 1, "◆");
+        private DateTime gameCheckedAt = DateTime.MinValue;
+        private bool gameUp;
+
+        /// <summary>Whether the game (AION2) is running, looked up at most every 5 seconds.</summary>
+        private bool GameRunning(DateTime nowUtc)
+        {
+            if (nowUtc - gameCheckedAt < TimeSpan.FromSeconds(5)) return gameUp;
+            gameCheckedAt = nowUtc;
+            var found = System.Diagnostics.Process.GetProcessesByName(SystemStatsService.GameProcessName);
+            gameUp = found.Length > 0;
+            foreach (var p in found) p.Dispose();
+            return gameUp;
+        }
+
+        private static Tile CubeTile() =>new("cube", "NEARBY", "Hidden cube", "Look around", CubeBrush, 1, "◆");
 
         private void Refresh()
         {
@@ -148,12 +162,14 @@ namespace Hawkeye.App.Views
             var nowUtc = DateTime.UtcNow;
             var list = new List<Tile>();
 
-            // The sound comes as the tile first appears, whether or not the tile itself is switched on.
-            var phase = ShugoSchedule.At(nowUtc, s.ShugoAlertMinutes).Phase;
+            // The sound comes as the tile first appears, whether or not the tile itself is switched on. Neither comes while
+            // the game is not running (v0.2.70; owner, 2026-12-16: it showed on the stream "while not in the game").
+            bool game = GameRunning(nowUtc);
+            var phase = game ? ShugoSchedule.At(nowUtc, s.ShugoAlertMinutes).Phase : ShugoSchedule.Phase.None;
             if (phase == ShugoSchedule.Phase.Soon && lastShugo == ShugoSchedule.Phase.None) sounds.Play(SoundEvent.ShugoEvent);
             lastShugo = phase;
 
-            if (s.ShugoAlert && ShugoTile(nowUtc, s.ShugoAlertMinutes) is { } shugo) list.Add(shugo);
+            if (game && s.ShugoAlert && ShugoTile(nowUtc, s.ShugoAlertMinutes) is { } shugo) list.Add(shugo);
             if (s.CubeAlert && cubes.InView > 0) list.Add(CubeTile());
             Showing = list.ToArray();
             if (list.Count == 0 && isEditMode)

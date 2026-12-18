@@ -20,7 +20,7 @@ namespace Hawkeye.App.Services
     /// </summary>
     public sealed class SystemStatsService : IDisposable
     {
-        private const string GameProcessName = "AION2";
+        public const string GameProcessName = "AION2";
         private const string EtwSessionName = "Hawkeye-FrameCounter";
         private static readonly Guid DxgiProvider = new("CA11C036-0102-4A2D-A6AD-F03CFED5D3C9");
         private const int DxgiPresentStart = 42;

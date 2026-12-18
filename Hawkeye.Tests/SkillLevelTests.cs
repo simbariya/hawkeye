@@ -212,4 +212,21 @@ public sealed class SkillLevelTests : IDisposable
         };
         Assert.Equal("Top", FightComparison.PlayerOf(old)!.Name);
     }
+
+    [Fact]
+    public void ATwinSkill_ThatIsNotYours_PointsToYours()
+    {
+        // 2026-12-16: two Ranger skills are named Explosive Arrow; the game lists 14360000 as the owner's (level 20) and
+        // never sends 14230000, which the owner had picked, so the tracker never showed its cooldown.
+        Skill[] skills = [new() { Id = 14230000, ClassId = 14, Name = "Explosive Arrow" }, new() { Id = 14360000, ClassId = 14, Name = "Explosive Arrow" },
+            new() { Id = 14010000, ClassId = 14, Name = "Deadshot" }];
+        var levels = new SkillLevels(null, null);
+
+        Assert.Null(levels.YoursInstead(14230000, skills));                 // no skill list for the class yet: no guess
+        levels.OnSkillList([new(14360000, 20, 20), new(14010000, 21, 21)]);
+
+        Assert.Equal(14360000, levels.YoursInstead(14230000, skills)?.Id);
+        Assert.Null(levels.YoursInstead(14360000, skills));                 // yours already
+        Assert.Null(levels.YoursInstead(14010000, skills));                 // no twin
+    }
 }

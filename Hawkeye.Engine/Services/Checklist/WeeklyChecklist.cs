@@ -232,8 +232,8 @@ namespace Hawkeye.Engine.Services.Checklist
         /// <summary>
         /// Quest counters read from the game (v0.2.65; <see cref="QuestProgressParser"/>): each column that follows one
         /// takes its count. The count is kept with the time the game last moved it, so a count from before the reset reads
-        /// as 0 (the game may still send last week's number); a quest never started is 0 from now. The character is added
-        /// if new. Nothing is saved when nothing changed (the list comes at every switch).
+        /// as 0 (the game may still send last week's number); a quest never started is 0 from now. A server column takes
+        /// only the main's reading (v0.2.71). The character is added if new. Nothing is saved when nothing changed (the list comes at every switch).
         /// </summary>
         public void OnGameQuests(string name, IReadOnlyList<QuestProgress> quests)
         {
@@ -249,6 +249,9 @@ namespace Hawkeye.Engine.Services.Checklist
                 {
                     foreach (var a in ChecklistActivities.All.Where(a => a.QuestId == q.Id))
                     {
+                        // A server count (Ascension since v0.2.71) is done on the main: the alts' lists carry the same
+                        // quest at 0 and would wipe it.
+                        if (a.Scope != ChecklistScope.Character && !IsMainLocked(c)) continue;
                         int value = Math.Clamp(q.Count, 0, a.GoalFor(IsMainLocked(c)));
                         var at = q.AtUtc ?? now;
                         if (at > now) at = now;

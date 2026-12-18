@@ -293,20 +293,29 @@
             theoEl.style.top = t.top + 'px';
             theoEl.style.transform = 'scale(' + t.scale + ')';
         }
+        // Built once per set of tiles; the fade, the ring and the debuff time left are then changed in place (v0.2.70),
+        // so the tiles' fade-in is not replayed each time they move (the flicker the Shugo tile had).
         var html = t.items.map(function (p) {
-            var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
-            var left = p.bar >= 0 ? Math.max(0, Math.min(1, p.bar / 100)) : 1;
-            return '<div class="theo-alert ' + (p.yours ? 'is-yours' : 'is-on-you') + '" style="opacity:' + p.fade + '">' +
+            return '<div class="theo-alert ' + (p.yours ? 'is-yours' : 'is-on-you') + '">' +
                 '<div class="theo-ring"><svg viewBox="0 0 44 44">' + (p.bar >= 0 ? '<circle class="bg" cx="22" cy="22" r="20"/>' : '') +
-                '<circle class="arc" cx="22" cy="22" r="20" stroke-dasharray="125.66" transform="rotate(-90 22 22)" stroke-dashoffset="' +
-                (125.66 * (1 - left)).toFixed(2) + '"/></svg><img src="/images/hawkeye-emblem.png" alt=""></div>' +
+                '<circle class="arc" cx="22" cy="22" r="20" stroke-dasharray="125.66" transform="rotate(-90 22 22)"/>' +
+                '</svg><img src="/images/hawkeye-emblem.png" alt=""></div>' +
                 '<div class="theo-text"><span class="theo-tag">' + esc(p.tag) + '</span>' +
                 '<span class="theo-name' + (p.grade >= 0 ? ' g' + p.grade : '') + '">' + esc(p.name) + '</span>' +
-                '<span class="theo-num"><b class="theo-dmg">' + esc(p.amount) + '</b>' +
+                '<span class="theo-num"><b class="theo-dmg"></b>' +
                 (p.flags ? '<em class="theo-flag">' + esc(p.flags) + '</em>' : '') +
                 (p.sub ? '<span class="theo-who">' + esc(p.sub) + '</span>' : '') + '</span></div></div>';
         }).join('');
         if (theoEl._html !== html) { theoEl.innerHTML = html; theoEl._html = html; }
+        var tiles = theoEl.children;
+        t.items.forEach(function (p, i) {
+            if (!tiles[i]) return;
+            var left = p.bar >= 0 ? Math.max(0, Math.min(1, p.bar / 100)) : 1;
+            var arc = tiles[i].querySelector('.arc'), offset = (125.66 * (1 - left)).toFixed(2), fade = String(p.fade);
+            if (arc.getAttribute('stroke-dashoffset') !== offset) arc.setAttribute('stroke-dashoffset', offset);
+            if (tiles[i].style.opacity !== fade) tiles[i].style.opacity = fade;
+            setText(tiles[i].querySelector('.theo-dmg'), p.amount);
+        });
     }
 
     // The enemy Defiance box (v0.2.27 to v0.2.44) is no longer on the stream (v0.2.45): it shows only on your screen.
@@ -344,17 +353,27 @@
         evEl.style.left = ev.left + 'px';
         evEl.style.top = ev.top + 'px';
         evEl.style.transform = 'scale(' + ev.scale + ')';
+        // The tiles are built once and then only their countdown and ring change (v0.2.70). Until then the whole box was
+        // rebuilt each time the countdown or ring moved (several times a second), and each rebuild replayed the tile's
+        // fade-in, so the Shugo tile flickered on the stream (owner, 2026-12-16).
         var html = ev.items.map(function (t) {
-            var f = Math.max(0, Math.min(1, t.fraction));
             return '<div class="theo-alert ev-alert is-' + esc(t.kind) + '" style="--ev:' + esc(t.colour) + '">' +
                 '<div class="theo-ring"><svg viewBox="0 0 44 44"><circle class="ev-bg" cx="22" cy="22" r="20"/>' +
-                '<circle class="ev-arc" cx="22" cy="22" r="20" stroke-dasharray="125.66" transform="rotate(-90 22 22)" stroke-dashoffset="' +
-                (125.66 * (1 - f)).toFixed(2) + '"/></svg><span class="ev-glyph">' + esc(t.glyph) + '</span></div>' +
+                '<circle class="ev-arc" cx="22" cy="22" r="20" stroke-dasharray="125.66" transform="rotate(-90 22 22)"/>' +
+                '</svg><span class="ev-glyph">' + esc(t.glyph) + '</span></div>' +
                 '<div class="theo-text"><span class="theo-tag">' + esc(t.tag) + '</span>' +
                 '<span class="theo-name">' + esc(t.word) + '</span>' +
-                '<span class="theo-num"><b class="theo-dmg">' + esc(t.main) + '</b></span></div></div>';
+                '<span class="theo-num"><b class="theo-dmg"></b></span></div></div>';
         }).join('');
         if (evEl._html !== html) { evEl.innerHTML = html; evEl._html = html; }
+        var tiles = evEl.children;
+        ev.items.forEach(function (t, i) {
+            if (!tiles[i]) return;
+            var f = Math.max(0, Math.min(1, t.fraction));
+            var arc = tiles[i].querySelector('.ev-arc'), offset = (125.66 * (1 - f)).toFixed(2);
+            if (arc.getAttribute('stroke-dashoffset') !== offset) arc.setAttribute('stroke-dashoffset', offset);
+            setText(tiles[i].querySelector('.theo-dmg'), t.main);
+        });
     }
 
     // ------------------------------------------------------------------ frame

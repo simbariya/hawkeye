@@ -159,6 +159,11 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
 - **Does:** one window per tracked skill (max 10). Cooldown or Buff mode per skill (states in the
   changelog v0.1.0). Edit mode while Settings is open: dashed outline, CD/BUFF tag, draggable,
   raised above everything. Otherwise click-through and never takes focus.
+- **Same-named skills (v0.2.70):** a few names belong to two skills of one class (Explosive Arrow 14230000 /
+  14360000, Cold Snap 15080000 / 15730000, Fury 12210000 / 12780000); the game only ever sends one. Once the game's
+  skill list for the class is known (`SkillLevels`), `SkillLevels.YoursInstead` names yours: the picker leaves out the
+  twin that is not yours, and a tracked twin gets a line "Not the ... you have" with "Switch to yours" (keeps mode,
+  timing, sound and spot).
 - **Where the timers come from:**
   - Cooldowns: the game's cooldown message (`0x3847`, a list of skill id + ms left) and your own
     skill casts (`0x3802`). 0 ms left clears the timer (cooldown reset).
@@ -261,11 +266,13 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   reading until `EntityTracker.CurrentUserNamed` fires (the name comes ~4 s later; 20 s window);
   a reading with no switch after it goes to the character you are on. Saved per character to
   `%AppData%\Hawkeye\characters.json` (name, class, current, pool, verified time).
-- **Shows:** `Pages/ExtrasPage.razor` (button on the meter, `OverlayManager.OpenExtras`, 1240 x 420 to start since
-  v0.2.66, resizable). Tabs: Weekly checklist (section 6i), History, Pets. v0.2.66: the Odyle tab is gone (owner:
-  "tidy up Extras, let's display total odyle in the checklist"): `ChecklistTable` has an Odyle column (current with
-  `OdyleRefill.Estimate`, ~ when estimated, the pool small; heading = total of the shown rows), the header shows the
-  next refill, local add-on sections sit under the checklist. The Odyle order and hide below no longer have a screen.
+- **Shows:** `Pages/ExtrasPage.razor` (button on the meter, `OverlayManager.OpenExtras`, 1180 x 420 to start since
+  v0.2.71, resizable). Tabs: Weekly checklist (section 6i), History, Pets; local add-on sections sit under the
+  checklist. v0.2.66 to v0.2.70 the checklist had an Odyle column and the header the next refill. **v0.2.71: Odyle
+  energy is no longer shown anywhere** (owner, 2026-12-18: "no need to track Odyle energy anymore as they made it
+  native in the game"). The reading, `characters.json` and `OdyleTracker` stay: they name the character you switch to
+  (the quest list, Nightmare tickets, Daily Dungeon, Daily Duty wait on it) and give the class icons.
+  `OdyleRefill` is unused by any screen. The Odyle order and hide below no longer have a screen.
 - **Order and hide (v0.2.50):** the Odyle tab lists `OdyleTracker.Characters` in your order (drag the grip or name:
   `Move`, plain mouse events as on the checklist; x: `SetHidden`; "Show hidden"). Saved as `Order` (1 up) and
   `Hidden` in characters.json; a file with no order loads most Odyle first (refill estimate included), new
@@ -457,7 +464,8 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   dragged to a new place (HTML drag and drop, `Move`), hidden with the x (shown again from "Show hidden"), and one per
   server is starred as the main.
 - **Columns:** `ChecklistActivities.All` (all but Kinah, the commands, Morph, Buy and Corridor filled from
-  the game since v0.2.65; Daily Duty since v0.2.68): Ascension Trial 3 (from the game since v0.2.65), Shugo event 9 (rewards at 3/6/9; from the game since
+  the game since v0.2.65; Daily Duty since v0.2.68): Ascension Trial 3 (from the game since v0.2.65; since v0.2.71 one
+  count per server in MAIN ONLY, owner: "ascension trial became now server wide, so just need to do 3 times on the main"), Shugo event 9 (rewards at 3/6/9; from the game since
   v0.2.65), Transcendence 10
   (3/6/10; from the game), Battlefield 3 wins (from the game), Daily Duty 5 (daily, per server; from the game since v0.2.68: `DailyDutyProcessor` reads the board 0x8D1C,
   `WeeklyChecklist.OnGameDailyDuty` skips an expired board and never lowers the day's count), Weekly commands 12 and Abyss commands 20 (per
@@ -488,8 +496,11 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   `OdyleTracker.QuestsRead` > `WeeklyChecklist.OnGameQuests`, which stores the count with the game's time of the last
   change (`FromGame`), so last week's number reads as 0 after the reset; written to the history day of that time. Clicks
   still work and last until the next reading. The box tip says "From the game, <day time>". Every WEEKLY
-  column but Supply Requests: Ascension Trial (234210800), Shugo Event (234211700), Transcendence (232210900),
-  Battlefield wins (234211600), Collect Odyle (234211300); and Daily Dungeon, which is not a quest but counter 101 of
+  column but Supply Requests: Ascension Trial, Shugo Event, Transcendence, Battlefield wins, Collect Odyle. **Season 2
+  (12-16) renumbered them** (2342xxxxx became 2344xxxxx, 2322xxxxx became 2324xxxxx; nothing was read from 12-16 until
+  v0.2.71): the numbers live in `ChecklistActivities.Quests` (Ascension 234411200, Shugo 234411700, Transcendence
+  232410900, Battlefield 234411600, Collect 234411300). A server column (Ascension) takes only the main's reading
+  (`IsMainLocked` in `OnGameQuests`): the alts' lists carry the quest at 0. And Daily Dungeon, which is not a quest but counter 101 of
   0x610B/0x610C (white entries left, read like Nightmare's tickets: `CountersProcessor` > `OdyleTracker` pending reading
   or `OnDailyDungeonUpdate` > `DailyDungeonRead` > `WeeklyChecklist.OnGameDailyDungeon`, shown as 14 minus that, one
   count per server; blue ones only logged). Supply Requests daily and weekly count +1 for each FULL card handed in
@@ -571,7 +582,8 @@ minutes before the event it will appear. And let's add cube alerts there, but di
 visual cue".
 - **Shugo:** `Engine/Services/Alerts/ShugoSchedule.At(nowUtc, lead)`: Soon from `ShugoAlertMinutes` (1/2/3/5/10)
   before each UTC hour, Open for the first 3 minutes of the hour. The sound (`SoundEvent.ShugoEvent`) plays as Soon
-  starts, whether or not the tile is on.
+  starts, whether or not the tile is on. Neither tile nor sound while the game (process `AION2`, looked up every 5 s
+  in `EventAlertWindow.GameRunning`) is not running (v0.2.70).
 - **Cubes:** `CubeWatcher` (singleton) from `CubeProcessors`: 0x3634 object appeared with code in `CubeCodes`
   (1200039, and 1200041 under water since v0.2.67) = in view; 0x3635 / 0x363A / 0x8D6D for that entity = gone; nothing heard for 2 min = gone. `Appeared`
   (first cube in view) plays `SoundEvent.CubeNearby` (`App.OnStartup`). No position, distance or direction is read
@@ -580,7 +592,9 @@ visual cue".
   main): Shugo amber "Starts in m:ss" with the ring running down, green "Open now m:ss to enter"; cube blue "Hidden
   cube / Look around". Edit mode (Settings > Alerts, `OverlayManager.EditArea.Alerts`) shows samples, drag saves
   `EventAlertLeft/Top`. Stream page since v0.2.68: `EventAlertWindow.Showing` as `/state.events`
-  (`StreamServer.BuildEvents`), drawn by stream.js `renderEvents` (`.ev-*` in stream.css).
+  (`StreamServer.BuildEvents`), drawn by stream.js `renderEvents` (`.ev-*` in stream.css). The tiles are built once
+  and only their countdown and ring are changed after (v0.2.70; rebuilding replayed the fade-in, a flicker), as are
+  the Theostone tiles' fade, ring and time left in `renderTheo`.
 - **Settings:** `ShugoAlert` (on), `ShugoAlertMinutes` (3), `CubeAlert` (on), `EventAlertScale` (1), `SoundShugo`
   (bell), `SoundCube` (ping).
 

@@ -627,3 +627,36 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   every character gets the same cards. Now per (character, tab, card). In CHANGELOG v0.2.69. The owner runs the
   0.2.69 test copy (`release\0.2.69-github`, started 12-13 15:03), so the rebuild goes to `release\0.2.69-github-b`.
 - RecordPackets still ON. 12-14 01:04 the wrong-lock bug struck again: an 800 MB recording in one minute.
+
+## CHECKPOINT (2026-12-16, v0.2.70 built, not committed or released) - supersedes the ones above
+
+- v0.2.69 was pushed 12-14 (commit 0e40ae6) but never released on GitHub.
+- Season 2 patch (12-16): 0x3641 got two new bytes after the mask (protocol skill section 4), so no mob was known and
+  boss-only fights never opened. Fixed in `MobPacketProcessor` (now public, for `MobSpawnTests`). Damage, player info,
+  CP and stats messages checked unchanged on the 12-16 recording (scratchpad `s2scan`, `s2parse`).
+- Shugo on the stream: tile flicker (stream.js rebuilt it on every countdown change) and the alert showed with the game
+  closed. Both fixed (CHANGELOG v0.2.70). Theostone stream tiles changed the same way, not run.
+- Package: `release\0.2.70-github` (full + small zips). The owner runs `release\0.2.69-github-b\full` (started 12-16 10:15).
+- RecordPackets still ON (flip only while Hawkeye is closed). One unexplained test failure in 6 runs (did not repeat).
+- 2026-12-16 later: tracked Explosive Arrow showed no cooldown: the owner tracked 14230000, a same-named twin the game
+  never sends (theirs is 14360000). Picker now drops twins that are not yours (`SkillLevels.YoursInstead`), tracked
+  twins get "Switch to yours". In CHANGELOG v0.2.70. The owner now runs `release\0.2.70-github\full` (started 11:52),
+  so the rebuild went to `release\0.2.70-github-b`. Settings page line built, not looked at.
+
+## CHECKPOINT (2026-12-18, v0.2.71) - supersedes the ones above
+
+- v0.2.71 = the uncommitted v0.2.70 work (Season 2 mob fix, stream tiles, skill twins) plus: Season 2 quest numbers
+  (checklist read nothing from the game since 12-16), Ascension server wide on the main (MAIN ONLY, quest 234411200,
+  likely, not proven by a live trial), Odyle energy column and refill countdown removed. CHANGELOG v0.2.71.
+- Verified: 254 tests; quest replay of the 12-16 to 12-18 recordings; live read on an alt by the packaged build at
+  12:05; Extras screenshot from the packaged build. Package `release\0.2.71-github` (full + small). The owner still runs
+  `release\0.2.70-github-b\full` (started 12-17 17:49) until it updates.
+- Supply Requests: owner said not tracking; recordings and log show every full card counted since 12-16. Asked the
+  owner what they saw (character, time). No code change.
+- OPEN, next: Morph and Buy Odyle from the game. Not quest counters. Candidates in the protocol skill (0x5641 /
+  0x5643 / 0x561B near the 12-18 01:07 morph tick). Needs the owner to Morph once and Buy once while recording
+  (RecordPackets is still ON) with the time and the in-game count.
+- Seen, not looked into: 12-17 03:xx and 08:xx, 160,000 TCP GAP warnings while Hawkeye was locked onto port 443 (not the
+  game; packet logs of 1 GB and 7.5 GB). The 45 s "not the game" check released it.
+- Test-instance caution confirmed: a test copy and the owner's copy both write checklist.json; the owner's copy wins at
+  its next save (it does not reload). Do not restore a backup taken after a test copy ran.

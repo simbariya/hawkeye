@@ -47,7 +47,7 @@ it. Everything marked "unknown" in the code is genuinely unknown. Verify, never 
 | `0x3603` | ServerTime | Ping on the status line |
 | `0x3633`, `0x3645` | PlayerInfo, OtherPlayersInfo | Names, classes, who is you |
 | `0x3620` | GlobalSessIdLinking | Ties ids together |
-| `0x3641` | MobSummon | Summons and pets to owners |
+| `0x3641` | MobSummon | A mob or summon appearing: mob code, max HP, summons' owners. Two new bytes after the mask since Season 2 (2026-12-16), see section 4 |
 | `0x3649` | PlayerStats | Your full stat table (login, zone change); see 4, Your stats |
 | `0x364A` | (stat changes) | Your stats that changed, live (gear, titles, passives) |
 | `0x8D00` | RemainHp | An entity's values: kind 2 = `[count]` x `[id][u64]`, id 0 current HP, id 7 max HP (mobs: always kind 2). Kinds 1 and 3 (4-byte values) are players'. Sent for every mob near you, target or not (2026-12-12) |
@@ -203,7 +203,10 @@ character's numbers and the stream was searched for them.
 - **Theostone crits and doubles (2026-11-23):** Theostone damage hits carry the usual damage type (3 = crit) and
   the double-damage flag: 67 of 147 hits in the owner's PvP recording were crits, 13 doubles, 7 both.
 - **Mob types and dummy ids (2026-11-23):** a mob's code is only in its appear message 0x3641
-  (`[len][op][entity varint][u16 mask][u8][u32 mob code]...`); no other message carries it (searched all
+  (`[len][op][entity varint][u16 mask][u8][u32 mob code]...`; **since the Season 2 patch of 2026-12-16:
+  `[u16 mask][u16 0][u8][u32 mob code]`**, two new bytes, 00 00 in all 230 spawns of the first recording after it;
+  everything after them unchanged. Until v0.2.70 the mob code was read 2 bytes early, so no mob was known and no
+  boss fight opened); no other message carries it (searched all
   recordings for the dummy codes). Training dummies keep their entity ids: all 7 in login-1122 and target-run had
   the same ids on 2026-11-21 and 2026-11-22. Dummy max HP is small (50,540 and 119,700), so HP cannot spot them.
 - **AP is never resent unasked:** searched a 30-minute session; the AP total appears only in 0x561B.
@@ -294,6 +297,20 @@ Owner gathering Odyle for the weekly Abyss quest and calling out the count (14, 
   2341113xx to 2341118xx keep their values across the weekly reset: not weekly.
 - **0x568A** (23 to 28 bytes) arrives when a reward tier is claimed: `... E4C7F50D 01` at the 10 reward, `.. 02` at
   the 20 (2026-12-10 15:54:15 and 15:58:26). Not read; the next 0x5684/0x5683 carries the claimed number anyway.
+- **Season 2 renumbering (patch of 2026-12-16; found 2026-12-18, v0.2.71).** Layouts unchanged (17-byte records), but
+  the weekly quests got new numbers and the old ones left the list: 2342xxxxx became 2344xxxxx, 2322xxxxx became
+  2324xxxxx. Collect Odyle 234411300 (counted 1 to 30 one gather at a time, 12-18 01:36 to 01:55), Shugo 234411700 (moves
+  at five past each hour), Transcendence 232410900 (1 to 10 on 12-16), Battlefield 234411600 (in every list at 0, not
+  seen moving). **Ascension**: 234210800 is gone and 234410800 does not exist; 234411200 is in every list, 1 on the main
+  only (12-16 10:12:30), 0 never set on the alts; the owner says the trial is now server wide, 3 on the main. Likely the
+  trial, not proven with a trial seen live. Also new on the main: 234411000 (1, 12-18 01:55:19), 234411800 (1 to 5, 5
+  claimed, 12-16 22:10 to 12-17 02:35): unknown. How it was found: scratchpad `scan/q.py` lists every 0x5684 id with
+  its counts and every login list's records changed this week (`moves`, `ids`, `week`, `ids-in-lists` modes).
+- **Morph and Buy Odyle: not found yet** (owner wants them tracked, 2026-12-18). Not quest counters: nothing in the
+  lists climbs to 4 or 20 this week, and no 0x610B numbered counter moves. Around the owner's Morph tick (an alt, 12-18
+  01:08:22) the candidates are a 0x5641 (56 bytes) with 0x8D5C and 0x561B at 01:07:00.800 (a bulk craft: 910434600
+  toggled and 810441000 +10 about 37 times in the same instant), and 0x5643 at 01:07:32/38. Unproven: needs the owner
+  to Morph once and Buy once while recording, calling out the time and the count shown in game.
 - Other counters: 230111000 and 230210900 tick every minute online (play time?), 301100300 too; not used.
 - Whether every character and faction uses the same quest id: the owner's alts (same account) do. Not checked: the other
   faction.
@@ -380,3 +397,4 @@ screenshots of the Emergency and Weekly tabs; "you only get reward with full car
 - 2026-12-10: objects and hidden cubes section (v0.2.66, the public cube alert).
 - 2026-12-10: quest counters 0x5683 / 0x5684 (Collect Odyle 234211300, Shugo Event 234211700,
   Transcendence 232210900, Battlefield 234211600, Ascension 234210800), 0x568A seen.
+- 2026-12-18: Season 2 quest numbers (2344xxxxx / 2324xxxxx, Ascension 234411200 likely); Morph and Buy candidates.

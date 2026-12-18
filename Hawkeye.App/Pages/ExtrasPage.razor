@@ -1,14 +1,13 @@
 @page "/extras"
 @using Hawkeye.App.Services.Windowing
-@using Hawkeye.Engine.Services.Odyle
 @implements IDisposable
 @inject OverlayManager Overlays
 @inject Hawkeye.Engine.Settings.ISettingsService Settings
 
 @*
-    Extras: things beyond the fight. Tabs: the weekly checklist (Components/ChecklistTable, v0.2.44) with each
-    character's Odyle (v0.2.66: the Odyle tab folded into it; owner: "tidy up Extras, let's display total odyle in the
-    checklist"), its history, and pets with each character's Black Cloud Merchant (Components/PetsView, v0.2.53).
+    Extras: things beyond the fight. Tabs: the weekly checklist (Components/ChecklistTable, v0.2.44), its history, and
+    pets with each character's Black Cloud Merchant (Components/PetsView, v0.2.53). Odyle energy (shown v0.1.7 to v0.2.70)
+    is gone: owner, 2026-12-18, "no need to track Odyle energy anymore as they made it native in the game".
 *@
 <div class="hx @Hawkeye.App.Services.Looks.ClassFor(Settings.Current.Look)">
     <header class="hx-header" @onmousedown="() => Overlays.DragPage(typeof(ExtrasPage))">
@@ -17,7 +16,6 @@
         <button type="button" class="hx-tab @(tab == Tab.History ? "is-on" : "")" @onclick="() => tab = Tab.History" @onmousedown:stopPropagation="true">History</button>
         <button type="button" class="hx-tab @(tab == Tab.Pets ? "is-on" : "")" @onclick="() => tab = Tab.Pets" @onmousedown:stopPropagation="true">Pets</button>
         <span class="hx-spacer"></span>
-        <span class="hx-next" title="Odyle refills for every character at the same time">Odyle +@OdyleRefill.Amount in @Until(OdyleRefill.NextAfter(DateTime.UtcNow))</span>
         <button type="button" class="hx-close" title="Close" @onclick="() => Overlays.ClosePage(typeof(ExtrasPage))" @onmousedown:stopPropagation="true">✕</button>
     </header>
 
@@ -47,33 +45,9 @@
     /// <summary>Kept while Hawkeye runs (static), like the Settings tab.</summary>
     private static Tab tab = Tab.Checklist;
 
-    private readonly CancellationTokenSource cts = new();
-
-    protected override void OnInitialized()
-    {
-        Settings.Changed += OnChanged;
-        _ = Tick();
-    }
+    protected override void OnInitialized() => Settings.Changed += OnChanged;
 
     private void OnChanged(object? sender, EventArgs e) => InvokeAsync(StateHasChanged);
 
-    /// <summary>Keeps the refill countdown current.</summary>
-    private async Task Tick()
-    {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
-        try { while (await timer.WaitForNextTickAsync(cts.Token)) await InvokeAsync(StateHasChanged); }
-        catch (Exception) { /* closed: stop refreshing */ }
-    }
-
-    private static string Until(DateTime utc)
-    {
-        var d = utc - DateTime.UtcNow;
-        return d.TotalHours >= 1 ? $"{(int)d.TotalHours}h {d.Minutes:00}m" : $"{Math.Max(0, d.Minutes)}m";
-    }
-
-    public void Dispose()
-    {
-        cts.Cancel();
-        Settings.Changed -= OnChanged;
-    }
+    public void Dispose() => Settings.Changed -= OnChanged;
 }

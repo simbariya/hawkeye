@@ -51,21 +51,32 @@ namespace Hawkeye.Engine.Services.Checklist
         /// <summary>A column the game fills in (v0.2.65): a quest counter, Daily Dungeon's entries, Supply Requests (counted as handed in) or Daily Duty (v0.2.68).</summary>
         public static bool FromGame(ChecklistActivity a) => a.QuestId > 0 || a.Id is DailyDungeonId or DailyDutyId or "supply-day" or "supply-week";
 
+        /// <summary>
+        /// The game's weekly quest numbers. Season 2 (patch of 2026-12-16) renumbered them: the third digit went from 2 to
+        /// 4 (234211300 became 234411300 and so on), and the old numbers are no longer in the game's list, so from 12-16
+        /// nothing was read until v0.2.71. Found in the owner's 12-16 to 12-18 recordings: Collect Odyle 234411300 counted
+        /// 1 to 30 one gather at a time (12-18 01:36 to 01:55); Shugo 234411700 moved at five past each hour (0 to 9, rewards
+        /// claimed 1 to 3); Transcendence 232410900 counted 1 to 10. Battlefield 234411600 is in every list at 0 (no
+        /// battlefield played since the patch: not seen moving). Ascension: the old trial quest (234210800) is gone, its
+        /// 2344108xx twin does not exist; 234411200 is in every character's list, 1 on the main only (12-16 10:12, the week
+        /// the owner ticked one trial) and 0 on the alts, which fits the owner's "ascension trial became now server wide, so
+        /// just need to do 3 times on the main". Likely, not proven by a trial seen live.
+        /// </summary>
+        public static class Quests
+        {
+            public const int Ascension = 234411200, Shugo = 234411700, Transcendence = 232410900, Battlefield = 234411600,
+                CollectOdyle = 234411300;
+        }
+
         public static readonly IReadOnlyList<ChecklistActivity> All =
         [
-            // v0.2.65: quest 234210800 (owner, 2026-12-10: "ascension trial is 0/3"; "1 trial completed": it moved 0 to 1
-            // at 16:15:34 as the trial ended).
-            new("ascension", Weekly, "Ascension Trial", "Ascension Trial: 3 entries. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 3, QuestId: 234210800),
-            // v0.2.65: read from the game's quest counter 234211700 (owner, 2026-12-10: "should go from 0/3 to 1/3. The
-            // missions go in 3 batches /3 /6 and /9"; it moved 0 to 1 as the run ended).
-            new("shugo", Weekly, "Shugo Event", "Shugo event runs: 20k AP at 3, 6 and 9. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 9, Milestones: [3, 6, 9], QuestId: 234211700),
-            // v0.2.65: Transcendence = quest 232210900, Battlefield = 234211600 (owner, 2026-12-10: "transcendence is
-            // 0/3-6-10, battlfield wins are probably all trackable the same way"). Matched on the 2026-12-06 recordings'
-            // login lists against the owner's own ticks that week: Transcendence 10 (3 claimed) on four characters on
-            // the days ticked (three on 12-03, one on 12-06); Battlefield 3 (3 claimed) on three alts ticked 3 on 12-04,
-            // the main 0. Not yet seen live.
-            new("transcendence", Weekly, "Transcen­dence", "Transcendence runs: 4 sync stones each at 3, 6 and 10. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 10, Milestones: [3, 6, 10], QuestId: 232210900),
-            new("battlefield", Weekly, "Battlefield Wins", "Battlefield: 3 wins for AP and medals. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 3, QuestId: 234211600),
+            // v0.2.65: read from the game's quest counter (owner, 2026-12-10: "should go from 0/3 to 1/3. The missions go
+            // in 3 batches /3 /6 and /9"; it moved 0 to 1 as the run ended). Number: see Quests.
+            new("shugo", Weekly, "Shugo Event", "Shugo event runs: 20k AP at 3, 6 and 9. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 9, Milestones: [3, 6, 9], QuestId: Quests.Shugo),
+            // v0.2.65 (owner, 2026-12-10: "transcendence is 0/3-6-10, battlfield wins are probably all trackable the same
+            // way"). Matched on the 2026-12-06 recordings' login lists against the owner's own ticks that week.
+            new("transcendence", Weekly, "Transcen­dence", "Transcendence runs: 4 sync stones each at 3, 6 and 10. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 10, Milestones: [3, 6, 10], QuestId: Quests.Transcendence),
+            new("battlefield", Weekly, "Battlefield Wins", "Battlefield: 3 wins for AP and medals. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 3, QuestId: Quests.Battlefield),
             // Owner, 2026-11-28: "there are always 10 daily and 10 weekly ... have a tracker for 0/10" (v0.2.46; a tick before).
             // Owner, 2026-11-28: "daily dungeon which is 14/14 entries renewed every week, so it's a weekly check to do all 14".
             new("daily-dungeon", Weekly, "Daily Dungeon", "Daily Dungeon: 14 white entries a week for the server, shared by all your characters there (blue ones not counted). Read from the game", ChecklistReset.Weekly, ChecklistScope.Shared, 14),
@@ -73,10 +84,13 @@ namespace Hawkeye.Engine.Services.Checklist
             new("morph", Odyle, "Morph", "Morph Odyle: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
             new("shop", Odyle, "Buy", "Buy Odyle from the shop: 4 on each character, 20 on your main", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20),
             // v0.2.65 (owner, 2026-12-10: "can we make it more automated ... gather 30 odyle is a quest for abyss"; "there
-            // are 3 levels /10 /20 and /30"): a count to 30, read from the game's quest counter 234211300.
-            new("collect", Odyle, "Collect", "Collect Odyle quest: 30, rewards at 10, 20 and 30. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 30, Milestones: [10, 20, 30], QuestId: 234211300),
+            // are 3 levels /10 /20 and /30"): a count to 30, read from the game's quest counter (Quests.CollectOdyle).
+            new("collect", Odyle, "Collect", "Collect Odyle quest: 30, rewards at 10, 20 and 30. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 30, Milestones: [10, 20, 30], QuestId: Quests.CollectOdyle),
             new("kinah", Daily, "Kinah 1M", "Farmed the daily 1 million Kinah cap", ChecklistReset.Daily, ChecklistScope.Character, 1),
             new("supply-day", Daily, "Supply Requests", "Daily supply requests (Emergency tab): 10. Each full card counts as you hand it in; click for ones done while Hawkeye was off", ChecklistReset.Daily, ChecklistScope.Character, 10),
+            // v0.2.71 (owner, 2026-12-18: "ascension trial became now server wide, so just need to do 3 times on the
+            // main"): one count per server on the main's row, read only from the main's quest list (the alts read 0).
+            new("ascension", MainOnly, "Ascension Trial", "Ascension Trial: 3 a week for the server, done on your main. Read from the game", ChecklistReset.Weekly, ChecklistScope.Server, 3, QuestId: Quests.Ascension),
             new("duty", MainOnly, "Daily Duty", "Daily Duty quests: 5 a day for the server. Read from the game as you complete them", ChecklistReset.Daily, ChecklistScope.Server, 5),
             new("commands", MainOnly, "Commands", "Weekly commands: 12 a week for the server", ChecklistReset.Weekly, ChecklistScope.Server, 12),
             new("abyss", MainOnly, "Abyss Commands", "Weekly Abyss commands: 20 a week for the server", ChecklistReset.Weekly, ChecklistScope.Server, 20),

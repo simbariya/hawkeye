@@ -10,6 +10,7 @@
 @inject OverlayManager Overlays
 @inject SoundService Sounds
 @inject Hawkeye.App.Services.Streaming.StreamServer Stream
+@inject Hawkeye.Engine.Services.Skills.SkillLevels Levels
 @implements IDisposable
 
 <div class="hs @Hawkeye.App.Services.Looks.ClassFor(Settings.Current.Look)">
@@ -185,6 +186,13 @@
                                         @onclick="() => SetSkillSound(t.SkillId, !t.Sound)">Sound</button>
                             </div>
                         </div>
+                        @if (YoursInstead(t.SkillId) is { } yours)
+                        {
+                            <div class="hs-twin">
+                                <span>Not the @skill.Name you have, so the game never sends it.</span>
+                                <button type="button" title="Track your @skill.Name instead, with the same settings" @onclick="() => SwitchTo(t.SkillId, yours.Id)">Switch to yours</button>
+                            </div>
+                        }
                     </div>
                 }
 
@@ -464,10 +472,24 @@
         .OrderBy(s => s.Name)
         .ToList();
 
+    // Some names belong to two skills of the same class (2026-12-16: "Explosive Arrow" is 14230000 and 14360000; the
+    // owner picked 14230000, which the game never sends, so its icon never showed a cooldown). When the game's skill
+    // list for that class has been seen, a skill not in it is dropped if a same-named one is in it (v0.2.70).
     private IEnumerable<Skill> SearchResults => AllSkills
         .Where(s => S.TrackedSkills.All(t => t.SkillId != s.Id))
         .Where(s => s.Name.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase))
+        .Where(s => YoursInstead(s.Id) is null)
         .Take(30);
+
+    private Skill? YoursInstead(int skillId) => Levels.YoursInstead(skillId, AllSkills);
+
+    /// <summary>Tracks <paramref name="to"/> in place of <paramref name="from"/>, keeping its mode, timing, sound and spot.</summary>
+    private void SwitchTo(int from, int to) => Settings.Update(s =>
+    {
+        if (s.TrackedSkills.Any(t => t.SkillId == to)) { s.TrackedSkills.RemoveAll(t => t.SkillId == from); return; }
+        var t = s.TrackedSkills.FirstOrDefault(x => x.SkillId == from);
+        if (t is not null) t.SkillId = to;
+    });
 
     private static string Initial(string name) => name.Length > 0 ? name[..1].ToUpperInvariant() : "?";
 

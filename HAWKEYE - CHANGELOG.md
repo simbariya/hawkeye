@@ -3,6 +3,67 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.71 (2026-12-18)
+
+Fixed:
+- **The checklist stopped filling Shugo, Transcendence, Collect Odyle and Ascension from the game** (owner: "the tracker
+  seems to have broken. Not tracking supply requests, transcendence or shugo anymore"; "Odyle gather in abyss didnt
+  track either"). Root cause: the Season 2 patch (12-16) renumbered the weekly quests. The third digit went from 2 to 4
+  (Collect Odyle 234211300 is now 234411300, Shugo 234211700 is 234411700, Transcendence 232210900 is 232410900,
+  Battlefield 234211600 is 234411600), and the old numbers are gone from the game's list, so nothing matched from 12-16.
+  The messages themselves did not change. The last reading from the game in the logs was 12-15 23:40.
+Changed:
+- **Ascension Trial is one count for the server, on your main** (owner: "ascension trial became now server wide, so
+  just need to do 3 times on the main"). It moved to the MAIN ONLY group, 3 a week. The old trial quest no longer exists;
+  the new one (234411200) is in every character's list, at 1 on the main (set 12-16 10:12) and 0 on the alts, so only
+  the main's reading counts and an alt's 0 never clears it.
+Removed:
+- **Odyle energy** (owner: "no need to track Odyle energy anymore as they made it native in the game"): the Odyle column
+  and its total in the checklist, and the "Odyle +15 in ..." countdown in the Extras header. The Extras window opens
+  60px narrower.
+Checked: every quest message in the recordings from 12-16 to 12-18 (154 login lists) replayed through the new code:
+Collect Odyle 60 updates (1 to 30, twice), Shugo 20, Transcendence 20, Ascension 1 on the main and 0 on the alts,
+Battlefield 0 (no battlefield played since the patch). Live: the packaged build, started at 12:05 while the owner
+switched to an alt, read "transcendence 10, collect 30, battlefield 0, shugo 5" from the game and left the alt's Ascension
+alone. The Extras window drawn from the packaged build (screenshot): Odyle column gone, Ascension under MAIN ONLY.
+Tests now use real Season 2 messages (Collect, Shugo, the main's Ascension record) and check that an alt's list does
+not clear the main's Ascension; 254 pass.
+Supply Requests: no fault found. Every full card handed in from 12-16 to 12-18 (the recordings and the log) was
+counted, 7 daily and 6 weekly on the main today; nothing logged as "not counted" since 12-15.
+Not checked: that 234411200 is the trial (no trial seen live: fits the owner's one tick this week and "server wide");
+a battlefield win after the patch. Not done yet: Morph and Buy Odyle from the game (the messages are not found yet:
+needs one of each while recording).
+
+## v0.2.70 (2026-12-16)
+
+Fixed:
+- **No fights on the meter after the Season 2 patch** (owner: "game updated to season 2 with big changes and all dps
+  meters stopped working"). Root cause: the game's "a mob appears" message (0x3641) got two new bytes after its
+  flags, so Hawkeye read every mob's code two bytes early. No mob was known, none was a boss, and with "boss only" on
+  (the default) no fight opened. Some spawns also threw errors (83 in the log of 12-16). Damage itself still read
+  correctly. Now the two bytes are skipped.
+- **The Shugo tile flickered on the stream** (owner: "shugo overlay is flashing on the stream while not in the game").
+  Root cause: the stream page rebuilt the tile each time its countdown or ring moved, several times a second, and each
+  rebuild replayed its fade-in. Now the tile is built once and only its countdown and ring change. The Theostone tiles
+  on the stream did the same with a debuff's time left; fixed the same way.
+- **The Shugo alert showed while the game was closed.** It runs on the clock, so it came every hour with or without
+  the game. Now neither the tile nor its sound comes unless the game is running (on screen and on the stream).
+- **A tracked Explosive Arrow never showed its cooldown** (owner: "got two explosive arrows and they dont track
+  cooldown for some reason"). Root cause: two Ranger skills in the skill data are named Explosive Arrow (14230000 and
+  14360000), and the picker showed both. The game lists 14360000 as the owner's (level 20) and sent it 338 cooldowns
+  and 579 hits on 12-16; 14230000 is in no recording at all, and that was the one tracked. Now the picker leaves out
+  a same-named skill that is not yours (once the game has sent your skill list for that class), and a tracked one
+  shows "Not the Explosive Arrow you have" with a "Switch to yours" button that keeps its settings and spot. The
+  same happens for Cold Snap (Sorcerer) and Fury (Templar).
+Checked: the first recording after the patch (12-16, 10:15 to 11:01) through the decoders: all 230 spawns read with
+no errors (before: 83 errors, 0 known mobs); 7 bosses and dummies found, among them the world boss "Executor of the
+Magical Sword" at 10:33:39 with 180,000,000 HP, which about 20 players hit from 10:33:42 to 10:33:59. Every player
+skill hit in it still has a known skill and class; player names, combat power and stats messages are unchanged. New
+tests with two real spawns (they fail without the fix) and one for same-named skills; 255 pass. The stream page in headless Edge with a fake
+countdown: the old page replaced the Shugo tile at each change, the new one keeps the same tile.
+Not checked: a fight in the running app after the patch; the Theostone tile change on the stream (same pattern, not
+run); the Skill tracker settings page with the new line (built, not looked at).
+
 ## v0.2.69 (2026-12-12)
 
 Added (owner: "a boss total hp line and a % left currently, somehow very thin and not impactful ... as sometimes you

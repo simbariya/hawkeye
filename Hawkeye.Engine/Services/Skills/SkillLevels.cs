@@ -59,6 +59,27 @@ namespace Hawkeye.Engine.Services.Skills
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
+        /// <summary>Whether the game's skill list for this skill's class has been seen (so a skill missing from it is not yours).</summary>
+        public bool KnowsClassOf(long skillId)
+        {
+            lock (gate) return byClass.ContainsKey((int)(skillId / 1_000_000));
+        }
+
+        /// <summary>
+        /// Your skill with the same name and class as <paramref name="skillId"/> when that one is not yours, or null (v0.2.70).
+        /// Some names belong to two skills of one class (2026-12-16: "Explosive Arrow" is 14230000 and 14360000, "Cold Snap"
+        /// 15080000 and 15730000). The owner tracked 14230000, which the game never sends, so its icon never showed a
+        /// cooldown. Null too while the game's skill list for that class has not been seen.
+        /// </summary>
+        public Hawkeye.Core.Models.Skill? YoursInstead(int skillId, IEnumerable<Hawkeye.Core.Models.Skill> skills)
+        {
+            if (!IsClassSkill(skillId) || !KnowsClassOf(skillId) || LevelOf(skillId) is not null) return null;
+            var list = skills as IList<Hawkeye.Core.Models.Skill> ?? skills.ToList();
+            var name = list.FirstOrDefault(s => s.Id == skillId)?.Name;
+            if (name is null) return null;
+            return list.FirstOrDefault(s => s.Id != skillId && s.Id / 1_000_000 == skillId / 1_000_000 && s.Name == name && LevelOf(s.Id) is not null);
+        }
+
         /// <summary>Your level of a skill, or null when not known.</summary>
         public int? LevelOf(long skillId)
         {
