@@ -9,10 +9,12 @@ namespace Hawkeye.Engine.Services.Checklist
     /// recipe's weekly count went 16 then 22 (6 more) across a daily reset (12-17 01:21 and 18:49): weekly.
     /// <list type="bullet">
     /// <item>0x8D8B, a morph done: [len][opcode][u16 0][u8 1][u32 recipe][u16 0x0550][u32 recipe][u32 made][u32 made]
-    /// [12 bytes][u32 another count (a daily one? 1 then 3 for one recipe made 1 then 2 minutes apart)][u32 this week's
-    /// count, after it] (0 for a recipe without that count).</item>
+    /// [12 bytes][u32 the account's count this week][u32 the character's count this week] (0 in the slot a recipe does not
+    /// use). Found v0.2.73: 31070001, the account's 16 Odyle, made 1 at 16:15:15 on 12-18 read 1 in the first slot and 0
+    /// in the second; 31070002, the character's 4, the other way round.</item>
     /// <item>0x8D8F, the counts when the morph window opens: [len][opcode][u32 0][count varint][(u32 recipe, u32 count)
-    /// ...][count varint][(u32 recipe, u32 count) ...]; 31070002 is in the second list. A 9-byte 0x8D8F (as you pick a
+    /// ...][count varint][(u32 recipe, u32 count) ...]: the account's recipes first (31070001), then the character's
+    /// (31070002). A 9-byte 0x8D8F (as you pick a
     /// recipe) has no counts.</item>
     /// </list>
     /// </summary>
@@ -21,8 +23,11 @@ namespace Hawkeye.Engine.Services.Checklist
         private const int RecordSize = 8;
         private const int MaxRecords = 5_000;
 
-        /// <summary>The recipe and its count this week after a morph (0x8D8B); null when the message does not have the layout.</summary>
-        public static (int Recipe, int Made, int Week)? ParseDone(byte[] data)
+        /// <summary>
+        /// The recipe and its counts this week after a morph (0x8D8B): <c>Account</c> for an account-wide recipe, <c>Week</c>
+        /// for a character's; null when the message does not have the layout.
+        /// </summary>
+        public static (int Recipe, int Made, int Account, int Week)? ParseDone(byte[] data)
         {
             int p = Start(data);
             // The request (0x8D87) has the same layout, with the count before it: only the result is read.
@@ -31,10 +36,15 @@ namespace Hawkeye.Engine.Services.Checklist
             int recipe = BitConverter.ToInt32(data, p + 3);
             if (BitConverter.ToInt32(data, p + 9) != recipe) return null;
             int made = BitConverter.ToInt32(data, p + 13);
+            int account = BitConverter.ToInt32(data, p + 33);
             int week = BitConverter.ToInt32(data, p + 37);
-            if (made <= 0 || week < 0) return null;
-            return (recipe, made, week);
+            if (made <= 0 || week < 0 || account < 0) return null;
+            return (recipe, made, account, week);
         }
+
+        /// <summary>The count a morph's result gives for its recipe: the account's slot for an account-wide recipe (v0.2.73).</summary>
+        public static int DoneCount((int Recipe, int Made, int Account, int Week) done) =>
+            ChecklistActivities.AccountCounter(ChecklistActivities.MorphRecipe(done.Recipe)) ? done.Account : done.Week;
 
         /// <summary>Every recipe's count in a 0x8D8F list; null when the message does not have the layout (the short one included).</summary>
         public static IReadOnlyList<(int Recipe, int Count)>? ParseCounts(byte[] data)

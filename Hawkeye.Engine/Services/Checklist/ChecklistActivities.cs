@@ -17,9 +17,11 @@ namespace Hawkeye.Engine.Services.Checklist
     /// above 0) replaces it on your main. <paramref name="Milestones"/> are counts that pay a reward on the way.
     /// <paramref name="QuestId"/> (when not 0, v0.2.65): the game's quest counter that fills it in by itself
     /// (<see cref="QuestProgressParser"/>); negative for a purchase limit (v0.2.72, <see cref="ShopLimitParser"/>).
+    /// <paramref name="AccountQuestId"/> (when not 0, v0.2.73): the game's account-wide counter for the main's extra
+    /// (MainGoal minus Goal): on the main the column reads the character's count plus this one.
     /// </summary>
     public sealed record ChecklistActivity(string Id, string Group, string Name, string Tip, ChecklistReset Reset,
-        ChecklistScope Scope, int Goal, int MainGoal = 0, int[]? Milestones = null, int QuestId = 0)
+        ChecklistScope Scope, int Goal, int MainGoal = 0, int[]? Milestones = null, int QuestId = 0, int AccountQuestId = 0)
     {
         public int GoalFor(bool main) => main && MainGoal > 0 ? MainGoal : Goal;
 
@@ -89,6 +91,20 @@ namespace Hawkeye.Engine.Services.Checklist
             /// morphed 4 on sorc".
             /// </summary>
             public const int MorphOdyle = -31070002;
+
+            /// <summary>
+            /// The 16 more Odyle bought on the account, on top of each character's 4 (v0.2.73): purchase limit 100340,
+            /// next to 100339 in the list; went 0 to 1 at 16:14:27 on 12-18 on the main, seconds after its own 4 (owner:
+            /// "the 0/16 is the account wide").
+            /// </summary>
+            public const int AccountBuyOdyle = -100340;
+
+            /// <summary>
+            /// The 16 more Odyle morphed on the account (v0.2.73): morph recipe 31070001. Its count is in the morph
+            /// window's first list (the account's; 31070002 is in the second, the character's) and in a morph's result
+            /// in the slot before the character's count (<see cref="MorphParser"/>): 1 made, 1 there, at 16:15:15 on 12-18.
+            /// </summary>
+            public const int AccountMorphOdyle = -31070001;
         }
 
         /// <summary>
@@ -114,10 +130,11 @@ namespace Hawkeye.Engine.Services.Checklist
             // Owner, 2026-11-28: "daily dungeon which is 14/14 entries renewed every week, so it's a weekly check to do all 14".
             new("daily-dungeon", Weekly, "Daily Dungeon", "Daily Dungeon: 14 white entries a week for the server, shared by all your characters there (blue ones not counted). Read from the game", ChecklistReset.Weekly, ChecklistScope.Shared, 14),
             new("supply-week", Weekly, "Supply Requests", "Weekly supply requests (Weekly tab): 10. Each full card counts as you hand it in; click for ones done while Hawkeye was off", ChecklistReset.Weekly, ChecklistScope.Character, 10),
-            // v0.2.72: the 4 a character can morph and buy are read from the game (Quests.MorphOdyle, Quests.BuyOdyle). The
-            // main's 16 extra (server-wide) are not found yet: on the main the game's count never lowers what you clicked.
-            new("morph", Odyle, "Morph", "Morph Odyle: 4 on each character (read from the game as you morph, or open the morph window), 20 on your main (click for the 16 extra)", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20, QuestId: Quests.MorphOdyle),
-            new("shop", Odyle, "Buy", "Buy Odyle from the shop: 4 on each character (read from the game), 20 on your main (click for the 16 extra)", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20, QuestId: Quests.BuyOdyle),
+            // v0.2.72: the 4 a character can morph and buy are read from the game (Quests.MorphOdyle, Quests.BuyOdyle).
+            // v0.2.73: the main's 16 extra are the account's counters (Quests.AccountMorphOdyle, Quests.AccountBuyOdyle),
+            // added to the main's own 4 wherever they were done.
+            new("morph", Odyle, "Morph", "Morph Odyle: 4 on each character, plus 16 for the account on your main (20). Read from the game as you morph, or open the morph window", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20, QuestId: Quests.MorphOdyle, AccountQuestId: Quests.AccountMorphOdyle),
+            new("shop", Odyle, "Buy", "Buy Odyle from the shop: 4 on each character, plus 16 for the account on your main (20). Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 4, MainGoal: 20, QuestId: Quests.BuyOdyle, AccountQuestId: Quests.AccountBuyOdyle),
             // v0.2.65 (owner, 2026-12-10: "can we make it more automated ... gather 30 odyle is a quest for abyss"; "there
             // are 3 levels /10 /20 and /30"): a count to 30, read from the game's quest counter (Quests.CollectOdyle).
             new("collect", Odyle, "Collect", "Collect Odyle quest: 30, rewards at 10, 20 and 30. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 30, Milestones: [10, 20, 30], QuestId: Quests.CollectOdyle),
@@ -134,10 +151,14 @@ namespace Hawkeye.Engine.Services.Checklist
 
         public static ChecklistActivity? Find(string id) => All.FirstOrDefault(a => a.Id == id);
 
-        private static readonly HashSet<int> QuestIds = All.Where(a => a.QuestId != 0).Select(a => a.QuestId).ToHashSet();
+        private static readonly HashSet<int> QuestIds = All.SelectMany(a => new[] { a.QuestId, a.AccountQuestId }).Where(id => id != 0).ToHashSet();
+        private static readonly HashSet<int> AccountIds = All.Where(a => a.AccountQuestId != 0).Select(a => a.AccountQuestId).ToHashSet();
 
-        /// <summary>A quest counter some column follows (v0.2.65).</summary>
+        /// <summary>A quest counter some column follows (v0.2.65), an account counter included (v0.2.73).</summary>
         public static bool QuestTracked(int questId) => QuestIds.Contains(questId);
+
+        /// <summary>An account-wide counter (v0.2.73): the same on every character, added to the main's own.</summary>
+        public static bool AccountCounter(int questId) => AccountIds.Contains(questId);
     }
 
     /// <summary>

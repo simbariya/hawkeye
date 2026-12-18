@@ -468,10 +468,11 @@ public class ChecklistTests : IDisposable
         Assert.Null(ShopLimitParser.Parse(Convert.FromHexString("18845601B4D6F80D040000006D10F57EA201000001")));   // a quest update
         Assert.Null(ShopLimitParser.Parse(new byte[64]));
 
-        // Only the Odyle limit is followed, as read now.
+        // Only the Odyle limits are followed (the character's and the account's), as read now.
         var at = new DateTime(2026, 12, 18, 14, 7, 14, DateTimeKind.Utc);
-        var q = ShopLimitParser.ToQuests(ShopLimitParser.Parse(Convert.FromHexString(ShopList0))!, at).Single();
-        Assert.Equal((ChecklistActivities.Quests.BuyOdyle, 0, at), (q.Id, q.Count, q.AtUtc));
+        var qs = ShopLimitParser.ToQuests(ShopLimitParser.Parse(Convert.FromHexString(ShopList0))!, at);
+        Assert.Equal([(ChecklistActivities.Quests.BuyOdyle, 0, (DateTime?)at), (ChecklistActivities.Quests.AccountBuyOdyle, 0, at)],
+            qs.Select(q => (q.Id, q.Count, q.AtUtc)));
         // Read after its reset has passed: 0 since then.
         var late = ShopLimitParser.ToQuests([bought], new DateTime(2026, 12, 24, 9, 0, 0, DateTimeKind.Utc)).Single();
         Assert.Equal((0, bought.ResetUtc), (late.Count, late.AtUtc));
@@ -509,7 +510,8 @@ public class ChecklistTests : IDisposable
     }
 
     // The morph as the owner "just morphed 4 on sorc", 2026-12-18 14:42:35 (request) and 14:42:38 (done: recipe
-    // 31070002, 4 made, 4 this week); and one of another recipe on 12-13 (2 made, 3 in the other count, 0 weekly).
+    // 31070002, 4 made, 4 this week); and one of another recipe on 12-13 (2 made, 3 in the account's count, 0 in the
+    // character's).
     private const string MorphAsked4 = "2F878D0000013217DA0151053217DA0104000000000000000000000000000000000000000000000000000000";
     private const string MorphDone4 = "2F8B8D0000013217DA0150053217DA0104000000040000000000000000000000000000000000000004000000";
     private const string MorphDoneOther = "2F8B8D0000010E564B0450050E564B0402000000020000000000000000000000000000000300000000000000";
@@ -517,8 +519,9 @@ public class ChecklistTests : IDisposable
     [Fact]
     public void Morphs_AreRead_FromTheGame()
     {
-        Assert.Equal((31070002, 4, 4), MorphParser.ParseDone(Convert.FromHexString(MorphDone4)));
-        Assert.Equal((72046094, 2, 0), MorphParser.ParseDone(Convert.FromHexString(MorphDoneOther)));
+        Assert.Equal((31070002, 4, 0, 4), MorphParser.ParseDone(Convert.FromHexString(MorphDone4)));
+        Assert.Equal((72046094, 2, 3, 0), MorphParser.ParseDone(Convert.FromHexString(MorphDoneOther)));
+        Assert.Equal(4, MorphParser.DoneCount(MorphParser.ParseDone(Convert.FromHexString(MorphDone4))!.Value));
         Assert.Null(MorphParser.ParseDone(Convert.FromHexString(MorphAsked4)));                  // the request is not the result
         Assert.Null(MorphParser.ParseDone(Convert.FromHexString(ShopBought4)));
         Assert.Null(MorphParser.ParseCounts(Convert.FromHexString("0C8F8D000001000000")));       // picking a recipe: no counts
@@ -527,8 +530,10 @@ public class ChecklistTests : IDisposable
         var counts = MorphParser.ParseCounts(Convert.FromHexString(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "morph-counts-4.hex")).Trim()))!;
         Assert.Equal(160, counts.Count);
         Assert.Contains((31070002, 4), counts);
-        var q = MorphParser.ToQuests(counts, now).Single();                                      // only Odyle is followed
-        Assert.Equal((ChecklistActivities.Quests.MorphOdyle, 4, (DateTime?)now), (q.Id, q.Count, q.AtUtc));
+        Assert.Contains((31070001, 0), counts);
+        var qs = MorphParser.ToQuests(counts, now);                                              // only Odyle is followed
+        Assert.Equal([(ChecklistActivities.Quests.AccountMorphOdyle, 0, (DateTime?)now), (ChecklistActivities.Quests.MorphOdyle, 4, now)],
+            qs.Select(q => (q.Id, q.Count, q.AtUtc)));
 
         var morph = ChecklistActivities.Find("morph")!;
         Assert.True(ChecklistActivities.FromGame(morph));
@@ -536,6 +541,68 @@ public class ChecklistTests : IDisposable
         c.OnGameQuests("Alpha", MorphParser.ToQuests([(31070002, 4)], now));
         Assert.Equal(4, c.Value(c.Characters.Single().Id, morph));
         Assert.True(c.Mark(c.Characters.Single().Id, morph)!.FromGame);
+    }
+
+    // The main's account-wide Odyle, 2026-12-18 (owner: "the 0/16 is the account wide"): one bought at 16:14:27 (limit
+    // 100340, seconds after the main's own 4) and one morphed at 16:15:15 (recipe 31070001: 1 in the account's slot).
+    private const string AccountBought1 = "198E56000001F487010001000000801DB3A1A2010000";
+    private const string AccountMorphed1 = "2F8B8D0000013117DA0150053117DA0101000000010000000000000000000000000000000100000000000000";
+
+    [Fact]
+    public void TheAccountsOdyle_CountsOnTheMain_WhereverItWasDone()
+    {
+        var bought = ShopLimitParser.Parse(Convert.FromHexString(AccountBought1))!.Single();
+        Assert.Equal((100340, 1), (bought.Id, bought.Count));
+        var morphed = MorphParser.ParseDone(Convert.FromHexString(AccountMorphed1))!.Value;
+        Assert.Equal((31070001, 1, 1, 0), morphed);
+        Assert.Equal(1, MorphParser.DoneCount(morphed));                                         // the account's slot
+        Assert.True(ChecklistActivities.AccountCounter(ChecklistActivities.Quests.AccountBuyOdyle));
+        Assert.False(ChecklistActivities.AccountCounter(ChecklistActivities.Quests.BuyOdyle));
+
+        var (buy, morph) = (ChecklistActivities.Find("shop")!, ChecklistActivities.Find("morph")!);
+        var c = New();
+        c.OnCharacterList(CharacterListParser.Parse(List(("Alpha", 1304, 45), ("Bravo", 1304, 45))));
+        var (main, alt) = (c.Characters[0].Id, c.Characters[1].Id);
+        var reset = ChecklistResets.NextWeekly(now);
+        IReadOnlyList<QuestProgress> Limits(params (int Id, int N)[] l) => ShopLimitParser.ToQuests(l.Select(x => new ShopLimit(x.Id, x.N, reset)), now);
+
+        c.OnGameQuests("Alpha", Limits((100339, 4)));
+        c.OnGameQuests("Alpha", Limits((100340, 1)));
+        Assert.Equal(5, c.Value(main, buy));                                                     // its own 4 and the account's 1
+        Assert.Equal(0, c.Value(alt, buy));
+        c.OnGameQuests("Bravo", Limits((100339, 4)));
+        c.OnGameQuests("Bravo", Limits((100340, 3)));                                            // 2 more for the account, bought on the alt
+        Assert.Equal((7, 4), (c.Value(main, buy), c.Value(alt, buy)));
+        c.OnGameQuests("Alpha", Limits((100339, 4), (100340, 3)));                               // the whole list at the next login
+        Assert.Equal(7, c.Value(main, buy));
+        c.OnGameQuests("Alpha", Limits((100339, 4), (100340, 16)));
+        Assert.Equal(20, c.Value(main, buy));
+
+        c.OnGameQuests("Alpha", MorphParser.ToQuests([(31070002, 4)], now));
+        c.OnGameQuests("Alpha", MorphParser.ToQuests([(morphed.Recipe, MorphParser.DoneCount(morphed))], now));
+        Assert.Equal(5, c.Value(main, morph));
+        Assert.True(c.Mark(main, morph)!.FromGame);
+
+        // A main whose own 4 was read before v0.2.73 (kept only as the column's value): the account's count adds to it.
+        c.FlushAsync().Wait();
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!;
+        var marks = json["Marks"]!.AsObject();
+        foreach (var k in marks.Select(kv => kv.Key).ToList())
+            if (k.StartsWith("game:", StringComparison.Ordinal)) marks.Remove(k);
+        marks[$"c:{main}:shop"] = System.Text.Json.Nodes.JsonNode.Parse($$"""{"Value":4,"At":"{{now:O}}","FromGame":true}""");
+        File.WriteAllText(path, json.ToJsonString());
+        var old = New();
+        var oldMain = old.Characters[0].Id;
+        Assert.Equal(4, old.Value(oldMain, buy));
+        old.OnGameQuests("Bravo", Limits((100340, 1)));
+        Assert.Equal(5, old.Value(oldMain, buy));
+        old.OnGameQuests("Bravo", Limits((100340, 2)));
+        Assert.Equal(6, old.Value(oldMain, buy));                                                // seeded once, not added again
+
+        now = reset.AddHours(1);                                                                 // next week: 0, then the game again
+        Assert.Equal(0, c.Value(main, buy));
+        c.OnGameQuests("Bravo", ShopLimitParser.ToQuests([new ShopLimit(100340, 2, ChecklistResets.NextWeekly(now))], now));
+        Assert.Equal(2, c.Value(main, buy));                                                     // last week's own 4 no longer counts
     }
 
     [Fact]

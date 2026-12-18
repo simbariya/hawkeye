@@ -680,3 +680,11 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
 - v0.2.72 also: Morph Odyle from the game = recipe 31070002's weekly count (0x8D8B on a morph, 0x8D8F as the morph
   window opens), proven 14:42:38 ("just morphed 4 on sorc"). 262 tests. OPEN: the main's 16 server-wide extra for
   Morph and Buy (clicked for now); whether the columns fill live (ask the owner after the update).
+- v0.2.73: the owner updated to 0.2.72 (16:13) and the character's 4 filled in live. The 16 extra are ACCOUNT wide
+  (owner): limit 100340 (1 bought 16:14:27) and morph recipe 31070001 (1 made 16:15:15, account's slot p+33 of 0x8D8B,
+  first 0x8D8F list). Main's Buy/Morph = own + account (`AccountQuestId`). 263 tests. One unexplained "Strings differ"
+  failure in a single test run (not reproduced in 14 more; which test was not captured): a flaky test somewhere.
+  A main whose own 4 was saved by 0.2.72 has it seeded from the column (`SeedOwnLocked`). Built
+  `release\0.2.73-github` (full + small zips), smoke OK (locked, no new errors; the 0x3804 damage parse errors are in
+  every log today, 0.2.71 included). The owner runs `release\0.2.72-github-b\full` (pid 41372): never delete it.
+  Not committed: commit, push and the GitHub release wait for the owner's word.

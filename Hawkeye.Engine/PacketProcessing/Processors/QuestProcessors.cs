@@ -48,7 +48,7 @@ namespace Hawkeye.Engine.PacketProcessing.Processors
         public void Process(Packet packet)
         {
             if (MorphParser.ParseDone(packet.Data) is { } done
-                && MorphParser.ToQuests([(done.Recipe, done.Week)], DateTime.UtcNow) is { Count: > 0 } list)
+                && MorphParser.ToQuests([(done.Recipe, MorphParser.DoneCount(done))], DateTime.UtcNow) is { Count: > 0 } list)
                 odyle.OnGameCounters(list);
         }
     }

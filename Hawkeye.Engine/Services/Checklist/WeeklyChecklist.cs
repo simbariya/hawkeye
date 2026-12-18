@@ -233,7 +233,9 @@ namespace Hawkeye.Engine.Services.Checklist
         /// Quest counters read from the game (v0.2.65; <see cref="QuestProgressParser"/>): each column that follows one
         /// takes its count. The count is kept with the time the game last moved it, so a count from before the reset reads
         /// as 0 (the game may still send last week's number); a quest never started is 0 from now. A server column takes
-        /// only the main's reading (v0.2.71). The character is added if new. Nothing is saved when nothing changed (the list comes at every switch).
+        /// only the main's reading (v0.2.71). An account counter (v0.2.73, <see cref="ChecklistActivity.AccountQuestId"/>)
+        /// is kept once, whichever character read it, and every main's column shows its own count plus the account's.
+        /// The character is added if new. Nothing is saved when nothing changed (the list comes at every switch).
         /// </summary>
         public void OnGameQuests(string name, IReadOnlyList<QuestProgress> quests)
         {
@@ -247,39 +249,106 @@ namespace Hawkeye.Engine.Services.Checklist
                 var now = UtcNow();
                 foreach (var q in quests)
                 {
+                    var at = q.AtUtc ?? now;
+                    if (at > now) at = now;
+                    foreach (var a in ChecklistActivities.All.Where(a => a.AccountQuestId == q.Id))
+                    {
+                        // The account's count (the main's 16 extra Odyle): the same on every character, so kept once
+                        // and added to each main's own count.
+                        if (!KeepGameCountLocked(AccountKey(a), q.Count, at, now, a)) continue;
+                        notes.Add($"{a.Id} {q.Count} for the account");
+                        changed = true;
+                        foreach (var m in data.Characters.Where(IsMainLocked).ToList())
+                        {
+                            SeedOwnLocked(m, a, now);
+                            if (SetFromGameLocked(m, a, MainCountLocked(m, a, now), MainCountAt(m, a, at), now, notes)) changed = true;
+                        }
+                    }
                     foreach (var a in ChecklistActivities.All.Where(a => a.QuestId == q.Id))
                     {
                         // A server count (Ascension since v0.2.71) is done on the main: the alts' lists carry the same
                         // quest at 0 and would wipe it.
                         if (a.Scope != ChecklistScope.Character && !IsMainLocked(c)) continue;
-                        bool main = IsMainLocked(c);
-                        int value = Math.Clamp(q.Count, 0, a.GoalFor(main));
-                        var at = q.AtUtc ?? now;
-                        if (at > now) at = now;
-                        var key = Key(c, a);
-                        var start = ChecklistResets.Start(a.Reset, now);
-                        // The main's extra (Morph and Buy: 16 more than the game's 4, v0.2.72) is not read from the
-                        // game: on the main the game's count fills in, but never lowers what you clicked this period.
-                        if (main && a.MainGoal > a.Goal && ValueLocked(c, a, now) > value && at >= start) continue;
-                        // The same count this period: kept as it was (a purchase limit or morph count is read with the
-                        // time of reading, v0.2.72, and would otherwise be saved again at every list).
-                        if (data.Marks.TryGetValue(key, out var old) && old.FromGame && old.Value == value
-                            && (old.At == at || (old.At >= start && at >= start))) continue;
-                        data.Marks[key] = new ChecklistMark { Value = value, At = at, FromGame = true };
-                        if (at >= now.AddDays(-HistoryDays))
+                        int value = q.Count;
+                        var when = at;
+                        if (a.AccountQuestId != 0)
                         {
-                            var day = DayLocked(ChecklistResets.DailyStart(at));
-                            day.Values[key] = value;
-                            if (day.Characters.Count == 0) day.Characters = ShownLocked();
+                            KeepGameCountLocked(OwnKey(c, a), q.Count, at, now, a);
+                            if (IsMainLocked(c)) { value = MainCountLocked(c, a, now); when = MainCountAt(c, a, at); }
                         }
-                        notes.Add($"{a.Id} {value}" + (at < ChecklistResets.Start(a.Reset, now) ? " (before the reset: 0 now)" : ""));
-                        changed = true;
+                        if (SetFromGameLocked(c, a, value, when, now, notes)) changed = true;
                     }
                 }
                 if (changed) QueueSave();
             }
             if (notes.Count > 0) logger.LogInformation("[CHECKLIST] {Name}: from the game, {Notes}", name, string.Join(", ", notes));
             if (changed) Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        // The game's own counts behind a main's column (v0.2.73): the character's and the account's, each with when the
+        // game last moved it. Not columns: the last part of the key is not an activity.
+        private static string OwnKey(ChecklistCharacter c, ChecklistActivity a) => $"game:{c.Id}:{a.Id}:own";
+        private static string AccountKey(ChecklistActivity a) => $"game:account:{a.Id}:count";
+
+        /// <summary>
+        /// A main whose own count was read before v0.2.73 has it only as the column's value (the game's, when it set it
+        /// this period): kept as its own count, so the account's is added to it (the purchase list does not come at
+        /// every login).
+        /// </summary>
+        private void SeedOwnLocked(ChecklistCharacter c, ChecklistActivity a, DateTime now)
+        {
+            if (data.Marks.ContainsKey(OwnKey(c, a)) || !data.Marks.TryGetValue(Key(c, a), out var m)) return;
+            if (m.FromGame && m.At >= ChecklistResets.Start(a.Reset, now) && m.Value <= a.Goal)
+                data.Marks[OwnKey(c, a)] = new ChecklistMark { Value = m.Value, At = m.At, FromGame = true };
+        }
+
+        /// <summary>Keeps one of the game's counts behind a column; false when it was already kept this period.</summary>
+        private bool KeepGameCountLocked(string key, int count, DateTime at, DateTime now, ChecklistActivity a)
+        {
+            var start = ChecklistResets.Start(a.Reset, now);
+            if (data.Marks.TryGetValue(key, out var old) && old.Value == count && (old.At == at || (old.At >= start && at >= start))) return false;
+            data.Marks[key] = new ChecklistMark { Value = count, At = at, FromGame = true };
+            return true;
+        }
+
+        private int GameCountLocked(string key, ChecklistActivity a, DateTime now) =>
+            data.Marks.TryGetValue(key, out var m) && m.At >= ChecklistResets.Start(a.Reset, now) ? m.Value : 0;
+
+        /// <summary>A main's column: its own count this period plus the account's.</summary>
+        private int MainCountLocked(ChecklistCharacter c, ChecklistActivity a, DateTime now) =>
+            GameCountLocked(OwnKey(c, a), a, now) + GameCountLocked(AccountKey(a), a, now);
+
+        /// <summary>When a main's column last moved: the later of its two counts (<paramref name="at"/> if neither is kept).</summary>
+        private DateTime MainCountAt(ChecklistCharacter c, ChecklistActivity a, DateTime at)
+        {
+            foreach (var key in new[] { OwnKey(c, a), AccountKey(a) })
+                if (data.Marks.TryGetValue(key, out var m) && m.At > at) at = m.At;
+            return at;
+        }
+
+        /// <summary>Sets a column from the game's count; false when nothing changed.</summary>
+        private bool SetFromGameLocked(ChecklistCharacter c, ChecklistActivity a, int count, DateTime at, DateTime now, List<string> notes)
+        {
+            bool main = IsMainLocked(c);
+            int value = Math.Clamp(count, 0, a.GoalFor(main));
+            var key = Key(c, a);
+            var start = ChecklistResets.Start(a.Reset, now);
+            // The main's extra (Morph and Buy: 16 more than the game's 4, v0.2.72): the game's count never lowers what
+            // you clicked this period (one done while Hawkeye was off, or an account count not read yet).
+            if (main && a.MainGoal > a.Goal && ValueLocked(c, a, now) > value && at >= start) return false;
+            // The same count this period: kept as it was (a purchase limit or morph count is read with the time of
+            // reading, v0.2.72, and would otherwise be saved again at every list).
+            if (data.Marks.TryGetValue(key, out var old) && old.FromGame && old.Value == value
+                && (old.At == at || (old.At >= start && at >= start))) return false;
+            data.Marks[key] = new ChecklistMark { Value = value, At = at, FromGame = true };
+            if (at >= now.AddDays(-HistoryDays))
+            {
+                var day = DayLocked(ChecklistResets.DailyStart(at));
+                day.Values[key] = value;
+                if (day.Characters.Count == 0) day.Characters = ShownLocked();
+            }
+            notes.Add($"{a.Id} {value}" + (main && a.AccountQuestId != 0 ? " on the main" : "") + (at < start ? " (before the reset: 0 now)" : ""));
+            return true;
         }
 
         /// <summary>

@@ -316,15 +316,18 @@ Owner gathering Odyle for the weekly Abyss quest and calling out the count (14, 
   0x568C `[00 00][id][number just bought]`. Proven 12-18 14:07:14: "just bought 4 character odyle from the shop", 100339
   0 to 4 in one message, reset Wed 12-23 07:00 UTC. The same week: one alt 4 at 12-17 23:30, another 4 at 12-18 03:13
   (per character). 100347 reads 28 in every character's list (bought 28 at once 12-16 12:11; account or server wide,
-  unknown item). The main's 16 server-wide extra: not found (no other limit moved this week).
+  unknown item). **The main's 16 = limit 100340, account wide** (v0.2.73, proven 12-18 16:14:27: 0 to 1 on the main,
+  seconds after its own 100339 went 0 to 4; owner: "the 0/16 is the account wide").
 - **Morph Odyle = morph recipe 31070002's weekly count** (v0.2.72, proven 12-18: "just morphed 4 on sorc"). 0x8D87
   is the request `[len][87 8D][00 00][01][u32 recipe][51 05][u32 recipe][u32 count][...][u32 weekly before]`, 0x8D8B
-  the result, same 44 bytes with `50 05`: `[u32 made][u32 made][12 bytes][u32 other count][u32 weekly after]`; the
-  other count (daily?) went 1 then 3 for a recipe made 1 then 2 minutes apart. 14:42:38: 31070002, 4 made, weekly 4.
+  the result, same 44 bytes with `50 05`: `[u32 made][u32 made][12 bytes][u32 account's weekly][u32 character's
+  weekly]` (a recipe uses one of the two slots). 14:42:38: 31070002, 4 made, weekly 4.
   The same 4 on two alts at 12-17 23:42 and 12-18 03:13, each minutes after their 4 Odyle were bought. 0x8D8F, as the
-  morph window opens: `[u32 0][varint n][n x (u32 recipe, u32 count)][varint m][m x ...]` (62 + 98 records; 31070002 in
-  the second list: 4 after a morph, 0 before, 0 after the Wednesday reset); a 9-byte 0x8D8F as you pick a recipe. The
-  earlier candidates 0x5641 / 0x8D5C / 0x5643 (12-18 01:07, 14:06:29) are something else. The main's 16 extra: not found.
+  morph window opens: `[u32 0][varint n][n x (u32 recipe, u32 count)][varint m][m x ...]` (62 + 98 records: the
+  account's recipes, then the character's; 31070002 in the second list: 4 after a morph, 0 before, 0 after the Wednesday reset); a 9-byte 0x8D8F as you pick a recipe. The
+  earlier candidates 0x5641 / 0x8D5C / 0x5643 (12-18 01:07, 14:06:29) are something else. **The main's 16 = recipe
+  31070001, account wide** (v0.2.73, proven 12-18 16:15:15: 1 made, 1 in the account's slot, 0 in the character's; in
+  the first 0x8D8F list).
 - Other counters: 230111000 and 230210900 tick every minute online (play time?), 301100300 too; not used.
 - Whether every character and faction uses the same quest id: the owner's alts (same account) do. Not checked: the other
   faction.
@@ -414,3 +417,4 @@ screenshots of the Emergency and Weekly tabs; "you only get reward with full car
 - 2026-12-18: Season 2 quest numbers (2344xxxxx / 2324xxxxx, Ascension 234411200 likely); Morph and Buy candidates.
 - 2026-12-18: purchase limits 0x568E / 0x568F / 0x568C; Buy Odyle = limit 100339 (proven).
 - 2026-12-18: morphs 0x8D87 / 0x8D8B / 0x8D8F; Morph Odyle = recipe 31070002 weekly count (proven).
+- 2026-12-18: the account's 16 Odyle: limit 100340 and recipe 31070001 (account's slot of 0x8D8B) (proven).

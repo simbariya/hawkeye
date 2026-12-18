@@ -3,6 +3,21 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.73 (2026-12-18)
+
+Fixed:
+- **The main's 16 extra Odyle are read from the game** (owner: "when i bought the server wide one it didnt count
+  towards"; "each character gets 0/4 for both buy and morph, but the 0/16 is the account wide"). The game keeps them
+  as account-wide counters of their own: purchase limit 100340 (went 0 to 1 at 16:14:27 on the main, seconds after its
+  own 4 under 100339) and morph recipe 31070001 (1 made at 16:15:15; a morph's result carries the account's count in
+  the slot before the character's, which v0.2.72 did not read). The main's Buy and Morph now show its own 4 plus the
+  account's count, out of 20, whichever character bought or morphed. Clicks still work; the game's count never lowers
+  what was clicked this week.
+Checked: the parsers on the real 16:14:27 purchase and 16:15:15 morph; in the morph window's list 31070001 is in the
+first list (the account's) and 31070002 in the second (the character's); 263 tests pass.
+Not checked: the main's column moving live; whether an account count bought on an alt reaches the main at once (it
+should: it is kept once and added to every main).
+
 ## v0.2.72 (2026-12-18)
 
 Added:
