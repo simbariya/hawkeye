@@ -112,7 +112,7 @@ public class ChecklistTests : IDisposable
 
     // History (v0.2.50). One character on a server is its main: daily = Kinah 1 + Supply 10 + Duty 5 = 16; weekly =
     // Ascension 3 + Shugo 9 + Transcendence 10 + Battlefield 3 + Daily Dungeon 14 + Supply 10 + Morph 20 + Buy 20 +
-    // Collect 30 (a tick before v0.2.65) + Commands 12 + Abyss 20 = 151. Corridor and Nightmare are not scored.
+    // Collect 30 (a tick before v0.2.65) + Commands 12 + Abyss 20 + Field Bosses 5 (v0.2.71) = 156. Corridor and Nightmare are not scored.
     [Fact]
     public void History_ScoresEachDay_CarriesTheWeekForward_AndOutlivesTheReset()
     {
@@ -132,18 +132,18 @@ public class ChecklistTests : IDisposable
         Assert.Equal(2, weeks.Count);                            // nothing before the first saved day
         Assert.True(weeks[0].Current);
         Assert.Equal(new ChecklistScore(0, 16), weeks[0].Days[0].Daily);
-        Assert.Equal(new ChecklistScore(0, 151), weeks[0].Weekly);
+        Assert.Equal(new ChecklistScore(0, 156), weeks[0].Weekly);
 
         var last = weeks[1];
         Assert.Equal(new DateTime(2026, 11, 25, 7, 0, 0, DateTimeKind.Utc), last.Start);
         Assert.Equal([false, false, false, true, true, true, true], last.Days.Select(d => d.Known));   // Wed to Fri before the first record
         Assert.Equal(new ChecklistScore(11, 16), last.Days[3].Daily);       // Saturday: 68%
         Assert.Equal(68, last.Days[3].Daily.Percent);
-        Assert.Equal(new ChecklistScore(3, 151), last.Days[3].Weekly);
+        Assert.Equal(new ChecklistScore(3, 156), last.Days[3].Weekly);
         Assert.Equal(new ChecklistScore(5, 16), last.Days[4].Daily);        // Sunday: only Sunday's own daily
-        Assert.Equal(new ChecklistScore(3, 151), last.Days[4].Weekly);      // the week carried forward
+        Assert.Equal(new ChecklistScore(3, 156), last.Days[4].Weekly);      // the week carried forward
         Assert.Equal(new ChecklistScore(0, 16), last.Days[6].Daily);        // Tuesday: nothing done
-        Assert.Equal(new ChecklistScore(3, 151), last.Weekly);
+        Assert.Equal(new ChecklistScore(3, 156), last.Weekly);
         Assert.Equal("Alpha", last.Days[3].Characters.Single().Name);
 
         Assert.Equal(0, c.Value(id, ChecklistActivities.Find("ascension")!));  // the live count did reset
@@ -433,6 +433,21 @@ public class ChecklistTests : IDisposable
         c.OnGameQuests("Alpha", [new(q.Id, 2, 0, now)]);
         Assert.Equal(2, c.Value(main, trial));
         Assert.Equal(2, c.Value(alt, trial));                   // one count for the server (the table shows it on the main only)
+    }
+
+    [Fact]
+    public void FieldBosses_FollowTheGame_FiveAWeek()
+    {
+        // Owner, 2026-12-18: "5 field bosses on each character - need this for sync stones". The update as sent on the
+        // main at 2026-12-17 02:25:51, about 50 s before Hawkeye saved its Kernon of the West fight: 2 of 5.
+        var q = QuestProgressParser.Parse(Convert.FromHexString("1884560118D7F80D02000000A7F7D181A201000001"), ChecklistActivities.QuestTracked)!.Single();
+        Assert.Equal((234411800, 2), (q.Id, q.Count));
+        Assert.Equal(new DateTime(2026, 12, 17, 2, 25, 51, 15, DateTimeKind.Utc), q.AtUtc);
+        var a = ChecklistActivities.Find("field-boss")!;
+        Assert.Equal((ChecklistActivities.Weekly, ChecklistScope.Character, ChecklistReset.Weekly, 5), (a.Group, a.Scope, a.Reset, a.Goal));
+        var c = New();
+        c.OnGameQuests("Alpha", [new(q.Id, 6, 5, now)]);         // kept to the goal
+        Assert.Equal(5, c.Value(c.Characters.Single().Id, a));
     }
 
     [Fact]

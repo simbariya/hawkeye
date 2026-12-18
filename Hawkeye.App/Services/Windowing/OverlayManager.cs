@@ -205,7 +205,7 @@ namespace Hawkeye.App.Services.Windowing
         }
 
         /// <summary>Extras: the weekly checklist, its history and pets. Resizable since v0.2.44 (the checklist is wide).</summary>
-        public void OpenExtras() => OpenPage(typeof(ExtrasPage), 1180, 420, resizable: true);   // v0.2.71: the checklist without the Odyle column fits
+        public void OpenExtras() => OpenPage(typeof(ExtrasPage), 1240, 420, resizable: true);   // v0.2.71: Odyle column out, Field Bosses in
 
         public void ClosePage(Type page)
         {

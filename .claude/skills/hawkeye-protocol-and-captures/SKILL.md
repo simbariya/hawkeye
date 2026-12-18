@@ -303,8 +303,11 @@ Owner gathering Odyle for the weekly Abyss quest and calling out the count (14, 
   at five past each hour), Transcendence 232410900 (1 to 10 on 12-16), Battlefield 234411600 (in every list at 0, not
   seen moving). **Ascension**: 234210800 is gone and 234410800 does not exist; 234411200 is in every list, 1 on the main
   only (12-16 10:12:30), 0 never set on the alts; the owner says the trial is now server wide, 3 on the main. Likely the
-  trial, not proven with a trial seen live. Also new on the main: 234411000 (1, 12-18 01:55:19), 234411800 (1 to 5, 5
-  claimed, 12-16 22:10 to 12-17 02:35): unknown. How it was found: scratchpad `scan/q.py` lists every 0x5684 id with
+  trial, not proven with a trial seen live. Also new on the main: 234411000 (1, 12-18 01:55:19): unknown.
+  **Field Bosses = 234411800** (weekly, 5, one sync stone each): on the main 2, 3, 4 about 50 s before Hawkeye saved the
+  fights with Kernon of the West, Neikel of the East, Rotten Kutar (mobs 2100050 / 2100003 / 2100040, 12-17 02:25 to
+  02:31), 5 at 02:35; proven live 12-18: an alt 0 to 1 at 12:46:52, then 0x568A `...18D7F80D 01` (tier 1 claimed) at
+  12:48:58 as the owner claimed "1 field boss that gave a sync stone". Per character. How it was found: scratchpad `scan/q.py` lists every 0x5684 id with
   its counts and every login list's records changed this week (`moves`, `ids`, `week`, `ids-in-lists` modes).
 - **Morph and Buy Odyle: not found yet** (owner wants them tracked, 2026-12-18). Not quest counters: nothing in the
   lists climbs to 4 or 20 this week, and no 0x610B numbered counter moves. Around the owner's Morph tick (an alt, 12-18

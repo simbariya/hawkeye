@@ -66,6 +66,15 @@ namespace Hawkeye.Engine.Services.Checklist
         {
             public const int Ascension = 234411200, Shugo = 234411700, Transcendence = 232410900, Battlefield = 234411600,
                 CollectOdyle = 234411300;
+
+            /// <summary>
+            /// Field bosses, 5 a week (v0.2.71; owner, 2026-12-18: "5 field bosses on each character - need this for sync
+            /// stones"). On the main it went 2, 3, 4 at 02:25:51, 02:28:05, 02:30:47 on 12-17, each about 50 s before
+            /// Hawkeye saved the fights with Kernon of the West, Neikel of the East and Rotten Kutar (field bosses 2100050,
+            /// 2100003, 2100040; a fight is saved about that long after it ends), then 5 at 02:35:36; the 12-18 lists show 5 with 5 rewards
+            /// claimed. Still 5 after the 12-18 daily reset: weekly.
+            /// </summary>
+            public const int FieldBosses = 234411800;
         }
 
         public static readonly IReadOnlyList<ChecklistActivity> All =
@@ -76,6 +85,7 @@ namespace Hawkeye.Engine.Services.Checklist
             // v0.2.65 (owner, 2026-12-10: "transcendence is 0/3-6-10, battlfield wins are probably all trackable the same
             // way"). Matched on the 2026-12-06 recordings' login lists against the owner's own ticks that week.
             new("transcendence", Weekly, "Transcen­dence", "Transcendence runs: 4 sync stones each at 3, 6 and 10. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 10, Milestones: [3, 6, 10], QuestId: Quests.Transcendence),
+            new("field-boss", Weekly, "Field Bosses", "Field bosses: 5 a week for sync stones. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 5, QuestId: Quests.FieldBosses),
             new("battlefield", Weekly, "Battlefield Wins", "Battlefield: 3 wins for AP and medals. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 3, QuestId: Quests.Battlefield),
             // Owner, 2026-11-28: "there are always 10 daily and 10 weekly ... have a tracker for 0/10" (v0.2.46; a tick before).
             // Owner, 2026-11-28: "daily dungeon which is 14/14 entries renewed every week, so it's a weekly check to do all 14".

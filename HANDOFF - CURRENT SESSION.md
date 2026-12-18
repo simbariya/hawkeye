@@ -660,3 +660,10 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   game; packet logs of 1 GB and 7.5 GB). The 45 s "not the game" check released it.
 - Test-instance caution confirmed: a test copy and the owner's copy both write checklist.json; the owner's copy wins at
   its next save (it does not reload). Do not restore a backup taken after a test copy ran.
+- Later 12-18: Field Bosses column added (owner: "5 field bosses on each character - need this for sync stones"),
+  quest 234411800, proven live (alt 0 to 1 at 12:46:52, claim 12:48:58). 255 tests. Package moved to
+  `release\0.2.71-github-b` (the first 0.2.71-github folder deleted, never run by the owner). Commit and push: see git;
+  push was refused by the auto-mode check earlier today, so the owner has to allow it.
+- A packet log's size and time in Explorer/Get-ChildItem lag while Hawkeye holds it open: read its last line to see
+  whether it is still being written (it was, 12:50).
+- Owner will Morph later today while recording: then find Morph / Buy (candidates above and in the protocol skill).

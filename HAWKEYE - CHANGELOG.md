@@ -5,6 +5,13 @@ error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
 ## v0.2.71 (2026-12-18)
 
+Added:
+- **Field Bosses, 5 a week on each character** (owner: "5 field bosses on each character - need this for sync stones"),
+  under WEEKLY next to Transcendence, read from the game's own counter (quest 234411800). Found in the 12-17 recording:
+  the main's count went 2, 3, 4 about 50 s before Hawkeye saved its fights with Kernon of the West, Neikel of the East
+  and Rotten Kutar (field bosses), then 5. Confirmed live on 12-18: an alt's count went 0 to 1 at 12:46:52 and the reward
+  claim for it came at 12:48:58, as the owner claimed a field boss sync stone. Still 5 on the main after the daily reset,
+  so it clears weekly.
 Fixed:
 - **The checklist stopped filling Shugo, Transcendence, Collect Odyle and Ascension from the game** (owner: "the tracker
   seems to have broken. Not tracking supply requests, transcendence or shugo anymore"; "Odyle gather in abyss didnt
@@ -19,15 +26,15 @@ Changed:
   the main's reading counts and an alt's 0 never clears it.
 Removed:
 - **Odyle energy** (owner: "no need to track Odyle energy anymore as they made it native in the game"): the Odyle column
-  and its total in the checklist, and the "Odyle +15 in ..." countdown in the Extras header. The Extras window opens
-  60px narrower.
+  and its total in the checklist, and the "Odyle +15 in ..." countdown in the Extras header.
 Checked: every quest message in the recordings from 12-16 to 12-18 (154 login lists) replayed through the new code:
 Collect Odyle 60 updates (1 to 30, twice), Shugo 20, Transcendence 20, Ascension 1 on the main and 0 on the alts,
 Battlefield 0 (no battlefield played since the patch). Live: the packaged build, started at 12:05 while the owner
 switched to an alt, read "transcendence 10, collect 30, battlefield 0, shugo 5" from the game and left the alt's Ascension
 alone. The Extras window drawn from the packaged build (screenshot): Odyle column gone, Ascension under MAIN ONLY.
-Tests now use real Season 2 messages (Collect, Shugo, the main's Ascension record) and check that an alt's list does
-not clear the main's Ascension; 254 pass.
+Tests now use real Season 2 messages (Collect, Shugo, Field Bosses, the main's Ascension record) and check that an
+alt's list does not clear the main's Ascension; 255 pass. Field Bosses in the replay: 6 updates (1 to 5 on the main,
+today's 1 on the alt). The final package drawn again: Field Bosses column in place, started cleanly and locked on.
 Supply Requests: no fault found. Every full card handed in from 12-16 to 12-18 (the recordings and the log) was
 counted, 7 daily and 6 weekly on the main today; nothing logged as "not counted" since 12-15.
 Not checked: that 234411200 is the trial (no trial seen live: fits the owner's one tick this week and "server wide");

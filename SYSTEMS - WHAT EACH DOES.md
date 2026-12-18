@@ -467,7 +467,7 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   the game since v0.2.65; Daily Duty since v0.2.68): Ascension Trial 3 (from the game since v0.2.65; since v0.2.71 one
   count per server in MAIN ONLY, owner: "ascension trial became now server wide, so just need to do 3 times on the main"), Shugo event 9 (rewards at 3/6/9; from the game since
   v0.2.65), Transcendence 10
-  (3/6/10; from the game), Battlefield 3 wins (from the game), Daily Duty 5 (daily, per server; from the game since v0.2.68: `DailyDutyProcessor` reads the board 0x8D1C,
+  (3/6/10; from the game), Field Bosses 5 (v0.2.71, for sync stones; from the game), Battlefield 3 wins (from the game), Daily Duty 5 (daily, per server; from the game since v0.2.68: `DailyDutyProcessor` reads the board 0x8D1C,
   `WeeklyChecklist.OnGameDailyDuty` skips an expired board and never lowers the day's count), Weekly commands 12 and Abyss commands 20 (per
   server), Morph Odyle and Buy Odyle 4 (20 on the main: the server's 16 extra), Collect Odyle 30 (rewards at 10/20/30,
   read from the game since v0.2.65; a tick before),
@@ -499,7 +499,7 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   column but Supply Requests: Ascension Trial, Shugo Event, Transcendence, Battlefield wins, Collect Odyle. **Season 2
   (12-16) renumbered them** (2342xxxxx became 2344xxxxx, 2322xxxxx became 2324xxxxx; nothing was read from 12-16 until
   v0.2.71): the numbers live in `ChecklistActivities.Quests` (Ascension 234411200, Shugo 234411700, Transcendence
-  232410900, Battlefield 234411600, Collect 234411300). A server column (Ascension) takes only the main's reading
+  232410900, Battlefield 234411600, Collect 234411300, Field Bosses 234411800). A server column (Ascension) takes only the main's reading
   (`IsMainLocked` in `OnGameQuests`): the alts' lists carry the quest at 0. And Daily Dungeon, which is not a quest but counter 101 of
   0x610B/0x610C (white entries left, read like Nightmare's tickets: `CountersProcessor` > `OdyleTracker` pending reading
   or `OnDailyDungeonUpdate` > `DailyDungeonRead` > `WeeklyChecklist.OnGameDailyDungeon`, shown as 14 minus that, one

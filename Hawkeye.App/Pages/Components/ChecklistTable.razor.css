@@ -6,7 +6,7 @@
 
 .ck-row {
     display: grid;
-    grid-template-columns: 12px 18px 18px minmax(96px, 1fr) repeat(14, 52px) 62px 66px 18px;   /* 14 activities, Corridor, Nightmare (the Odyle column went in v0.2.71) */
+    grid-template-columns: 12px 18px 18px minmax(96px, 1fr) repeat(15, 52px) 62px 66px 18px;   /* 15 activities, Corridor, Nightmare (v0.2.71: Odyle column out, Field Bosses in) */
     align-items: center;
     gap: 2px;
     min-height: 28px;
