@@ -41,6 +41,16 @@ namespace Hawkeye.Engine.PacketProcessing.Processors
         }
     }
 
+    /// <summary>Bound Kinah gained today (0xFFA7, v0.2.74), at each gain: the character you are on.</summary>
+    [PacketOpcode(PacketOpcodes.BoundKinah)]
+    public sealed class BoundKinahProcessor(OdyleTracker odyle) : IOpcodeProcessor
+    {
+        public void Process(Packet packet)
+        {
+            if (BoundKinahParser.Parse(packet.Data) is { } k) odyle.OnBoundKinah(k.Total, k.AtUtc);
+        }
+    }
+
     /// <summary>A morph done (0x8D8B, v0.2.72; e.g. 4 Odyle): its recipe's count this week, if a checklist column follows it.</summary>
     [PacketOpcode(PacketOpcodes.MorphDone)]
     public sealed class MorphDoneProcessor(OdyleTracker odyle) : IOpcodeProcessor

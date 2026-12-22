@@ -19,9 +19,11 @@ namespace Hawkeye.Engine.Services.Checklist
     /// (<see cref="QuestProgressParser"/>); negative for a purchase limit (v0.2.72, <see cref="ShopLimitParser"/>).
     /// <paramref name="AccountQuestId"/> (when not 0, v0.2.73): the game's account-wide counter for the main's extra
     /// (MainGoal minus Goal): on the main the column reads the character's count plus this one.
+    /// <paramref name="Percent"/> (v0.2.74): shown as the percent of the goal, a click fills it or clears it, and the
+    /// history counts it as one box, done at the goal (Kinah: a count to 1 million).
     /// </summary>
     public sealed record ChecklistActivity(string Id, string Group, string Name, string Tip, ChecklistReset Reset,
-        ChecklistScope Scope, int Goal, int MainGoal = 0, int[]? Milestones = null, int QuestId = 0, int AccountQuestId = 0)
+        ChecklistScope Scope, int Goal, int MainGoal = 0, int[]? Milestones = null, int QuestId = 0, int AccountQuestId = 0, bool Percent = false)
     {
         public int GoalFor(bool main) => main && MainGoal > 0 ? MainGoal : Goal;
 
@@ -105,6 +107,12 @@ namespace Hawkeye.Engine.Services.Checklist
             /// in the slot before the character's count (<see cref="MorphParser"/>): 1 made, 1 there, at 16:15:15 on 12-18.
             /// </summary>
             public const int AccountMorphOdyle = -31070001;
+
+            /// <summary>
+            /// The bound Kinah gained today (v0.2.74): not a game number but the 0xFFA7 total (<see cref="BoundKinahParser"/>),
+            /// carried like the others. Negative and below every limit (6 digits) and recipe (8 digits).
+            /// </summary>
+            public const int BoundKinah = -1;
         }
 
         /// <summary>
@@ -138,7 +146,9 @@ namespace Hawkeye.Engine.Services.Checklist
             // v0.2.65 (owner, 2026-12-10: "can we make it more automated ... gather 30 odyle is a quest for abyss"; "there
             // are 3 levels /10 /20 and /30"): a count to 30, read from the game's quest counter (Quests.CollectOdyle).
             new("collect", Odyle, "Collect", "Collect Odyle quest: 30, rewards at 10, 20 and 30. Read from the game", ChecklistReset.Weekly, ChecklistScope.Character, 30, Milestones: [10, 20, 30], QuestId: Quests.CollectOdyle),
-            new("kinah", Daily, "Kinah 1M", "Farmed the daily 1 million Kinah cap", ChecklistReset.Daily, ChecklistScope.Character, 1),
+            // v0.2.74 (owner, 2026-12-19: "there is an actual tracker in game for 1mil bound kinah daily gain limit ...
+            // think we can make that automatic also showing the % instead of the tickbox?"): read from the game.
+            new("kinah", Daily, "Kinah 1M", "Bound Kinah gained today, against the daily 1 million cap. Read from the game as you gain it; click to mark it full", ChecklistReset.Daily, ChecklistScope.Character, BoundKinahParser.DailyCap, QuestId: Quests.BoundKinah, Percent: true),
             new("supply-day", Daily, "Supply Requests", "Daily supply requests (Emergency tab): 10. Each full card counts as you hand it in; click for ones done while Hawkeye was off", ChecklistReset.Daily, ChecklistScope.Character, 10),
             // v0.2.71 (owner, 2026-12-18: "ascension trial became now server wide, so just need to do 3 times on the
             // main"): one count per server on the main's row, read only from the main's quest list (the alts read 0).

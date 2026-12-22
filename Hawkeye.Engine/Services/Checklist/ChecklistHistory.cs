@@ -148,7 +148,8 @@ namespace Hawkeye.Engine.Services.Checklist
             foreach (var s in Slots(shown))
             {
                 int v = Math.Clamp(ValueOf(s), 0, s.Goal);
-                var score = new ChecklistScore(v, s.Goal);
+                // A percent column (Kinah, v0.2.74) is one box, done at its goal, as it was when it was a tick.
+                var score = s.Activity.Percent ? new ChecklistScore(v >= s.Goal ? 1 : 0, 1) : new ChecklistScore(v, s.Goal);
                 bool isDaily = s.Activity.Reset == ChecklistReset.Daily;
                 if (isDaily) daily += score; else weekly += score;
                 if (s.Character is { } id)

@@ -167,6 +167,43 @@
         return s.toFixed(1);                          // one decimal in the last 2 s
     }
 
+    var SVG = 'http://www.w3.org/2000/svg';
+
+    // A buff's time left round its frame (v0.2.74, as BuildDrain in Views/TrackerIconWindow.cs): from 12 o'clock
+    // clockwise, as long as the share still to go, on the 2 px border (the svg covers the border box).
+    function drainPath(frac, size) {
+        if (frac <= 0.001) return '';
+        var lo = 1, hi = size - 1, c = size / 2, side = hi - lo;
+        var pts = [[hi, lo], [hi, hi], [lo, hi], [lo, lo], [c, lo]];
+        var left = Math.min(1, frac) * side * 4, x = c, y = lo, d = 'M' + x + ' ' + y;
+        for (var i = 0; i < pts.length; i++) {
+            var nx = pts[i][0], ny = pts[i][1], leg = Math.abs(nx - x) + Math.abs(ny - y);
+            if (left >= leg) { d += ' L' + nx + ' ' + ny; left -= leg; x = nx; y = ny; continue; }
+            d += ' L' + (x + (nx - x) / leg * left) + ' ' + (y + (ny - y) / leg * left);
+            break;
+        }
+        return d;
+    }
+
+    // Charges (v0.2.74): one square per charge along the bottom, built once per count.
+    function renderPips(e, max, have, recharging, prog) {
+        var n = Math.min(8, Math.max(1, max));
+        if (!e._pips || e._pips._n !== n) {
+            if (e._pips) e._pips.remove();
+            e._pips = el('div', 'pips', e);
+            e._pips._n = n;
+            e._pips._fills = [];
+            for (var i = 0; i < n; i++) e._pips._fills.push(el('i', '', el('b', '', e._pips)));
+        }
+        e._pips.style.display = '';
+        for (var j = 0; j < n; j++) {
+            var f = e._pips._fills[j];
+            var w = j < have ? 100 : (j === have && recharging ? prog * 100 : 0);
+            f.style.width = w + '%';
+            f.className = j < have ? '' : 'filling';
+        }
+    }
+
     function renderIcons(icons, elapsed) {
         var seen = {};
         icons.forEach(function (ic) {
@@ -176,8 +213,13 @@
                 e = el('div', 'ic', stage);
                 e._dim = el('div', 'dim', e);
                 e._sweep = el('div', 'sweep', e);
-                e._bar = el('div', 'bar', e);
+                e._corner = el('div', 'corner', e);
                 e._num = el('div', 'num', e);
+                e._drain = document.createElementNS(SVG, 'svg');
+                e._drain.setAttribute('class', 'drain');
+                e._drainPath = document.createElementNS(SVG, 'path');
+                e._drain.appendChild(e._drainPath);
+                e.appendChild(e._drain);
                 e._wasActive = false;
                 e._flashUntil = 0;
                 iconEls[ic.id] = e;
@@ -194,29 +236,60 @@
 
             var left = Math.max(0, ic.leftMs - elapsed);
             var active = left > 50;
+            if (!ic.charges && e._pips) { e._pips.remove(); e._pips = null; e._have = undefined; }
             var frac = ic.totalMs > 0 ? Math.min(1, left / ic.totalMs) : 0;
             var now = performance.now();
             var cls = 'ic';
 
             if (ic.buff) {
                 e._sweep.style.display = 'none';
+                e._corner.style.display = '';
                 if (active) {
                     var ending = left <= 3000;
                     cls += ' buff-up' + (ending ? ' ending' : '');
                     e._dim.style.display = 'none';
-                    e._bar.style.display = '';
-                    e._bar.style.width = (frac * 100) + '%';
+                    e._drain.style.display = '';
+                    e._drain.setAttribute('viewBox', '0 0 ' + ic.size + ' ' + ic.size);
+                    e._drainPath.setAttribute('d', drainPath(frac, ic.size));
                     setText(e._num, formatLeft(left));
                     e._num.className = 'num' + (ending ? ' warn' : '');
                 } else {
                     cls += ' buff-down';
                     e._dim.style.display = '';
-                    e._bar.style.display = 'none';
+                    e._drain.style.display = 'none';
                     setText(e._num, '');
                 }
+            } else if (ic.charges) {
+                // A skill with charges (v0.2.74, as RefreshCharges in Views/TrackerIconWindow.cs): square pips along
+                // the bottom, lit = a use you have; the one coming back fills from the left. Some left: bright icon,
+                // light sweep; none left: the normal cooldown look.
+                var ch = ic.charges, have = ch.have, next = ch.nextMs - elapsed;
+                if (have < ch.max && next <= 0) { have++; next += ch.rechargeMs; }
+                var recharging = have < ch.max;
+                var prog = recharging && ch.rechargeMs > 0 ? Math.min(1, Math.max(0, 1 - next / ch.rechargeMs)) : 1;
+                e._dim.style.display = 'none';
+                e._corner.style.display = 'none';
+                e._drain.style.display = 'none';
+                renderPips(e, ch.max, have, recharging, prog);
+                if (e._have !== undefined && have > e._have) e._flashUntil = now + 700;
+                e._have = have;
+                if (recharging) {
+                    cls += have === 0 ? ' cooling' : ' charging';
+                    var donePct = prog * 100;
+                    e._sweep.style.display = '';
+                    e._sweep.style.background = 'conic-gradient(transparent 0 ' + donePct + '%, rgba(0,0,0,' + (have === 0 ? '0.71' : '0.31') + ') ' + donePct + '% 100%)';
+                    setText(e._num, formatLeft(Math.max(0, next)));
+                    e._num.className = 'num' + (have === 0 && next <= 2000 ? ' warn' : '');
+                } else {
+                    e._sweep.style.display = 'none';
+                    setText(e._num, '');
+                }
+                if (now < e._flashUntil) cls += ' flash';
+                active = false;
             } else {
                 e._dim.style.display = 'none';
-                e._bar.style.display = 'none';
+                e._corner.style.display = 'none';
+                e._drain.style.display = 'none';
                 if (e._wasActive && !active) e._flashUntil = now + 700;
                 if (active) {
                     cls += ' cooling';

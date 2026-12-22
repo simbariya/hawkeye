@@ -149,6 +149,8 @@ namespace Hawkeye.Engine.Services.Session
 
             merged.TotalDamage = stats.Sum(s => s.TotalDamage);
             merged.HitCount = stats.Sum(s => s.HitCount);
+            merged.TickCount = stats.Sum(s => s.TickCount);
+            merged.TickDamage = stats.Sum(s => s.TickDamage);
             merged.CriticalHits = stats.Sum(s => s.CriticalHits);
             merged.BackAttacks = stats.Sum(s => s.BackAttacks);
             merged.FrontAttacks = stats.Sum(s => s.FrontAttacks);
@@ -158,8 +160,9 @@ namespace Hawkeye.Engine.Services.Session
             merged.MultihitHits = stats.Sum(s => s.MultihitHits);
             merged.MultihitDamage = stats.Sum(s => s.MultihitDamage);
 
-            merged.MinHit = stats.Min(s => s.MinHit);
-            merged.MaxHit = stats.Max(s => s.MaxHit);
+            var withHits = stats.Any(s => s.HitCount > 0) ? stats.Where(s => s.HitCount > 0).ToList() : stats;   // real hits first (v0.2.74)
+            merged.MinHit = withHits.Min(s => s.MinHit);
+            merged.MaxHit = withHits.Max(s => s.MaxHit);
 
             merged.DamagePerSecond = merged.TotalDamage / duration;
             merged.DamagePercentage = GetPercentage(merged.TotalDamage, sessionTotalDamage);
@@ -187,6 +190,8 @@ namespace Hawkeye.Engine.Services.Session
 
             merged.TotalDamage = skillStats.Sum(s => s.TotalDamage);
             merged.HitCount = skillStats.Sum(s => s.HitCount);
+            merged.TickCount = skillStats.Sum(s => s.TickCount);
+            merged.TickDamage = skillStats.Sum(s => s.TickDamage);
             merged.CriticalHits = skillStats.Sum(s => s.CriticalHits);
             merged.BackAttacks = skillStats.Sum(s => s.BackAttacks);
             merged.FrontAttacks = skillStats.Sum(s => s.FrontAttacks);
@@ -196,8 +201,9 @@ namespace Hawkeye.Engine.Services.Session
             merged.MultihitHits = skillStats.Sum(s => s.MultihitHits);
             merged.MultihitDamage = skillStats.Sum(s => s.MultihitDamage);
 
-            merged.MinHit = skillStats.Min(s => s.MinHit);
-            merged.MaxHit = skillStats.Max(s => s.MaxHit);
+            var withHits = skillStats.Any(s => s.HitCount > 0) ? skillStats.Where(s => s.HitCount > 0).ToList() : skillStats;   // real hits first (v0.2.74)
+            merged.MinHit = withHits.Min(s => s.MinHit);
+            merged.MaxHit = withHits.Max(s => s.MaxHit);
 
             merged.DamagePerSecond = merged.TotalDamage / duration;
 
@@ -216,7 +222,11 @@ namespace Hawkeye.Engine.Services.Session
             double duration,
             long sessionTotalDamage)
         {
+            // Real hits and damage-over-time ticks apart (v0.2.74): hits, rates, min, max and average are over real
+            // hits only; a skill that only ticks shows its ticks' min and max.
             var nonDot = group.Where(h => !h.IsDot).ToList();
+            var ticks = group.Where(h => h.IsDot).ToList();
+            var forMinMax = nonDot.Count > 0 ? nonDot : ticks;
             var totalDamage = group.Sum(h => h.Damage);
             var first = group.First();
 
@@ -229,7 +239,9 @@ namespace Hawkeye.Engine.Services.Session
 
                 IsDot = group.All(h => h.IsDot),
                 TotalDamage = totalDamage,
-                HitCount = group.Count(),
+                HitCount = nonDot.Count,
+                TickCount = ticks.Count,
+                TickDamage = ticks.Sum(h => h.Damage),
 
                 CriticalHits = nonDot.Count(h => h.IsCritical),
                 BackAttacks = nonDot.Count(h => h.IsBackAttack),
@@ -240,8 +252,8 @@ namespace Hawkeye.Engine.Services.Session
                 MultihitHits = group.Count(h => h.MultihitCunt > 0),
                 MultihitDamage = group.Sum(h => (long)h.MultihitDamage),
 
-                MinHit = group.Min(h => h.Damage),
-                MaxHit = group.Max(h => h.Damage),
+                MinHit = forMinMax.Min(h => h.Damage),
+                MaxHit = forMinMax.Max(h => h.Damage),
 
                 IsClassSkill = group.Any(r => r.CharacterClass.Id > 10),
 

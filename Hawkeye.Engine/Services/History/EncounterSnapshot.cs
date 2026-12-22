@@ -37,6 +37,8 @@ namespace Hawkeye.Engine.Services.History
         public double ActiveSeconds { get; set; }
 
         public int Hits { get; set; }
+        /// <summary>Damage-over-time ticks, all skills (v0.2.74); never in <see cref="Hits"/>.</summary>
+        public int Ticks { get; set; }
         public int Critical { get; set; }
         public int Perfect { get; set; }
         public int Double { get; set; }
@@ -57,7 +59,10 @@ namespace Hawkeye.Engine.Services.History
         public bool[] Spec { get; set; } = [];
         /// <summary>Your level of this skill during the fight (from the game's skill list); 0 = not known (others, or before v0.2.34).</summary>
         public int Level { get; set; }
+        /// <summary>Real hits; damage-over-time ticks are in <see cref="Ticks"/> since v0.2.74 (fights saved before: in here).</summary>
         public int Hits { get; set; }
+        public int Ticks { get; set; }
+        public long TickDamage { get; set; }
         public int Critical { get; set; }
         public int Perfect { get; set; }
         public int Double { get; set; }
@@ -71,6 +76,8 @@ namespace Hawkeye.Engine.Services.History
         public double Dps { get; set; }
         public double SharePercent { get; set; }
 
-        [JsonIgnore] public double Average => Hits > 0 ? (double)TotalDamage / Hits : 0;
+        /// <summary>Per real hit, ticks left out; a skill that only ticks: per tick.</summary>
+        [JsonIgnore] public double Average => Hits > 0 ? (double)(TotalDamage - TickDamage) / Hits
+                                            : Ticks > 0 ? (double)TickDamage / Ticks : 0;
     }
 }

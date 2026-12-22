@@ -132,7 +132,12 @@ namespace Hawkeye.Engine.PacketProcessing.Processors
             var unknownVarInt = reader.ReadVarInt(); // unknown
             var damage = reader.ReadVarInt();
 
-            if ((mask & 0x0F) == 4) reader.ReadVarInt();
+            // No extra varint after the damage for switch 4 (v0.2.74). It used to be read here; for a plain switch-4 hit
+            // it is only the first of two tail bytes, nothing after it is read, so no harm. But a switch-4 multi-hit
+            // (mask 0x24) has its extra-hit count right there: reading it as the "extra" made the next byte the count, the
+            // read ran off the end and the whole hit was thrown away (the "Error processing packet for opcode 0x3804" in
+            // every log). On a 113 s boss fight (2026-12-22, 62,688,662 HP) that was 34 hits and 1.3% of the damage
+            // dropped; with it read right, the hits plus ticks come to 100.3% of the HP the boss lost.
 
             int extraHitsCount = 0;
             List<int> multihitDamageList = new List<int>();

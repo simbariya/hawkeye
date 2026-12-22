@@ -21,6 +21,7 @@ namespace Hawkeye.App.Services.Windowing
         private readonly ISettingsService settings;
         private readonly ITimedEventTracker cooldowns;
         private readonly ITimedEventTracker buffs;
+        private readonly SkillCharges charges;
         private readonly Dictionary<int, TrackerIconWindow> icons = new();
         private Window? settingsWindow;
 
@@ -76,8 +77,10 @@ namespace Hawkeye.App.Services.Windowing
             ISettingsService settings,
             CombatSessionManager sessions,
             [FromKeyedServices(TimerKeys.Cooldowns)] ITimedEventTracker cooldowns,
-            [FromKeyedServices(TimerKeys.Buffs)] ITimedEventTracker buffs)
+            [FromKeyedServices(TimerKeys.Buffs)] ITimedEventTracker buffs,
+            SkillCharges charges)
         {
+            this.charges = charges;
             this.services = services;
             this.settings = settings;
             this.sessions = sessions;
@@ -105,11 +108,12 @@ namespace Hawkeye.App.Services.Windowing
 
         /// <summary>
         /// By default the icons only show during a boss or dummy fight (owner, 2026-11-21). They always show
-        /// while Settings is open (to place them) and when "Always show" is on.
+        /// while Settings is open (to place them) and when "Always show" is on for the character you are on (v0.2.74).
         /// </summary>
         private void UpdateIconVisibility()
         {
-            bool show = Editing(EditArea.Tracker) || settings.Current.TrackerAlwaysVisible || sessions.IsInBossFight(DateTime.Now);
+            var s = settings.Current;
+            bool show = Editing(EditArea.Tracker) || s.AlwaysShowFor(s.TrackerCharacter) || sessions.IsInBossFight(DateTime.Now);
             iconsShown = show;
             var nowUtc = DateTime.UtcNow;
             foreach (var icon in icons.Values)
@@ -283,6 +287,12 @@ namespace Hawkeye.App.Services.Windowing
             for (int i = 0; i < tracked.Count; i++)
             {
                 var skill = GameDataProvider.Instance.GetSkillOrDefault(tracked[i].SkillId);
+                // A skill with charges (v0.2.74) previews its charges: two used, the first on its way back.
+                if (tracked[i].Mode == TrackMode.Cooldown && (charges.Has(tracked[i].SkillId) || SkillCharges.KnownMax(tracked[i].SkillId, null) is not null))
+                {
+                    charges.Preview(tracked[i].SkillId, SkillCharges.KnownMax(tracked[i].SkillId, null) ?? 2, TimeSpan.FromSeconds(4 + i * 3));
+                    continue;
+                }
                 var timers = tracked[i].Mode == TrackMode.Buff ? buffs : cooldowns;
                 timers.Register(new TimedEvent
                 {
@@ -322,7 +332,7 @@ namespace Hawkeye.App.Services.Windowing
                 var id = wanted[slot];
                 if (icons.ContainsKey(id)) continue;
 
-                var icon = new TrackerIconWindow(id, slot, character, settings, cooldowns, buffs);
+                var icon = new TrackerIconWindow(id, slot, character, settings, cooldowns, buffs, charges);
                 icons[id] = icon;
                 icon.Show();
                 icon.SetEditMode(Editing(EditArea.Tracker));

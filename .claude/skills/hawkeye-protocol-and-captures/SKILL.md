@@ -63,11 +63,21 @@ it. Everything marked "unknown" in the code is genuinely unknown. Verify, never 
 switch 4..7, `0x20` = has multi-hit list), `varint ?`, `varint actor`, `u32 skillCode`, `u8 ?`,
 `varint damageType` (3 = critical), special block (switch 4: 8 bytes; else `u8 flags` (1 back,
 2 parry, 4 perfect, 8 double), `u8 ?`, `u8 direction` (1 back, 2 front), then 8 bytes), `varint ?`,
-`varint damage`, (switch 4: one more varint), (mask `0x20`: `varint count` then that many varint
-hit amounts).
-Open problem: ~80,000 of these failed to parse in 17 days of the old meter's logs ("Need N bytes
-but only N remain"). Suspect the special block's length or the switch rules. Every failure is a
-lost hit. First step: capture a dummy fight and count failures against hits seen in game.
+`varint damage`, (mask `0x20`: `varint count` then that many varint hit amounts), then 2 tail bytes
+not read. `damage` already includes the extra hits (proven 2026-12-22 on a 62,688,662 HP boss: hits
++ ticks = 100.3% of the HP lost; adding the extras would make 124.7%). damageType is 2 or 3 only;
+a crit (3) is about 2x a normal hit, the double flag (8) about 2x again.
+Fixed in v0.2.74: until then switch 4 read "one more varint" after the damage. For a plain switch-4
+hit that is just the first tail byte, but in a switch-4 multi-hit (mask `0x24`) it is the extra-hit
+count, so the list was read from the wrong byte, ran off the end and the whole hit was lost: the
+"Error processing packet for opcode 0x3804" in every log, about 4% of all players' class-skill
+damage on the night of 12-21/22. Mask 0 messages (no damage) are refused on purpose. Still open:
+a PvP Poach hit with mask `0x36` whose special block does not fit (DebuffsPotionsPopUpTests).
+
+**DoT ticks `0x3805`** (`DotDamagePacketProcessor`): `varint target`, `u8 effect` (bit 2 = damage),
+`varint actor`, `varint ?`, `u32 skill*100 + n` (Drill Dart's tick is 1405000022), `varint damage`,
+then the skill that put it on. Since v0.2.74 a skill's ticks are counted apart from its hits
+(`SkillStats.TickCount`); before, they counted as hits and watered down every rate.
 
 **Cooldowns `0x3847`**: `u8 count`, then per entry `u32 skillId`, `varint msLeft`. `msLeft = 0`
 clears the timer (reset).
@@ -88,6 +98,12 @@ Item use also sends 0x5613 (healing) / 0x5616 (life) `[u32 item][u32 key]` and a
 
 **Cast `0x3802`**: `varint source`, `u8 mask`, `u32 skillId`, `u8 ?`, optional fields by mask,
 target block, `varint ?`, `u8 ?`, optional varint, `varint cooldownMs`, optional autoload fields.
+**Charges** (v0.2.74, `SkillCharges`): a skill with charges sends `cooldownMs = 0` with mask bit `0x08`; after
+the cooldown come `u8 chargesLeft` (mask `0x04`; missing = 0 left) and `varint msToNextCharge` (mask `0x08`).
+Charges return one after another, each the full recharge. Focused Block 19350030 at level 16 (2026-12-22): from full
+"1 left, 9050"; 1.1 s later "0 left, 7950". Seen on ~20 skills of every class (Judgment 12241350 from full "4 left",
+Healing Light 17100140 "2 left", Marking Shot 14090340 "1 left"). The `varint ?` before the cooldown is 10000 on
+Focused Block (base recharge?) and on potions; not used. Until v0.2.74 these casts took the potion branch and were lost.
 
 **Skill ids**: packets carry variant ids (`14010001`, `14010030`...). `SkillRepository.NormalizeSkillCode`
 maps them to the base id the picker shows (`14010000` Deadshot). Ranger ids start `14`.
@@ -328,6 +344,11 @@ Owner gathering Odyle for the weekly Abyss quest and calling out the count (14, 
   earlier candidates 0x5641 / 0x8D5C / 0x5643 (12-18 01:07, 14:06:29) are something else. **The main's 16 = recipe
   31070001, account wide** (v0.2.73, proven 12-18 16:15:15: 1 made, 1 in the account's slot, 0 in the character's; in
   the first 0x8D8F list).
+- **Bound Kinah gained today = 0xFFA7** (v0.2.74, proven 2026-12-19: the owner read 147603/1m off the game's
+  tracker and the message read 147603 at 16:27:41; "it is now at 170113" and it read 170113 at 16:29:22). 16 bytes
+  after the opcode: `[u64 total][u64 unix ms of the gain]`. Sent at each gain only (not at login), about once a second
+  while farming; per character (starts again from a few hundred on each character farmed). The cap is 1,000,000.
+  The value was found as u64 LE in the decoded messages (S2Scan `*` dump, then grep), not in the raw log: compressed.
 - Other counters: 230111000 and 230210900 tick every minute online (play time?), 301100300 too; not used.
 - Whether every character and faction uses the same quest id: the owner's alts (same account) do. Not checked: the other
   faction.
@@ -418,3 +439,6 @@ screenshots of the Emergency and Weekly tabs; "you only get reward with full car
 - 2026-12-18: purchase limits 0x568E / 0x568F / 0x568C; Buy Odyle = limit 100339 (proven).
 - 2026-12-18: morphs 0x8D87 / 0x8D8B / 0x8D8F; Morph Odyle = recipe 31070002 weekly count (proven).
 - 2026-12-18: the account's 16 Odyle: limit 100340 and recipe 31070001 (account's slot of 0x8D8B) (proven).
+- 2026-12-19: bound Kinah gained today = 0xFFA7 (proven).
+- 2026-12-22: 0x3804 switch-4 multi-hits (mask 0x24) read right; damage includes the extra hits (proven by boss HP).
+- 2026-12-22: 0x3802 charge skills: charges left + time to next charge (proven on Focused Block).

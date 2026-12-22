@@ -214,6 +214,17 @@
     font-size: 11px;
 }
 
+/* A skill's damage-over-time ticks, kept out of HIT (v0.2.74). Pushed right like the level; the level follows it. */
+.hd-ticks {
+    position: relative;
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding: 0 6px;
+    color: var(--dim);
+    font-size: 11px;
+}
+    .hd-ticks + .hd-level { margin-left: 0; }
+
 /* ---------- per-look touches (palette comes from the theme-* variables in hawkeye.css) ---------- */
 .hd-hero { display: none; }
 

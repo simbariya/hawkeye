@@ -220,6 +220,27 @@ namespace Hawkeye.Engine.Services.Odyle
             OnQuestUpdate(limits);
         }
 
+        // The last bound Kinah percent passed on, per character and game day (v0.2.74).
+        private readonly Dictionary<string, (int Percent, DateTime Day)> kinahSent = new();
+
+        /// <summary>
+        /// Bound Kinah gained today (0xFFA7, v0.2.74): the character you are on. The game sends it at every gain (once a
+        /// second while farming), so it is passed on to the checklist only when its whole percent moves, at the first
+        /// reading of the day, and at the cap: the checklist then saves about a hundred times a day, not thousands.
+        /// </summary>
+        public void OnBoundKinah(long total, DateTime atUtc)
+        {
+            var name = entities.CurrentUserName ?? "";
+            int percent = BoundKinahParser.Percent(total);
+            var day = ChecklistResets.DailyStart(atUtc);
+            lock (gate)
+            {
+                if (kinahSent.TryGetValue(name, out var last) && last.Day == day && last.Percent == percent) return;
+                kinahSent[name] = (percent, day);
+            }
+            OnGameCounters([new QuestProgress(ChecklistActivities.Quests.BoundKinah, (int)total, 0, atUtc)]);
+        }
+
         /// <summary>A quest counter moved (0x5684, e.g. an Odyle gathered): the character you are on.</summary>
         public void OnQuestUpdate(IReadOnlyList<QuestProgress> quests)
         {

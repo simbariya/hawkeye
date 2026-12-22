@@ -34,6 +34,7 @@ namespace Hawkeye.App.Services.Streaming
         private readonly OverlayManager overlays;
         private readonly ITimedEventTracker cooldowns;
         private readonly ITimedEventTracker buffs;
+        private readonly SkillCharges charges;
         private readonly ILogger<StreamServer> logger;
         private readonly Hawkeye.Engine.Services.Pvp.PvpTracker pvp;
         private readonly Hawkeye.Engine.Services.Arena.ArenaTracker arena;
@@ -88,8 +89,10 @@ namespace Hawkeye.App.Services.Streaming
             [FromKeyedServices(TimerKeys.Buffs)] ITimedEventTracker buffs,
             Hawkeye.Engine.Services.Pvp.PvpTracker pvp,
             Hawkeye.Engine.Services.Arena.ArenaTracker arena,
-            ILogger<StreamServer> logger)
+            ILogger<StreamServer> logger,
+            SkillCharges charges)
         {
+            this.charges = charges;
             this.pvp = pvp;
             this.arena = arena;
             this.settings = settings;
@@ -302,6 +305,7 @@ namespace Hawkeye.App.Services.Streaming
                         var mode = tracked?.Mode ?? TrackMode.Cooldown;
                         var skill = GameDataProvider.Instance.GetSkillOrDefault(w.SkillId);
                         var timerState = (mode == TrackMode.Buff ? buffs : cooldowns).Get(unchecked((uint)w.SkillId));
+                        var charged = mode == TrackMode.Cooldown ? charges.Get(w.SkillId) : null;
                         return new
                         {
                             id = w.SkillId,
@@ -313,6 +317,14 @@ namespace Hawkeye.App.Services.Streaming
                             size = w.IconSize,
                             leftMs = timerState is null ? 0 : timerState.TimeLeft.TotalMilliseconds,
                             totalMs = timerState is null ? 0 : timerState.Duration.TotalMilliseconds,
+                            // A skill with charges (v0.2.74): pips along the bottom, as on the tracker icon.
+                            charges = charged is { } c ? new
+                            {
+                                max = c.Max,
+                                have = c.Available,
+                                nextMs = c.NextIn.TotalMilliseconds,
+                                rechargeMs = c.Recharge.TotalMilliseconds,
+                            } : null,
                         };
                     }).ToArray(),
                 };

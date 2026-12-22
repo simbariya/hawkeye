@@ -3,6 +3,69 @@
 Add a new top entry for every batch of changes. Do not edit past entries except to correct a factual
 error. Format and rules: `hawkeye-docs-and-writing` section 3.
 
+## v0.2.74 (2026-12-22)
+
+Fixed:
+- **About 4% of damage was lost, for every class** (owner: "check for other skills that might be wrong also"). A
+  multi-hit sent in the damage message's short form (mask 0x24) was read from the wrong byte and thrown away: the
+  "Error processing packet for opcode 0x3804" in every log. On the night of 12-21/22 that was 3.4% of the owner's
+  class-skill damage, 3.7% of the other ranger's in the group and 4% of everyone's, Deadshot and Drill Dart the most.
+  Read right now: on a 113 s boss fight the hits and ticks come to 100.3% of the 62,688,662 HP the boss lost (98.7%
+  before).
+- **Damage-over-time ticks no longer count as hits** (owner: "we do similar damage, but the dps meter counts for drill
+  dart his is triple of mine"; "fix that cuz it makes inaccurate ... check that crit rate is correct too"). The other
+  ranger's Drill Dart showed 157 hits: 69 hits and 88 ticks of about 600. Crits were counted on hits only but divided by hits and
+  ticks, so every skill with ticks showed a crit rate (and perfect, double, multi-hit, front, back rates) far too low:
+  the owner's Griffon Arrow 23.9% for a real 52.7%, the other ranger's Drill Dart 25.4% for 55.3%. Hits, rates, min,
+  max and average are now over real hits; the ticks keep their damage and show as "+N ticks" by the skill in combat
+  analysis (and "+ N ticks" by Total Hits). The per-player crit rate already left ticks out. Fights saved before keep
+  their old numbers.
+Checked: the crit flag itself is right (damage type 3; a crit is about 2x a normal hit on Drill Dart and Griffon Arrow,
+the double flag about 2x again); the meter's damage already includes multi-hits' extra hits (adding them would make
+124.7% of the boss's HP). The other ranger's Drill Dart puts a damage-over-time on the boss every time and the owner's
+did not once that night (it did on 12-18): the game does not say why.
+- **Skills with charges count down on the tracker, with their uses left** (owner, on the brawler: "when tracking focused
+  block, i want to see how many uses there is left as there are max 3 uses, and if lvl 20, and needs to track cooldown
+  of each use as well intuitively"). Such a skill's cast message has no cooldown (0): it was taken for a potion and
+  dropped, so the icon never moved. Its cast says instead how many charges are left and when the next one comes back;
+  charges come back one after another, each taking the full recharge (Focused Block at level 16: 2 charges, 9,050 ms
+  each, in the 12-22 recording). About 20 skills in every class work this way (Judgment 5 charges, Healing Light 3,
+  Marking Shot 2, Ruinous Blow...). The icon now shows one square pip per charge along the bottom: lit for each use
+  you have, the one coming back filling from the left, the seconds to it in the middle. With some left the icon stays
+  bright under a light sweep; at none it takes the normal cooldown look. Each charge back flashes orange; the ready
+  sound plays when it is usable again. The max is learned from the casts, and Focused Block has 3 at level 20 (from
+  the game's skill list). The stream page shows the same pips.
+
+Changed:
+- **Skill tracker: Always show is per character** (owner: "can the always show skill tracker be also per alt so i have
+  it always on for some chars and not for others?"). The switch in Settings > Skill tracker now reads "Always show on"
+  the character you are on, and sets it for that character only (`TrackerAlwaysShowFor`). A character never set
+  follows the one switch of before, so nothing changes until you flip it on a character.
+- **A buff looks different from a cooldown** (owner: "Can cd and buff be somehow distinguished so i dont get confused
+  which one im tracking is a cd and which one a buff. But still needs to be stylish"). Corners stay square. A buff
+  icon now always wears a cut corner, top right (green, yellow in the last 3 seconds, red when down), and its time
+  left runs round the frame clockwise from 12 o'clock over a faint track, in place of the thin bar along the bottom.
+  A cooldown is as before: plain frame, dark clock sweep inside. The skill list in Settings and the stream page show
+  the same marks.
+- **Kinah 1M is read from the game and shown as a percent** (owner: "there is an actual tracker in game for 1mil bound
+  kinah daily gain limit ... think we can make that automatic also showing the % instead of the tickbox?"). The game
+  sends the bound Kinah gained today at each gain (message 0xFFA7: the total and the time); it read 147,603 at
+  16:27:41 and 170,113 at 16:29:22, as the owner read those numbers off the game. One count per character (it starts
+  again from a few hundred on each character farmed). The box shows the whole percent of the 1 million cap (17%); a
+  click fills it, a right click clears it. It is passed on only when its percent moves, so the checklist saves about
+  a hundred times a day, not at every gain. In the history it still counts as one box, done at the cap, and the ticks
+  from before are the full million, so past days score as they did.
+Checked: the parser on the real 13:09:30 (303, the day's first) and 16:29:22 (170,113) messages; all 527 of 0xFFA7
+recorded on 12-18 and 12-19 have the layout, each total at or above the last on the same character; 275 tests pass
+(one new for Always show per character, kept across a restart; three for hits, ticks and the 0x24 multi-hit, on the
+real messages; five for charges, on real Focused Block casts); the tracker icons rendered in every cooldown, buff
+and charge state with real skill icons (no game), and the stream page and Settings list in headless Edge.
+The game's count does start over at the daily reset: on 12-21 the main's first reading was 408 at 12:14, after
+170,113 and more on 12-19. The packaged build smoke-started next to the owner's copy (locked, read the main's Kinah,
+no errors).
+Not checked: the icons and the Always show switch in the running app with the game; the box moving on screen; the
+game sends nothing at login, so a character shows its count only after its first gain of the day while Hawkeye runs.
+
 ## v0.2.73 (2026-12-18)
 
 Fixed:

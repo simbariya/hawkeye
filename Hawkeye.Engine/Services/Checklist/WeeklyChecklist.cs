@@ -64,6 +64,11 @@ namespace Hawkeye.Engine.Services.Checklist
             /// into 30 (<see cref="MigrateCollectLocked"/>).
             /// </summary>
             public bool CollectCounts { get; set; }
+            /// <summary>
+            /// Kinah counts to 1 million (v0.2.74); before, it was a tick (1 = done). Set once the old ticks were turned
+            /// into the full count (<see cref="MigrateKinahLocked"/>).
+            /// </summary>
+            public bool KinahCounts { get; set; }
         }
 
         private const int HistoryDays = 400;
@@ -96,6 +101,20 @@ namespace Hawkeye.Engine.Services.Checklist
             data.History ??= new();
             if (data.History.Count == 0) SeedHistoryLocked();
             if (!data.CollectCounts) MigrateCollectLocked();
+            if (!data.KinahCounts) MigrateKinahLocked();
+        }
+
+        /// <summary>A Kinah tick (1, done) saved before v0.2.74 is the full million now, so past days still score as done.</summary>
+        private void MigrateKinahLocked()
+        {
+            const string suffix = ":kinah";
+            foreach (var m in data.Marks.Where(kv => kv.Key.EndsWith(suffix, StringComparison.Ordinal) && kv.Value.Value == 1).Select(kv => kv.Value))
+                m.Value = BoundKinahParser.DailyCap;
+            foreach (var day in data.History.Values)
+                foreach (var k in day.Values.Keys.Where(k => k.EndsWith(suffix, StringComparison.Ordinal) && day.Values[k] == 1).ToList())
+                    day.Values[k] = BoundKinahParser.DailyCap;
+            data.KinahCounts = true;
+            if (data.Marks.Count > 0 || data.History.Count > 0) QueueSave();
         }
 
         /// <summary>A Collect Odyle tick (1, done) saved before v0.2.65 is the full 30 now, so past weeks still score as done.</summary>
@@ -437,7 +456,10 @@ namespace Hawkeye.Engine.Services.Checklist
             {
                 if (data.Characters.FirstOrDefault(x => x.Id == character) is not { } c) return;
                 var now = UtcNow();
-                int next = Math.Clamp(ValueLocked(c, a, now) + delta, 0, a.GoalFor(IsMainLocked(c)));
+                int goal = a.GoalFor(IsMainLocked(c));
+                // A percent column (Kinah, v0.2.74): a click fills it, a right click clears it.
+                if (a.Percent) delta = delta > 0 ? goal : -goal;
+                int next = Math.Clamp(ValueLocked(c, a, now) + delta, 0, goal);
                 data.Marks[Key(c, a)] = new ChecklistMark { Value = next, At = now };
                 TodayLocked(now).Values[Key(c, a)] = next;
                 QueueSave();

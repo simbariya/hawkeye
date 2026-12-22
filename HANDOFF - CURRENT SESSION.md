@@ -687,4 +687,33 @@ resumed from here. The CHECKPOINT block at the END is the live state; everything
   A main whose own 4 was saved by 0.2.72 has it seeded from the column (`SeedOwnLocked`). Built
   `release\0.2.73-github` (full + small zips), smoke OK (locked, no new errors; the 0x3804 damage parse errors are in
   every log today, 0.2.71 included). The owner runs `release\0.2.72-github-b\full` (pid 41372): never delete it.
-  Not committed: commit, push and the GitHub release wait for the owner's word.
+  Owner said "yep push it": committed a83fe9c, pushed (0e40ae6..a83fe9c), GitHub release v0.2.73 published with both
+  zips (latest; notes cover everything since 0.2.68, the last release). OPEN: the main's Buy/Morph moving live.
+- 2026-12-19: the owner runs 0.2.73 (`release\0.2.73-github\full`, pid 43804, started 12-18 23:43). Its log shows the
+  account counts read on the main (-100340 = 3, -31070001 = 16). v0.2.74: Kinah 1M from the game as a percent:
+  0xFFA7 = bound Kinah gained today (owner read 147603 then 170113 off the game; the message matched both). Goal
+  1,000,000, `Percent` flag (box shows %, click fills, right click clears, history one box), old ticks migrated.
+  266 tests. Commit, push and release wait for the owner's word.
+- 2026-12-21: owner asked for Always show per character and a buff look apart from cooldowns ("still needs to be
+  stylish"). Folded into the unreleased 0.2.74: `TrackerAlwaysShowFor` + `AlwaysShowFor` (unset follows the old
+  switch); buffs get a cut corner top right and a drain round the frame (square corners kept, house rule). Rendered
+  with a scratch harness (TrackerIconWindow content to PNG, real icons from the running copy's IconCache) and the
+  stream page in headless Edge. 267 tests. Commit, push and release still wait for the owner's word.
+  The owner now runs the FIRST 0.2.74 build (`release\0.2.74-github\full`, pid 44144, started 12-19 16:39): never
+  delete it. The new build is `release\0.2.74-github-b` (full + small zips); its smoke run (12:13:58 to 12:14:3x,
+  log `hawkeye-20261221_001.txt`, 0 errors) saved the meter's WindowHeight as 96 over the owner's 135, so settings.json
+  was put back from the backup taken just before (identical after). Smoke runs write settings.json: always back it up
+  and put it back. Kinah reset confirmed: the main read 408 at 12:14 on 12-21.
+- 2026-12-22: owner: another ranger's Drill Dart shows triple the owner's hits, "fix that ... check for other skills ... check
+  that crit rate is correct too". Found and fixed in the unreleased 0.2.74: (1) DoT ticks counted as skill hits while
+  crits were counted on hits only (Griffon Arrow 23.9% shown, 52.7% real); now `TickCount`/`TickDamage` apart.
+  (2) 0x3804 mask 0x24 multi-hits thrown away (the 0x3804 errors in every log), ~4% of all damage. Proven against
+  boss HP (0x8D00) on the 00:43 Solemn Valkan fight: 100.3% after, 98.7% before; damage includes extra hits. Crit
+  flag (type 3) checked by damage ratio. Scratch scripts: scan\hpcheck.py, scan\dd.py. 270 tests. Commit, push and
+  release still wait for the owner's word.
+- 2026-12-22 (later): owner, brawler: Focused Block should show uses left (max 3 at level 20) and each use's cooldown.
+  Found: charge skills' 0x3802 casts have cooldown 0 and were dropped as potions; they carry charges left + ms to the
+  next charge (layout in the protocol skill). New `SkillCharges` (Engine/Services/Timed), pips on the icon and the
+  stream page, 5 tests on the real casts (275). Applies to ~20 skills of every class. The owner's brawler is at
+  Focused Block level 16 (2 charges). The owner now runs `release\0.2.74-github-c` (started 12-22 01:12, not started
+  by Claude): never delete it; the next build goes in a new folder.

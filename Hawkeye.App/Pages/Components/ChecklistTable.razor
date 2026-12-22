@@ -66,7 +66,7 @@ else
                     int v = Math.Min(Checklist.Value(c.Id, a), goal);
                     <button type="button" class="ck-box @State(a, v, goal)" title="@BoxTip(a, v, goal, ChecklistActivities.FromGame(a) ? Checklist.Mark(c.Id, a) : null)"
                             @onclick="() => Checklist.Step(c.Id, a.Id, 1)"
-                            @oncontextmenu="() => Checklist.Step(c.Id, a.Id, -1)" @oncontextmenu:preventDefault="true">@BoxText(v, goal)</button>
+                            @oncontextmenu="() => Checklist.Step(c.Id, a.Id, -1)" @oncontextmenu:preventDefault="true">@BoxText(a, v, goal)</button>
                 }
                 @{ var nm = Checklist.Nightmare(c.Id); }
                 <button type="button" class="ck-box ck-nm @(nm.Known ? nm.Count >= NightmareTickets.Cap ? "is-full" : nm.Count >= NightmareTickets.Cap - NightmareTickets.PerDay ? "is-near" : "" : "is-unknown")"
@@ -142,7 +142,9 @@ else
     private static string State(ChecklistActivity a, int v, int goal) =>
         v >= goal ? "is-done" : a.MilestoneAt(v) > 0 ? "is-milestone" : v > 0 ? "is-part" : "";
 
-    private static string BoxText(int v, int goal) => goal == 1 ? (v >= 1 ? "✓" : "") : $"{v}/{goal}";
+    // A percent column (Kinah, v0.2.74): the whole percent, empty until something is gained.
+    private static string BoxText(ChecklistActivity a, int v, int goal) =>
+        a.Percent ? (v > 0 ? $"{(int)(100L * v / goal)}%" : "") : goal == 1 ? (v >= 1 ? "✓" : "") : $"{v}/{goal}";
 
     private static string ResetText(ChecklistReset r) => r switch
     {
@@ -161,6 +163,8 @@ else
         string source = !ChecklistActivities.FromGame(a) ? ""
             : mark is { FromGame: true } ? $". From the game, {mark.At.ToLocalTime().ToString("ddd HH:mm", CultureInfo.InvariantCulture)}"
             : ". Filled in from the game";
+        if (a.Percent)
+            return $"{a.Tip}: {v.ToString("N0", CultureInfo.InvariantCulture)} of {goal.ToString("N0", CultureInfo.InvariantCulture)} ({(int)(100L * v / goal)}%){source}. Click to fill, right click to clear";
         return $"{a.Tip}: {v} of {goal}{next}{source}. Click +1, right click -1";
     }
 

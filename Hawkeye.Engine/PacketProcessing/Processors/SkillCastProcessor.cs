@@ -37,6 +37,27 @@ namespace Hawkeye.Engine.PacketProcessing.Processors
 
             if ((mask & MaskHasUnknown02) != 0) r.ReadVarInt(); //unknown
             var cooldownMilliseconds = r.ReadVarInt();
+
+            // A skill with charges (v0.2.74): cooldown 0, then the charges left after this cast (missing = 0) and the time
+            // until the next one comes back. Checked on Focused Block in the 2026-12-22 recording (see SkillCharges).
+            if (cooldownMilliseconds < 1 && (mask & MaskHasAutoloadTime) != 0)
+            {
+                int left = (mask & MaskHasAutoloadCount) != 0 ? r.ReadU8() : 0;
+                int nextMs = (int)r.ReadVarInt();
+                var charged = gameData.GetSkillOrDefault((int)skillId);
+                sessionManager.RegisterSkillCastEvent(new SkillCastEvent
+                {
+                    Name = charged.Name,
+                    IconUrl = charged.Icon,
+                    SkillId = charged.Id,
+                    EntityId = (int)sourceId,
+                    Cd = TimeSpan.Zero,
+                    ChargesLeft = left,
+                    NextCharge = TimeSpan.FromMilliseconds(nextMs),
+                });
+                return;
+            }
+
             if (cooldownMilliseconds < 1)
             {
                 // A potion: no cooldown in the message, the length is known (v0.2.38). Starts the timer for every

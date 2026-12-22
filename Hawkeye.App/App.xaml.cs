@@ -71,6 +71,7 @@ namespace Hawkeye.App
                     services.AddSingleton(sp => new Hawkeye.Engine.Services.Skills.SkillLevels(
                         Hawkeye.Engine.Services.Skills.SkillLevels.DefaultFilePath,
                         sp.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>().CreateLogger("Hawkeye.Skills")));
+                    services.AddSingleton(sp => new SkillCharges(sp.GetService<Hawkeye.Engine.Services.Skills.SkillLevels>()));
                     services.AddSingleton<Hawkeye.Engine.Services.Theostone.TheostoneAlerts>();
                     services.AddSingleton<Hawkeye.Engine.Services.Pvp.PvpHistory>();
                     services.AddSingleton<Hawkeye.Engine.Services.Arena.ArenaHistory>();

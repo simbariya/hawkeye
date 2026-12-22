@@ -28,9 +28,10 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   `hawkeye-protocol-and-captures`.
 - **Files:** `Hawkeye.Engine/PacketProcessing/` (`PacketProcessor.cs`, `Routing/PacketOpcodes.cs`,
   `Processors/*.cs`, `Shared/PacketReader.cs`).
-- **Known weakness (inherited):** the old meter logged ~80,000 "Need N bytes but only N remain"
-  failures on the damage message (`0x3804`) over 17 days of the owner's logs. Every one is a hit the
-  meter never counted. Root cause not yet found; RATmeter v1.11.7 may already have fixed part of it.
+- **Damage message failures (inherited, fixed in v0.2.74):** the "Error processing packet for opcode 0x3804" in every
+  log were switch-4 multi-hits (mask `0x24`) read from the wrong byte and thrown away, about 4% of all class-skill
+  damage (3.4% of the owner's on 12-21/22, Deadshot and Drill Dart most). Read right since; a boss fight's hits + ticks
+  now come to 100.3% of the HP it lost. Layout in `hawkeye-protocol-and-captures`.
 
 ## 3. Combat sessions (who did how much to what)
 
@@ -60,6 +61,11 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   without its appear message (Hawkeye started next to it) gets its code back if its id is a known dummy, so the
   boss-only rule still opens the fight. Dummies keep their ids across days; bosses and trash do not, so only
   dummies are kept.
+- **Hits and ticks (v0.2.74):** a skill's damage-over-time ticks (0x3805) are counted apart from its hits
+  (`SkillStats.TickCount` / `TickDamage`, `EncounterSkill.Ticks`). Hits, every rate (crit, perfect, double, multi,
+  front, back, parry), min, max and average are over real hits only; ticks stay in the damage. Before, ticks counted
+  as hits while crits were counted on hits only, so a tick skill showed too many hits and too low a crit rate (the
+  owner's Griffon Arrow showed 23.9% crit, really 52.7%). Fights saved before v0.2.74 keep their old numbers.
 - **Settings:** `DummyMode`, `DummyMinutes` (UI); file only: `BossOnlyCapture` (default true),
   `GroupSummonDamage` (true).
 - **Files:** `Hawkeye.Engine/Services/Session/` (`CombatSessionManager.cs`, `TargetEntry.cs`,
@@ -157,7 +163,10 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
 ## 6. Skill tracker
 
 - **Does:** one window per tracked skill (max 10). Cooldown or Buff mode per skill (states in the
-  changelog v0.1.0). Edit mode while Settings is open: dashed outline, CD/BUFF tag, draggable,
+  changelog v0.1.0 and the `TrackerIconWindow` summary). Since v0.2.74 a buff is told apart at a glance: a cut corner
+  top right (green / yellow ending / red down) and its time left as a line round the frame (`BuildDrain`, clockwise from
+  12 o'clock) in place of the bottom bar; a cooldown keeps the plain frame and clock sweep. Same marks on the stream
+  page (`stream.js drainPath`, `.corner`) and in the Settings list (`.hs-skill-icon.is-buff`). Edit mode while Settings is open: dashed outline, CD/BUFF tag, draggable,
   raised above everything. Otherwise click-through and never takes focus.
 - **Same-named skills (v0.2.70):** a few names belong to two skills of one class (Explosive Arrow 14230000 /
   14360000, Cold Snap 15080000 / 15730000, Fury 12210000 / 12780000); the game only ever sends one. Once the game's
@@ -169,6 +178,10 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
     skill casts (`0x3802`). 0 ms left clears the timer (cooldown reset).
   - Buffs: the buff messages (`0x382A`, `0x382B`) where you are the target OR the caster.
   - Both timer sets are `TimedEventTracker` instances, keyed `TimerKeys.Cooldowns` and `.Buffs`.
+  - Charges (v0.2.74): a skill with charges (cast with cooldown 0, charges left and time to the next) goes to
+    `Engine/Services/Timed/SkillCharges` instead, which works out the charges at any moment (they return one after
+    another). The max is learned from the casts (left + 1) and, for Focused Block, from the skill level (3 at 20).
+    The icon (cooldown mode) draws one square pip per charge along the bottom; the stream page gets `icons[].charges`.
 - **Knowing who you are** (v0.1.2): from the login/zone message, which is final. Only if Hawkeye
   missed it: a guess from two of your casts that each START a cooldown within 3 s (2 s until v0.2.52) (the cooldown
   list is also re-sent regularly, so a plain update proves nothing: I10). Until known, buffs for
@@ -197,9 +210,11 @@ Settings live in `%AppData%\Hawkeye\settings.json`, shape defined in
   you" never matches). Your Marking Shot buff is 10 s; other rangers' are 15 s.
 - **When the icons show:** by default only during a boss or dummy fight
   (`CombatSessionManager.IsInBossFight`: the shown fight is open, not a stopped dummy run, and was
-  hit in the last 15 s), plus always while Settings is open. `OverlayManager` checks 4 times a second
+  hit in the last 15 s), plus always while Settings is open, plus always when Always show is on for the character you
+  are on (`HawkeyeSettings.AlwaysShowFor(TrackerCharacter)`, per character since v0.2.74: `TrackerAlwaysShowFor`, a
+  character not in it follows `TrackerAlwaysVisible`). `OverlayManager` checks 4 times a second
   and hides or shows the icon windows (never taking focus). The timers keep running while hidden.
-- **Settings:** `TrackerEnabled`, `TrackerAlwaysVisible` (false), `TrackerIconSize` (24 to 96),
+- **Settings:** `TrackerEnabled`, `TrackerAlwaysVisible` (false), `TrackerAlwaysShowFor` (per character, v0.2.74), `TrackerIconSize` (24 to 96),
   `TrackedSkills[]` (`SkillId`, `Character`, `Mode`, `Active`, `Left`, `Top`), `TrackerCharacter`.
 - **Per character (v0.2.71;** owner: "per char layout for skill tracker ... when i switch to alts i dont see all the
   chosen skills on my ranger when im on a cleric"): each entry names its character; `HawkeyeSettings.TrackedFor` /
@@ -473,8 +488,8 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   into (`App.OnStartup`, `EntityTracker.CurrentUserNamed`), whose server is filled in when a list names them. Rows are
   dragged to a new place (HTML drag and drop, `Move`), hidden with the x (shown again from "Show hidden"), and one per
   server is starred as the main.
-- **Columns:** `ChecklistActivities.All` (all but Kinah, the commands, Morph, Buy and Corridor filled from
-  the game since v0.2.65; Daily Duty since v0.2.68): Ascension Trial 3 (from the game since v0.2.65; since v0.2.71 one
+- **Columns:** `ChecklistActivities.All` (all but the commands and Corridor filled from the game: most since
+  v0.2.65, Daily Duty since v0.2.68, Morph and Buy since v0.2.72, Kinah since v0.2.74): Ascension Trial 3 (from the game since v0.2.65; since v0.2.71 one
   count per server in MAIN ONLY, owner: "ascension trial became now server wide, so just need to do 3 times on the main"), Shugo event 9 (rewards at 3/6/9; from the game since
   v0.2.65), Transcendence 10
   (3/6/10; from the game), Field Bosses 5 (v0.2.71, for sync stones; from the game), Battlefield 3 wins (from the game), Daily Duty 5 (daily, per server; from the game since v0.2.68: `DailyDutyProcessor` reads the board 0x8D1C,
@@ -485,6 +500,11 @@ characters ... a manual tickbox exercise for now"; later "highlight if the manua
   supply requests daily and weekly (10 each, counted since v0.2.46; a tick before),
   Corridor Thursday and Saturday; plus Nightmare tickets (`NightmareTickets`: set by hand, then +2 per daily reset,
   at most 14; amber at 12, red at 14).
+- **Kinah 1M** (v0.2.74): bound Kinah gained today, 0xFFA7 `[u64 total][u64 ms]` at each gain (`BoundKinahParser`,
+  `BoundKinahProcessor` > `OdyleTracker.OnBoundKinah`, which passes it on only when its whole percent moves, per
+  character and game day) > quest id -1 (`Quests.BoundKinah`) > `OnGameQuests`. Goal 1,000,000 with
+  `ChecklistActivity.Percent`: the box shows the percent, a click fills it and a right click clears it (`Step`), and
+  `ChecklistHistory` scores it as one box done at the goal. Old ticks (1) became 1,000,000 once (`MigrateKinahLocked`).
 - **Counts:** click +1, right click -1, between 0 and the goal. Each count is saved with the time it was set and reads
   as 0 once its reset has passed (`ChecklistResets`: daily 07:00 UTC, weekly Wednesday 07:00 UTC, from community
   guides; not checked in game). Server-wide counts are one value per server id (`s:<server>:<activity>`).

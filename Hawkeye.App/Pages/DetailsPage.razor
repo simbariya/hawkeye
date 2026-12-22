@@ -70,7 +70,7 @@
         </div>
 
         <div class="hd-summary">
-            <div><span>Total Hits</span><b>@N(player.Hits)</b></div>
+            <div><span>Total Hits</span><b title="@(player.Ticks > 0 ? $"Damage-over-time ticks are not hits: {N(player.Ticks)} more of those" : "")">@N(player.Hits)@(player.Ticks > 0 ? $" + {N(player.Ticks)} ticks" : "")</b></div>
             <div><span>Share of the fight</span><b>@player.SharePercent.ToString("0.#", CultureInfo.InvariantCulture)%</b></div>
             <div><span>Critical Hits (Proportion)</span><b>@Prop(player.Critical, player.Hits)</b></div>
             <div><span>Perfect Hits (Proportion)</span><b>@Prop(player.Perfect, player.Hits)</b></div>
@@ -97,12 +97,17 @@
                         <i class="hd-bar" style="width:@Pct(s.TotalDamage, topSkill)%"></i>
                         @if (!string.IsNullOrEmpty(s.Icon)) { <img src="@s.Icon" alt="" /> } else { <em></em> }
                         <span class="hd-skill-name" title="@s.Name">@s.Name@(s.IsDot ? " (DoT)" : "")</span>
+                        @if (s.Ticks > 0 && s.Hits > 0)
+                        {
+                            @* v0.2.74: ticks are not hits, so they no longer swell HIT or water down the rates *@
+                            <span class="hd-ticks" title="@($"Plus {s.Ticks} damage-over-time ticks, {N(s.TickDamage)} damage (in the total, not in the hits or the rates)")">+@s.Ticks ticks</span>
+                        }
                         @if (s.Level > 0)
                         {
                             <span class="hd-level" title="Your level of this skill in this fight">Lv @s.Level</span>
                         }
                     </span>
-                    <span>@s.Hits</span>
+                    <span title="@(s.Hits == 0 && s.Ticks > 0 ? $"{s.Ticks} damage-over-time ticks" : "")">@(s.Hits == 0 && s.Ticks > 0 ? $"{s.Ticks}t" : s.Hits.ToString(CultureInfo.InvariantCulture))</span>
                     <span>@Rate(s.Critical, s.Hits)</span>
                     <span>@Rate(s.Perfect, s.Hits)</span>
                     <span>@Rate(s.Double, s.Hits)</span>

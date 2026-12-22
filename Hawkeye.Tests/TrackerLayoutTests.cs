@@ -87,4 +87,25 @@ public sealed class TrackerLayoutTests : IDisposable
 
         Assert.Equal("Cleric", new SettingsService(settingsPath).Current.TrackerCharacter);   // saved for the next start
     }
+
+    // v0.2.74 (owner, 2026-12-21: "can the always show skill tracker be also per alt so i have it always on for some
+    // chars and not for others?").
+    [Fact]
+    public void AlwaysShow_IsPerCharacter_AndOthersKeepTheOldSwitch()
+    {
+        var settings = new SettingsService(settingsPath);
+        settings.Update(s => s.TrackerAlwaysVisible = true);   // the one switch of before
+        Assert.True(settings.Current.AlwaysShowFor("Ranger"));
+        Assert.True(settings.Current.AlwaysShowFor(""));
+
+        settings.Update(s => s.TrackerAlwaysShowFor["Cleric"] = false);
+        Assert.False(settings.Current.AlwaysShowFor("Cleric"));
+        Assert.True(settings.Current.AlwaysShowFor("Ranger"));
+
+        settings.Update(s => { s.TrackerAlwaysVisible = false; s.TrackerAlwaysShowFor["Ranger"] = true; });
+        var reloaded = new SettingsService(settingsPath).Current;   // kept across a restart
+        Assert.True(reloaded.AlwaysShowFor("Ranger"));
+        Assert.False(reloaded.AlwaysShowFor("Cleric"));
+        Assert.False(reloaded.AlwaysShowFor("Sorcerer"));   // not set: the old switch, now off
+    }
 }

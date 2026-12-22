@@ -130,7 +130,7 @@ namespace Hawkeye.Engine.Services.Session
         public IReadOnlyCollection<PlayerStats> GetPlayerStats()
         {
             var activeSessions = playerSessions.Values
-                .Where(s => s.HitCount > 0)
+                .Where(s => s.HitCount > 0 || s.TotalDamage > 0)   // ticks alone count too (v0.2.74)
                 .ToList();
 
             if (activeSessions.Count == 0)

@@ -605,6 +605,62 @@ public class ChecklistTests : IDisposable
         Assert.Equal(2, c.Value(main, buy));                                                     // last week's own 4 no longer counts
     }
 
+    // Bound Kinah gained today (0xFFA7), 2026-12-19: the day's first gain on the main (13:09:30, 303) and the reading
+    // as the owner said "it is now at 170113" (16:29:22).
+    private const string Kinah303 = "16A7FF2F0100000000000065F56B8EA2010000";
+    private const string Kinah170113 = "16A7FF8198020000000000A2ED228FA2010000";
+
+    [Fact]
+    public void BoundKinah_IsReadFromTheGame_AsAPercentOfTheCap()
+    {
+        var first = BoundKinahParser.Parse(Convert.FromHexString(Kinah303))!.Value;
+        Assert.Equal(303, first.Total);
+        Assert.Equal(new DateTime(2026, 12, 19, 13, 9, 29, DateTimeKind.Utc), first.AtUtc.AddTicks(-(first.AtUtc.Ticks % TimeSpan.TicksPerSecond)));
+        var now17 = BoundKinahParser.Parse(Convert.FromHexString(Kinah170113))!.Value;
+        Assert.Equal(170_113, now17.Total);
+        Assert.Equal(17, BoundKinahParser.Percent(now17.Total));
+        Assert.Equal(100, BoundKinahParser.Percent(1_250_000));
+        Assert.Null(BoundKinahParser.Parse(Convert.FromHexString(Kinah303)[..^1]));               // cut short
+        Assert.Null(BoundKinahParser.Parse(Convert.FromHexString(ShopBought4)));
+
+        var kinah = ChecklistActivities.Find("kinah")!;
+        Assert.True(kinah.Percent);
+        Assert.True(ChecklistActivities.FromGame(kinah));
+        now = new DateTime(2026, 12, 19, 16, 30, 0, DateTimeKind.Utc);
+        var c = New();
+        c.OnGameQuests("Alpha", [new QuestProgress(ChecklistActivities.Quests.BoundKinah, (int)now17.Total, 0, now17.AtUtc)]);
+        var id = c.Characters.Single().Id;
+        Assert.Equal(170_113, c.Value(id, kinah));
+        Assert.True(c.Mark(id, kinah)!.FromGame);
+        c.Step(id, "kinah", 1);                                                                  // a click fills it
+        Assert.Equal(1_000_000, c.Value(id, kinah));
+        c.Step(id, "kinah", -1);                                                                 // a right click clears it
+        Assert.Equal(0, c.Value(id, kinah));
+        c.OnGameQuests("Alpha", [new QuestProgress(ChecklistActivities.Quests.BoundKinah, 2_000_000, 0, now)]);
+        Assert.Equal(1_000_000, c.Value(id, kinah));                                             // never above the cap
+        now = new DateTime(2026, 12, 20, 7, 0, 1, DateTimeKind.Utc);                             // the daily reset
+        Assert.Equal(0, c.Value(id, kinah));
+    }
+
+    [Fact]
+    public void AKinahTick_FromBefore_IsTheFullCap_AndScoresAsOneBox()
+    {
+        var id = Guid.NewGuid();
+        File.WriteAllText(path, $$"""
+            { "Characters": [ { "Id": "{{id}}", "Name": "Alpha", "Server": 1304 } ], "CollectCounts": true,
+              "Marks": { "c:{{id}}:kinah": { "Value": 1, "At": "2026-11-28T10:00:00Z" } },
+              "History": { "2026-11-28": { "Characters": [ { "Id": "{{id}}", "Name": "Alpha", "Server": 1304 } ], "Values": { "c:{{id}}:kinah": 1 } } } }
+            """);
+        var c = New();
+        Assert.Equal(1_000_000, c.Value(id, ChecklistActivities.Find("kinah")!));
+        c.FlushAsync().Wait();
+        Assert.Contains("1000000", File.ReadAllText(path));
+        var days = System.Text.Json.JsonSerializer.Deserialize<WeeklyChecklist.Data>(File.ReadAllText(path))!.History;
+        var day = ChecklistHistory.Weeks(days, now, 1).Single().Days.Single(d => d.Known && d.Daily.Goal > 0);
+        var kinahOnly = day.Characters.Single().Daily;
+        Assert.Equal(1, kinahOnly.Done);                                                        // one box, done
+    }
+
     [Fact]
     public void TheShugoEvent_FollowsTheGame()
     {

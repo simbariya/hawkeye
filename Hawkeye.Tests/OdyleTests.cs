@@ -106,6 +106,38 @@ public sealed class OdyleTests : IDisposable
     }
 
     [Fact]
+    public void BoundKinah_GoesToYou_OnlyAsItsPercentMoves()
+    {
+        // v0.2.74: the game sends the day's total at every gain (once a second while farming).
+        var entities = new EntityTracker();
+        var odyle = new OdyleTracker(entities, path, clock: () => clock);
+        var got = new List<(string, int)>();
+        using var done = new SemaphoreSlim(0);
+        odyle.QuestsRead += (name, q) => { lock (got) got.Add((name, q.Single().Count)); done.Release(); };
+        entities.SetSessionPlayerName(1, "AltB", 0, isUser: true);
+        var at = new DateTime(2026, 12, 19, 13, 9, 29, DateTimeKind.Utc);
+
+        void Gain(long total, int expected)
+        {
+            odyle.OnBoundKinah(total, at);
+            at = at.AddSeconds(1);
+            for (int i = 0; i < expected; i++) Assert.True(done.Wait(2000));
+        }
+        Gain(303, 1);                                            // the day's first: passed on
+        Gain(773, 0);                                            // still 0%
+        Gain(10_000, 1);                                         // 1%
+        Gain(19_999, 0);
+        Gain(170_113, 1);                                        // 17%
+        entities.SetSessionPlayerName(2, "AltC", 0, isUser: true);
+        Gain(229, 1);                                            // another character: its own count
+        at = at.AddDays(1);
+        entities.SetSessionPlayerName(1, "AltB", 0, isUser: true);
+        Gain(56, 1);                                             // the next day: passed on again at 0%
+        Assert.False(done.Wait(200));
+        Assert.Equal([("AltB", 303), ("AltB", 10_000), ("AltB", 170_113), ("AltC", 229), ("AltB", 56)], got);
+    }
+
+    [Fact]
     public void DailyDutyBoard_AtALogin_WaitsForTheName_ThenCountsLive()
     {
         // The board comes with the quest list, before the name (owner's login 2026-12-11 15:09:43).

@@ -37,14 +37,6 @@ html, body {
 .ic .sweep, .ic .dim { position: absolute; inset: 0; }
 .ic .dim { background: rgba(0, 0, 0, 0.63); }
 
-.ic .bar {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 3px;
-    background: #58FF77;
-}
-
 .ic .num {
     position: absolute;
     inset: 0;
@@ -61,10 +53,46 @@ html, body {
     .ic .num.warn { color: #FFD166; }
 
 .ic.cooling { border-color: rgba(255, 255, 255, 0.31); }
-.ic.buff-up { border-color: #58FF77; }
-.ic.buff-up.ending { border-color: #FFD166; }
-.ic.buff-up.ending .bar { background: #FFD166; }
+
+/* Charges (v0.2.74): one square pip per charge along the bottom; lit = a use you have. */
+.ic .pips {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    bottom: 6%;
+    height: 14%;
+    min-height: 5px;
+    display: flex;
+    gap: 2px;
+}
+.ic .pips b {
+    flex: 1;
+    position: relative;
+    background: rgba(10, 12, 20, 0.75);
+    border: 1px solid rgba(0, 0, 0, 0.88);
+}
+.ic .pips i { position: absolute; left: 0; top: 0; bottom: 0; background: #DE893A; }
+.ic .pips i.filling { background: rgba(222, 137, 58, 0.69); }
+
+/* A buff (v0.2.74): a cut corner, top right, and its time left running round the frame from 12 o'clock. */
+.ic .corner {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 24%;
+    height: 24%;
+    background: #58FF77;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+    filter: drop-shadow(-1px 1px 0 rgba(0, 0, 0, 0.7));
+}
+.ic .drain { position: absolute; inset: -2px; overflow: visible; }
+.ic .drain path { fill: none; stroke: #58FF77; stroke-width: 2; stroke-linejoin: miter; stroke-linecap: butt; }
+.ic.buff-up { border-color: rgba(88, 255, 119, 0.28); }
+.ic.buff-up.ending { border-color: rgba(255, 209, 102, 0.28); }
+.ic.buff-up.ending .corner { background: #FFD166; }
+.ic.buff-up.ending .drain path { stroke: #FFD166; }
 .ic.buff-down { border-color: #FF4D4D; animation: pulse 1s ease-in-out infinite; }
+.ic.buff-down .corner { background: #FF4D4D; }
 .ic.flash { box-shadow: 0 0 12px 2px rgba(222, 137, 58, 0.9); }
 
 @keyframes pulse {

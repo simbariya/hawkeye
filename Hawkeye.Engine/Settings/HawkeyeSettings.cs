@@ -229,6 +229,17 @@ namespace Hawkeye.Engine.Settings
         /// </summary>
         public string TrackerCharacter { get; set; } = "";
 
+        /// <summary>
+        /// "Always show" per character (v0.2.74; owner, 2026-12-21: "can the always show skill tracker be also per alt so
+        /// i have it always on for some chars and not for others?"). A character not in here follows
+        /// <see cref="TrackerAlwaysVisible"/>, the one switch of before, so nothing changes until a character is set.
+        /// </summary>
+        public Dictionary<string, bool> TrackerAlwaysShowFor { get; set; } = new();
+
+        /// <summary>Whether <paramref name="character"/>'s icons are always on screen (see <see cref="TrackerAlwaysShowFor"/>).</summary>
+        public bool AlwaysShowFor(string character) =>
+            character.Length > 0 && TrackerAlwaysShowFor.TryGetValue(character, out var on) ? on : TrackerAlwaysVisible;
+
         /// <summary>The skills <paramref name="character"/> tracks (each character has its own, v0.2.71).</summary>
         public IEnumerable<TrackedSkill> TrackedFor(string character) => TrackedSkills.Where(t => t.Character == character);
 

@@ -29,6 +29,7 @@ namespace Hawkeye.Engine.Services.Session
         private readonly ITimedEventTracker skillCdEventTracker;
         private readonly IEncounterHistory? history;
         private readonly Hawkeye.Engine.Services.Skills.SkillLevels? skillLevels;
+        private readonly SkillCharges? skillCharges;
 
 
         public CombatSessionManager(
@@ -38,10 +39,12 @@ namespace Hawkeye.Engine.Services.Session
             [FromKeyedServices(TimerKeys.Buffs)] ITimedEventTracker buffEventTracker,
             [FromKeyedServices(TimerKeys.Cooldowns)] ITimedEventTracker skillCdEventTracker,
             IEncounterHistory? history = null,
-            Hawkeye.Engine.Services.Skills.SkillLevels? skillLevels = null)
+            Hawkeye.Engine.Services.Skills.SkillLevels? skillLevels = null,
+            SkillCharges? skillCharges = null)
         {
             this.history = history;
             this.skillLevels = skillLevels;
+            this.skillCharges = skillCharges;
             this.entityTracker = entityTracker;
             this.settingsService = settingsService;
             this.buffEventTracker = buffEventTracker;
@@ -476,6 +479,16 @@ namespace Hawkeye.Engine.Services.Session
                 logger.LogInformation("[TRACK] cast {Name} ({SkillId}) by {EntityId} (you: {Mine}) cooldown {Ms} ms",
                     skillCastEvent.Name, skillCastEvent.SkillId, skillCastEvent.EntityId, mine, (int)skillCastEvent.Cd.TotalMilliseconds);
             if (!mine) return;
+
+            // A skill with charges (v0.2.74): the charges left and the next one's time, no cooldown timer.
+            if (skillCastEvent.NextCharge is { } nextCharge)
+            {
+                skillCharges?.OnCast(skillCastEvent.SkillId, skillCastEvent.ChargesLeft ?? 0, nextCharge);
+                if (IsTracked(skillCastEvent.SkillId))
+                    logger.LogInformation("[TRACK] {Name}: {Left} charges left, next in {Ms} ms",
+                        skillCastEvent.Name, skillCastEvent.ChargesLeft ?? 0, (int)nextCharge.TotalMilliseconds);
+                return;
+            }
 
             if (lastBuffOnYou.TryGetValue(skillCastEvent.SkillId, out var buff))
             {

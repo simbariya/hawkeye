@@ -139,8 +139,8 @@
             <SettingRow Title="Enabled" Description="Show each tracked skill as its own icon. While this tab is open, drag the icons where you want them">
                 <ValueSlot><ToggleSwitch Checked="S.TrackerEnabled" CheckedChanged="v => Settings.Update(s => s.TrackerEnabled = v)" /></ValueSlot>
             </SettingRow>
-            <SettingRow Title="Always show" Description="Off: icons only appear during a boss or training dummy fight (and while this tab is open). On: always on screen. Icons set to pop up (below) follow their own timing">
-                <ValueSlot><ToggleSwitch Checked="S.TrackerAlwaysVisible" CheckedChanged="v => Settings.Update(s => s.TrackerAlwaysVisible = v)" /></ValueSlot>
+            <SettingRow Title="@(Ch.Length > 0 ? $"Always show on {Ch}" : "Always show")" Description="@AlwaysShowHint">
+                <ValueSlot><ToggleSwitch Checked="S.AlwaysShowFor(Ch)" CheckedChanged="SetAlwaysShow" /></ValueSlot>
             </SettingRow>
             <SettingRow Title="Icon size" Description="24 to 96 px">
                 <ValueSlot>
@@ -174,7 +174,7 @@
                         <button type="button" class="hs-check @(t.Active ? "is-on" : "")"
                                 title="@(t.Active ? "On: shows its icon. Untick to switch it off without removing it" : "Off: tick to show its icon again")"
                                 @onclick="() => SetActive(t.SkillId, !t.Active)">@(t.Active ? "✓" : "")</button>
-                        <span class="hs-skill-icon">
+                        <span class="hs-skill-icon @(t.Mode == TrackMode.Buff ? "is-buff" : "")">
                             @if (skill.HasIcon) { <img src="@skill.Icon" alt="" /> } else { <span>@Initial(skill.Name)</span> }
                         </span>
                         <span class="hs-skill-name" title="@skill.Name">@skill.Name</span>
@@ -460,6 +460,18 @@
     /// <summary>The character whose skills this tab edits (v0.2.71): the one you are on, or the last one.</summary>
     private string Ch => S.TrackerCharacter;
     private List<TrackedSkill> Mine => S.TrackedFor(Ch).ToList();
+
+    // "Always show" per character (v0.2.74). Before any character is known it is the one switch of before.
+    private string AlwaysShowHint => Ch.Length > 0
+        ? $"Off: {Ch}'s icons only appear during a boss or training dummy fight (and while this tab is open). On: always on screen. Each character has its own switch. Icons set to pop up (below) follow their own timing"
+        : "Off: icons only appear during a boss or training dummy fight (and while this tab is open). On: always on screen. Icons set to pop up (below) follow their own timing";
+
+    private void SetAlwaysShow(bool on) => Settings.Update(s =>
+    {
+        var ch = s.TrackerCharacter;
+        if (ch.Length > 0) s.TrackerAlwaysShowFor[ch] = on;
+        else s.TrackerAlwaysVisible = on;
+    });
     private List<(string Name, int Count)> OtherLayouts => S.TrackedSkills.Where(t => t.Character.Length > 0 && t.Character != Ch)
         .GroupBy(t => t.Character).Select(g => (g.Key, g.Count())).OrderBy(x => x.Key).ToList();
     private string query = string.Empty;

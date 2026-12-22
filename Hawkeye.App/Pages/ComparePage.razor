@@ -112,7 +112,7 @@
                                 continue;
                             }
                             var a = r.Cells[0];
-                            <span class="cmp-cell" title="@($"{N(c.TotalDamage)} damage, {c.Hits} hits")">
+                            <span class="cmp-cell" title="@($"{N(c.TotalDamage)} damage, {c.Hits} hits" + (c.Ticks > 0 ? $" + {c.Ticks} ticks" : ""))">
                                 <span class="cmp-line">
                                     <b class="@(c.Dps == r.BestDps && r.Cells.Count(x => x is not null) > 1 ? "is-top" : "")">@Short(c.Dps)</b>
                                     <small>@c.SharePercent.ToString("0.#", CultureInfo.InvariantCulture)%</small>

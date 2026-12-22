@@ -28,6 +28,8 @@ namespace Hawkeye.Engine.Services.History
                         IsDot = s.IsDot,
                         Spec = s.SpecializationFlags,
                         Hits = s.HitCount,
+                        Ticks = s.TickCount,
+                        TickDamage = s.TickDamage,
                         Critical = s.CriticalHits,
                         Perfect = s.PerfectHits,
                         Double = s.DoubleDamageHits,
@@ -64,6 +66,7 @@ namespace Hawkeye.Engine.Services.History
                     Back = p.BackAttacks,
                     Parry = p.ParryHits,
                     Multi = skills.Sum(s => s.Multi),
+                    Ticks = skills.Sum(s => s.Ticks),
                     Skills = skills,
                 });
             }
